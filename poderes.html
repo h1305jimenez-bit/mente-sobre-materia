@@ -71,7 +71,7 @@ button.sec{background:#ffffff1f}
 <div><span data-c="throw">➶ <b>lanza</b></span></div><div><span data-c="grab">✊ <b>agarra</b></span> · <span data-c="drop"><b>suelta</b></span></div><div><span data-c="near">⬅ <b>acerca</b></span> · <span data-c="far"><b>aleja</b></span></div><div><span data-c="ice">❄ <b>congela</b></span> · <span data-c="mag">🧲 <b>imán</b></span></div><div><span data-c="disarm">🔫 <b>desarma</b></span> · <span data-c="fire"><b>dispara</b></span></div><div><span data-c="lift">⬆ <b>levanta</b></span> · <span data-c="crush">💥 <b>aplasta</b></span></div><div><span data-c="bolt">⚡ <b>rayo</b></span> · <span data-c="torn">🌪 <b>remolino</b></span></div><div><span data-c="push">🌀 <b>empuja</b></span> · <span data-c="shield">🛡 <b>escudo</b></span></div><div><span data-c="stop">⏸ <b>alto</b></span> · <span data-c="ret">↩ <b>regresa</b></span></div><div id="cmdHeard"></div></div>
 <div class="tb" id="tb"><button data-k="f">✋ Alto</button><button data-t="q">🔫 Desarma</button><button data-t="e">🎯 Dispara</button><button data-t="1">⬆ Levanta</button><button data-t="2">➶ Lanza</button><button data-t="3">💥 Aplasta</button><button data-t="5">⚡ Rayo</button><button data-t="r">🌪 Remolino</button><button data-t="c">❄ Congela</button><button data-t="m">🧲 Imán</button><button data-t="6">🛡 Escudo</button></div>
 <div class="ov" id="menu"><div class="card menu">
- <div class="hd"><h1>Poderes mentales</h1><span class="ver">v20 · dos manos</span></div>
+ <div class="hd"><h1>Poderes mentales</h1><span class="ver">v21 · cuerpo a cuerpo</span></div>
  <p class="lead">Tu <b>mano</b> mueve las cosas. Tu <b>voz</b> lanza los poderes.</p>
  <div class="hl">🎮 Tu mano de juego</div><div class="how"><div><i>👆</i><b>Apunta</b><span>mano relajada</span></div><div><i>✊</i><b>Agarra</b><span>cierra la mano</span></div><div><i>↕</i><b>Acerca / aleja</b><span>mano hacia la cámara · abre = suelta</span></div><div><i>💨</i><b>Lanza</b><span>mueve rápido la mano cerrada</span></div></div>
  <div class="hl">✋ Tu otra mano</div><div class="how"><div><i>🖐</i><b>Alto</b><span>palma abierta: el tiempo se detiene; ciérrala y las balas regresan</span></div><div><i>☝</i><b>Rayo / dispara</b><span>un dedo</span></div><div><i>✌</i><b>Congela</b><span>dos dedos</span></div><div><i>✊</i><b>Imán</b><span>puño</span></div></div>
@@ -81,7 +81,7 @@ button.sec{background:#ffffff1f}
  <div class="modes">
   <button class="mode" id="mTut" type="button"><b>🎓 Tutorial</b><span>Aprende paso a paso.</span></button>
   <button class="mode hot" id="mBank" type="button"><b>🏦 Asalto al banco</b><span>Desarma ladrones, detén sus balas y regrésalas.</span></button>
-  <button class="mode" id="mMax" type="button"><b>💥 Pelea máxima</b><span>Policías, coches y un gigante en la calle.</span></button>
+  <button class="mode" id="mMax" type="button"><b>💥 Pelea máxima</b><span>Policías cuerpo a cuerpo, espadas, cuchillos, coches y edificios.</span></button>
  </div>
  <details><summary>Más modos</summary><div class="modes">
   <button class="mode" id="mFree" type="button"><b>🌀 Zona libre</b><span>Una azotea para mover y lanzar cosas.</span></button>
@@ -311,7 +311,7 @@ function tryGrab(){if(isFight()&&riv){const[rx,ry,rz]=toScreen(riv.p.clone().add
  ring(o.p,'#5dff9a',2,.4);tone(520,.25,'sine',.05,0,900);ev('grab');if(caught){ev('catch');say('¡ATRAPADO!');big('¡ATRAPADO!',.8);slowFor(.25,.35);P.sp=Math.min(1,P.sp+.25)}else say('Agarrar')}
 function throwHeld(fast){const o=held,tgt0=fast?aimPoint():null;held=null;o.held=null;H.relAgo=0;if(!fast){o.fly=0;say('Soltar');return}
  const tgt=tgt0,dir=tgt.sub(o.p).normalize();
- o.thrown=1;o.v.copy(dir.multiplyScalar(isFight()?19:Math.min(24,14+Math.hypot(H.vx,H.vy)/300)));o.fly=1;o.own='p';o.spin.set(Math.random()*8,Math.random()*8,0);stats.thrown++;noise(.3,.15,1800);tone(300,.3,'sawtooth',.03,0,120);say('¡Lanzar!');ring(o.p,'#5dff9a',2.5,.4);ev('throw')}
+ o.thrown=1;o.v.copy(dir.multiplyScalar(isFight()?19:Math.min(24,14+Math.hypot(H.vx,H.vy)/300)));o.fly=1;o.own='p';o.spin.set(Math.random()*8,Math.random()*8,0);if(BLADES.includes(o.kind)){o.v.normalize().multiplyScalar(34);o.v.y+=1;o.spin.set(0,0,0);o.blade=1;tone(2200,.15,'triangle',.03,0,900)}stats.thrown++;noise(.3,.15,1800);tone(300,.3,'sawtooth',.03,0,120);say('¡Lanzar!');ring(o.p,'#5dff9a',2.5,.4);ev('throw')}
 function crushHeld(){if(!held)return;if(!needSt(8))return;const o=held;held=null;o.held=null;shatter(o);shake=.25;say('¡Aplastar!')}
 function blast(){if(state!=='play')return;const c=Math.max(.2,P.charge);if(!needSt(8))return;const from=camRayPoint(H.x,H.y,1.2),to=aimPoint();
  shoot(from,to,'p',8+c*20,'#5dff9a',.12+c*.18,18+c*8);P.charge=0;ev('blast');ring(from,'#5dff9a',3,.4);tone(200,.5,'sawtooth',.05,0,60);noise(.35,.2,700);say('¡Ráfaga!');shake=.15}
@@ -427,7 +427,7 @@ function buildStreetStatic(){if(streetBuilt)return;streetBuilt=1;const A=o=>{str
 function buildTower(x,z,n){const k=Math.random()*4|0,mp=FAC[k].clone(),em=EMI[k].clone();mp.needsUpdate=em.needsUpdate=true;mp.repeat.set(7/8,3.2/16);em.repeat.copy(mp.repeat);
  const M=new THREE.MeshStandardMaterial({map:mp,emissive:col('#ffffff'),emissiveMap:em,emissiveIntensity:.9,roughness:.6});const T={fl:[]};let below=null;
  for(let i=0;i<n;i++){const f=addObj('piso',x,1.6+i*3.2,z,{mat:M,asleep:true});f.below=below;f.tower=T;T.fl.push(f);below=f}towers.push(T);return T}
-function buildStreet(){resetWorld();buildStreetStatic();
+function buildStreet(){resetWorld();buildStreetStatic();armory(-2.5,-4);armory(2.5,-4);
  for(const s of[-1,1])for(let z=-6;z>-85;z-=7+Math.random()*4)if(Math.random()<.75)addObj(Math.random()<.2?'taxi':'coche',s*6.2,undefined,z);
  for(let i=0;i<5;i++){const c=addObj(Math.random()<.3?'taxi':'coche',(Math.random()<.5?-2.5:2.5),undefined,-12-Math.random()*60);c.m.rotation.y=(Math.random()-.5)*.4}
  addObj('bus',-3,undefined,-46);addObj('bus',3.5,undefined,-72);
@@ -464,20 +464,21 @@ function copGroup(o){const R=o&&o.rob,g=new THREE.Group(),uni=mat(R?'#1d1e22':'#
  g.userData.arm=ar;g.userData.gun=gun;g.userData.glint=gl;return g}
 Object.assign(KINDS,{poli:['un policía',[.5,1.8,.4],'#26375f',9],patrulla:['una patrulla',[1.9,1.5,4.4],'#ecedf0',160]});Object.assign(BUILD,{poli:copGroup,patrulla:patrolGroup});
 function siren(){for(let i=0;i<4;i++){tone(650,.35,'sawtooth',.015,i*.7,950);tone(950,.35,'sawtooth',.015,i*.7+.35,650)}}
-function spawnPatrol(z0){const lanes=[-5.5,-2,2,5.5],c=addObj('patrulla',lanes[Math.random()*4|0],undefined,z0,{asleep:true});c.drive={tz:-20-Math.random()*28,sp:20};return c}
-function unload(car){car.unloaded=1;for(const s of[-1,1]){const x=Math.max(-BND.x+1,Math.min(BND.x-1,car.p.x+s*1.7));const c=addObj('poli',x,undefined,car.p.z+.8);c.cop={t:.8+Math.random()*1.6,st:'idle',down:0}}tone(300,.15,'square',.02);tone(300,.15,'square',.02,.25)}
+function spawnPatrol(z0){const lanes=[-5.5,-2,2,5.5],c=addObj('patrulla',lanes[Math.random()*4|0],undefined,z0,{asleep:true});c.drive={tz:-13-Math.random()*13,sp:20};return c}
+function unload(car){car.unloaded=1;for(const s of[-1,1]){const x=Math.max(-BND.x+1,Math.min(BND.x-1,car.p.x+s*1.7));const c=addObj('poli',x,undefined,car.p.z+.8);c.cop={t:.8+Math.random()*1.6,st:'idle',down:0,walk:[x+(Math.random()-.5)*3,Math.min(-6,car.p.z+3+Math.random()*4)]};if(Math.random()<.35){c.cop.melee=1;c.cop.walk=null;c.m.userData.gun.scale.set(1.2,2.6,.6)}}tone(300,.15,'square',.02);tone(300,.15,'square',.02,.25)}
 function spawnBoss(){riv=Object.assign({},RIVALS_MAX[0]);riv.hpMax=riv.hp;riv.p=new V(0,0,RZ);riv.state='idle';riv.t=1.5;riv.tx=0;riv.stun=0;riv.shield=0;riv.carry=null;rv=makeRival(riv);rv.g.scale.setScalar(riv.sc||1)}
 function copAI(o,sdt){const c=o.cop,u=o.m.userData;
  if(!c.down&&(o.held||o.frozen||o.v.length()>3.5)){c.down=1;if(c.ice>0){c.ice=0;thaw(o,1)}tone(300,.2,'square',.03,0,120);if(wave)wave.down++;stats.broken++;burst(o.p.clone(),'#7ad0ff',8,4);if(c.st==='aim')c.st='idle'}
  if(c.down){u.glint.material.opacity=0;if(!o.held&&!o.fly&&o.v.length()<1.5){o.spin.set(0,0,0);o.m.rotation.x+=(-Math.PI/2-o.m.rotation.x)*.15;o.m.rotation.z*=.85;o.hh=.22;if(c.gone===undefined)c.gone=8}if(c.gone!==undefined){c.gone-=sdt;if(c.gone<=0)killObj(o)}return}
  if(c.ice>0){c.ice-=sdt;u.glint.material.opacity=0;if(c.ice<=0)thaw(o);return}o.m.rotation.set(0,Math.atan2(cam.position.x-o.p.x,cam.position.z-o.p.z),0);if(c.unarmed){u.arm.rotation.x+=(-Math.PI*.95-u.arm.rotation.x)*Math.min(1,sdt*6);u.glint.material.opacity=0;return}if(state!=='play')return;c.t-=sdt;
+ if(c.melee){u.glint.material.opacity=0;const dx=cam.position.x-o.p.x,dz=cam.position.z-o.p.z,d=Math.hypot(dx,dz);if(d>2.4){const sp=Math.min(d-2.3,3*sdt);o.p.x+=dx/d*sp;o.p.z+=dz/d*sp;o.asleep=0;o.m.rotation.z=Math.sin(time*14)*.06;u.arm.rotation.x+=(-.6-u.arm.rotation.x)*Math.min(1,sdt*6)}else{u.arm.rotation.x+=((c.t<.25?-2.8:-1.2)-u.arm.rotation.x)*Math.min(1,sdt*12);if(c.t<=0){hitPlayer(7,o.p.clone().setY(1.2));noise(.1,.3,900);c.t=1.3+Math.random()*.6}}return}
  if(c.st==='idle'){u.arm.rotation.x+=(-.25-u.arm.rotation.x)*Math.min(1,sdt*6);u.glint.material.opacity=0;if(c.t<=0){c.st='aim';c.t=.8;tone(900,.05,'square',.015)}}
  else{u.arm.rotation.x+=(-Math.PI/2-u.arm.rotation.x)*Math.min(1,sdt*10);u.glint.material.opacity=.5+Math.sin(time*40)*.4;
   if(c.t<=0){const from=new V();u.gun.getWorldPosition(from);const tgt=cam.position.clone().add(new V((Math.random()-.5)*.5,-.15+(Math.random()-.5)*.3,0));const s=shoot(from,tgt,'r',6,'#ffd27a',.05,20,1);s.src=o;burst(from,'#ffe08a',5,2);noise(.12,.3,3000);tone(140,.12,'square',.05,0,60);c.st='idle';c.t=(1.8+Math.random()*2.6)*(c.rate||1)}}}
 let supplyT=0;
 function clutterLogic(dt){if(!isFight())return;
  supplyT-=dt;if(state==='play'&&supplyT<=0){supplyT=1.2;const ammo=objs.filter(o=>o.alive&&!o.thrown&&!o.cop&&!o.drive&&o.kind!=='frag'&&o.kind!=='piso'&&o.kind!=='patrulla'&&o.p.z>(BIG?-45:-20)).length;
-  if(ammo<(BIG?8:6)){const K=BIG?['coche','taxi','barril','bloque','cajon','coche']:MODE==='bank'?['bolsa','silla','maceta','cajafuerte','escritorio','bolsa']:['caja','barril','bloque','cajon','extintor'],k=K[Math.random()*K.length|0],o=addObj(k,(Math.random()-.5)*(BIG?12:14),BIG?14:9,BIG?-8-Math.random()*20:-4-Math.random()*8);o.v.set(0,-2,0);ring(o.p.clone(),'#5dff9a',1.5,.4)}}
+  if(ammo<(BIG?8:6)){const K=BIG?['coche','taxi','cuchillo','espada','barril','cuchillo','coche']:MODE==='bank'?['bolsa','silla','maceta','cajafuerte','escritorio','bolsa']:['caja','barril','bloque','cajon','extintor'],k=K[Math.random()*K.length|0],o=addObj(k,(Math.random()-.5)*(BIG?12:14),BIG?14:9,BIG?-8-Math.random()*20:-4-Math.random()*8);o.v.set(0,-2,0);ring(o.p.clone(),'#5dff9a',1.5,.4)}}
  for(const o of objs){if(!o.alive||!o.thrown||o.cop||o.kind==='frag')continue;if(o.held||o.fly||o.v.length()>1){if(o.crumble!==undefined){o.crumble=undefined;o.m.scale.setScalar(1)}continue}
   if(o.crumble===undefined)o.crumble=2.5;o.crumble-=dt;if(o.crumble<.6)o.m.scale.setScalar(Math.max(.05,o.crumble/.6));
   if(o.crumble<=0){const big2=o.mass>=50;burst(o.p.clone(),'#cfc6b6',big2?24:10,big2?6:3);if(big2){noise(.4,.2,400);flatRing(o.p.clone().setY(.1),'#cfc6b6',3,.5)}killObj(o)}}}
@@ -586,7 +587,7 @@ function iceLogic(dt){if(riv&&riv.iceT>0){riv.iceT-=dt;if(riv.iceT<=0&&rv&&rv.ic
 const METAL=['barril','tubo','extintor','cajero','cajafuerte','pistola','separador','lingote','bote','poste','semaforo','hidrante','coche','taxi'];
 function magnet(){if(state!=='play')return;if(!needSt(25))return;let got=0;
  for(const o of objs){if(!o.alive||!o.cop||o.cop.down||o.cop.unarmed||o.cop.walk)continue;const[sx,sy,z]=toScreen(o.p);if(z>1)continue;const u=o.m.userData;if(!u.gun)continue;const from=new V();u.gun.getWorldPosition(from);u.gun.visible=false;o.cop.unarmed=1;o.cop.st='idle';if(wave)wave.down++;stats.broken++;
-  const g=addObj('pistola',from.x,from.y,from.z);g.held='gun';g.m.scale.setScalar(1.8);guns.push(g);if(guns.length>4){const q=guns.shift();q.held=null;q.fly=1}burst(from,'#7ad0ff',6,3);got++}
+  stealWeapon(o,from);burst(from,'#7ad0ff',6,3);got++}
  const cand=objs.filter(o=>o.alive&&!o.held&&!o.cop&&!o.drive&&METAL.includes(o.kind)&&o.mass<(BIG?200:100)&&o.p.distanceTo(cam.position)<(BIG?45:22)).sort((a,b)=>a.p.distanceTo(cam.position)-b.p.distanceTo(cam.position)).slice(0,8);
  cand.forEach(o=>{o.held='lev';o.asleep=0;o.fly=0;levs.push(o);burst(o.p.clone(),'#7ad0ff',4,2)});
  ring(camRayPoint(innerWidth/2,innerHeight/2,3),'#7ad0ff',4,.6);tone(90,.9,'sawtooth',.04,0,60);tone(180,.9,'square',.02,0,120);noise(.6,.2,300);
@@ -605,6 +606,26 @@ function offLogic(dt){offCd-=dt;offRep-=dt;const g=useCam&&H.ok&&state==='play'?
 function drawOffHud(w,h){if(!useCam||state!=='play')return;const x=14,y=h-150,bw=176;og.fillStyle='#000b';og.fillRect(x,y,bw,136);og.strokeStyle='#ffffff22';og.strokeRect(x,y,bw,136);
  og.textAlign='left';og.font='bold 12px system-ui';og.fillStyle='#bcd';og.fillText(H.offG!==undefined&&H.lm2?'✋ Tu otra mano':'Muestra tu otra mano',x+8,y+16);
  let k=0;for(const id in OFFG){const G=OFFG[id],yy=y+36+k*24,on=offG===id;if(on){og.fillStyle='#5dff9a44';og.fillRect(x+4,yy-15,(bw-8)*Math.min(1,offT/G.w),21)}og.font='17px system-ui';og.fillStyle='#fff';og.fillText(G.i,x+10,yy);og.font=(on?'bold ':'')+'14px system-ui';og.fillStyle=on?'#5dff9a':'#dde';og.fillText(G.n,x+40,yy);k++}}
+// ================= armas blancas
+function knifeGroup(){const g=new THREE.Group();g.add(box(.035,.012,.24,mat('#d8dde3',{roughness:.15,metalness:.3}),0,0,.07),box(.04,.03,.12,mat('#1a1a1a',{roughness:.6}),0,0,-.11));return g}
+function swordGroup(){const g=new THREE.Group(),bl=mat('#e4e9ef',{roughness:.12,metalness:.3});g.add(box(.05,.012,.85,bl,0,0,.3),box(.22,.04,.04,mat('#c9a040',{roughness:.3,metalness:.3}),0,0,-.13),box(.04,.04,.22,mat('#2a1a10',{roughness:.7}),0,0,-.26));const gl=glowSprite('#bfe6ff',.5,.5);gl.position.z=.6;g.add(gl);return g}
+function batonGroup(){const g=new THREE.Group();g.add(box(.05,.05,.6,mat('#151515',{roughness:.5}),0,0,0),box(.12,.05,.05,mat('#151515',{roughness:.5}),0,0,-.12));return g}
+Object.assign(KINDS,{cuchillo:['un cuchillo',[.06,.04,.36],'#d8dde3',.6],espada:['una espada',[.1,.08,1.15],'#e4e9ef',2.5],macana:['una macana',[.08,.08,.6],'#151515',1.2]});
+Object.assign(BUILD,{cuchillo:knifeGroup,espada:swordGroup,macana:batonGroup});
+const BLADES=['cuchillo','espada','macana'];
+function armory(cx,cz){for(let i=0;i<6;i++){const k=addObj('cuchillo',cx+(i%3-1)*.5,.3,cz+(i/3|0)*.4);k.m.rotation.y=Math.random()}for(const x of[-1,1]){const s=addObj('espada',cx+x*1.4,.3,cz);s.m.rotation.y=Math.PI/2}}
+function stealWeapon(o,from){if(o.cop.melee){const b=addObj('macana',from.x,from.y,from.z);b.v.copy(cam.position.clone().sub(from).normalize().multiplyScalar(6));b.v.y+=3;b.fly=1;return}
+ const g=addObj('pistola',from.x,from.y,from.z);g.held='gun';g.m.scale.setScalar(1.8);guns.push(g);if(guns.length>4){const q=guns.shift();q.held=null;q.fly=1}}
+function knockCop(c,o,dir,sp){if(c.cop.down)return;c.asleep=0;c.v.copy(dir).setY(0).normalize().multiplyScalar(sp||6);c.v.y=3;c.fly=1;burst(c.p.clone().setY(1.1),'#ffffff',10,4);noise(.15,.3,3500);tone(1400,.12,'triangle',.04,0,500);if(o)o.v.multiplyScalar(.2)}
+let swordCd=0;
+function bladeLogic(dt){swordCd-=dt;
+ for(const o of objs){if(!o.alive||!o.blade||!o.fly||o.held)continue;if(o.v.length()<6){o.blade=0;continue}o.m.lookAt(o.p.clone().add(o.v));if(o.kind==='cuchillo')o.m.rotateX(time*25%6.28);
+  for(const c of objs){if(!c.alive||!c.cop||c.cop.down)continue;if(c.p.distanceTo(o.p)<.9){knockCop(c,o,o.v,7);o.blade=0;o.v.set(0,-1,0);say('¡En el blanco!');break}}
+  if(o.blade&&riv&&state==='play'&&o.p.distanceTo(riv.p.clone().setY(1.2*(riv.sc||1)))<1*(riv.sc||1)){hitRival(o.kind==='espada'?18:10,o.p.clone());o.blade=0;o.v.multiplyScalar(-.2)}}
+ if(held&&held.alive&&held.kind==='espada'){const tg=aimPoint();held.m.lookAt(tg);const sw=Math.hypot(H.vx,H.vy);held.m.rotateZ(Math.max(-1,Math.min(1,H.vx/1500)));
+  const tip=held.p.clone().add(tg.clone().sub(held.p).normalize().multiplyScalar(.7));
+  for(const c of objs){if(!c.alive||!c.cop||c.cop.down)continue;const d=Math.min(c.p.clone().setY(1).distanceTo(held.p),c.p.clone().setY(1).distanceTo(tip));if(d<1.5){knockCop(c,null,c.p.clone().sub(cam.position),5+sw/300);say('¡Corte!')}}
+  if(riv&&swordCd<=0&&riv.p.clone().setY(1.2*(riv.sc||1)).distanceTo(tip)<1.6*(riv.sc||1)){swordCd=.6;hitRival(9,tip.clone());tone(1600,.1,'triangle',.04)}}}
 // ================= banco
 const bankG=new THREE.Group();bankG.visible=false;S.add(bankG);let bankBuilt=0,bankQ=[],guns=[];
 function bankStatic(){if(bankBuilt)return;bankBuilt=1;const A=o=>{o.traverse(q=>{if(q.isMesh){q.receiveShadow=true;q.castShadow=false}});bankG.add(o);return o};
@@ -643,12 +664,12 @@ function buildBank(){resetWorld();bankStatic();
  for(const[x,z]of[[-8,-3],[8,-3],[-8,-18],[8,-18]])addObj('maceta',x,undefined,z);
  addObj('cajafuerte',-10,undefined,-25);addObj('cajafuerte',10,undefined,-25);
  for(let x=-4;x<=4;x+=2)addObj('separador',x,undefined,-6.5);
- for(let i=0;i<3;i++)addObj('bolsa',(Math.random()-.5)*8,undefined,-5-Math.random()*2)}
+ for(let i=0;i<3;i++)addObj('bolsa',(Math.random()-.5)*8,undefined,-5-Math.random()*2);armory(0,-4.5)}
 const DOORS=[[-12.8,-14],[12.8,-14],[0,-27]];
 function spawnRobber(q){const[dx,dz]=DOORS[Math.random()*DOORS.length|0],o=addObj('ladron',dx,undefined,dz);o.cop={t:1+Math.random()*1.5,st:'idle',down:0,rate:q.rate,walk:[(Math.random()-.5)*16,-8-Math.random()*12]};ring(o.p.clone().setY(.1),'#ff5a5a',1.6,.5);tone(220,.15,'square',.02)}
 function disarm(){if(state!=='play')return;let best=null,bd=1e9;for(const o of objs){if(!o.alive||!o.cop||o.cop.down||o.cop.unarmed||o.cop.walk)continue;const[sx,sy,z]=toScreen(o.p);if(z>1)continue;const d=Math.hypot(sx-H.x,sy-H.y)-(o.cop.st==='aim'?120:0);if(d<bd){bd=d;best=o}}
  if(!best){say('No hay a quién desarmar');return}if(!needSt(10))return;const u=best.m.userData,from=new V();u.gun.getWorldPosition(from);u.gun.visible=false;best.cop.unarmed=1;best.cop.st='idle';if(wave)wave.down++;stats.broken++;
- const g=addObj('pistola',from.x,from.y,from.z);g.held='gun';g.m.scale.setScalar(1.8);guns.push(g);if(guns.length>4){const o=guns.shift();o.held=null;o.fly=1}
+ stealWeapon(best,from);
  ring(from,'#7ad0ff',1.6,.4);burst(from,'#7ad0ff',10,4);tone(500,.2,'triangle',.05,0,1100);say('¡Desarmado!');ev('disarm')}
 function fireGuns(){if(state!=='play')return;const G=guns.filter(g=>g.alive);if(held&&held.kind==='pistola')G.push(held);if(!G.length){say('Sin armas: di “desarma”');return}
  G.forEach((g,i)=>setTimeout(()=>{if(!g.alive)return;const tg=aimPoint(),from=g.p.clone().add(tg.clone().sub(g.p).normalize().multiplyScalar(.35));shoot(from,tg,'p',10,'#9fffc0',.05,36,1);burst(from,'#fff2a0',5,2);noise(.1,.35,3200);tone(170,.1,'square',.05,0,70);shake=Math.max(shake,.08)},i*110));stats.thrown++;ev('fire')}
@@ -726,10 +747,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(vHold){if(H.open&&useCam)vHold=0;else{H.pinch=1;H.ok=H.ok||!useCam}vHoldT-=dt;if(vHoldT<=0&&!held&&!mega&&!pull)vHold=0}
   if(H.ok){
    if(H.pinch&&!prevPinch)H.heldT=0;H.heldT=(H.heldT||0)+dt;if(H.pinch&&!prevPinch&&!held&&!pull&&!mega)tryGrab();
-   if(held&&held.alive&&H.pinch){if(useCam&&holdS0){let r=holdS0/Math.max(.01,H.dz||H.sz);if(Math.abs(r-1)<.07)r=1;else r=r>1?r-.07:r+.07;holdD=Math.max(1.8,Math.min(holdMax,holdD0*Math.pow(r,3)));if(Math.abs(holdD-holdD0)>2)ev('depth')}const t=camRayPoint(H.x,H.y,holdD);held.p.lerp(t,Math.min(1,dt*12/Math.max(1,Math.sqrt(held.mass/15))));held.m.rotation.y+=dt;if(useCam?(H.heldT>.4&&Math.hypot(H.vx,H.vy)>1300):Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
+   if(held&&held.alive&&H.pinch){if(useCam&&holdS0){let r=holdS0/Math.max(.01,H.dz||H.sz);if(Math.abs(r-1)<.07)r=1;else r=r>1?r-.07:r+.07;holdD=Math.max(1.8,Math.min(holdMax,holdD0*Math.pow(r,3)));if(Math.abs(holdD-holdD0)>2)ev('depth')}const t=camRayPoint(H.x,H.y,holdD);held.p.lerp(t,Math.min(1,dt*12/Math.max(1,Math.sqrt(held.mass/15))));if(held.kind!=='espada')held.m.rotation.y+=dt;if(useCam?(H.heldT>.4&&Math.hypot(H.vx,H.vy)>1300):Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
   if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&H.ok&&H.vpk>650);else held=null}
   prevPinch=H.pinch;{const RR=useCam?240:130,c=(!held&&!mega&&!pull&&H.ok)?underCursor(RR):null,ds=o=>{const q=toScreen(o.p);return Math.hypot(q[0]-H.x,q[1]-H.y)};if(c&&hov&&hov.alive&&!hov.held&&c!==hov&&ds(hov)<RR&&ds(c)>ds(hov)-45){}else hov=c}
-  if(voiceStopT>0)voiceStopT-=dt;offLogic(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);tutLogic(dt);policeLogic(sdt);clutterLogic(sdt);
+  if(voiceStopT>0)voiceStopT-=dt;offLogic(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);tutLogic(dt);policeLogic(sdt);clutterLogic(sdt);
   if(isFight())rivalAI(sdt);
   if(launchOn&&MODE==='city'){launchT-=sdt;if(launchT<=0){launchT=7;if(objs.filter(o=>o.alive&&(o.drive||(o.cop&&!o.cop.down))).length<5){spawnPatrol(-98);siren()}}}
   if(launchOn&&MODE==='free'){launchT-=sdt;if(launchT<=0){launchT=3+Math.random()*2;launchBall(Math.random()<.5?'obj':'shot')}}}
