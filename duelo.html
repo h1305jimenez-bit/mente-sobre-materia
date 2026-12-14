@@ -290,7 +290,7 @@ function readHands(L,now){if(!L.length){H.ok=0;H.lm=H.lm2=null;H.pinch=H.fist=H.
 function rayFrom(x,y){return new V(x/innerWidth*2-1,-(y/innerHeight)*2+1,.5).unproject(cam).sub(cam.position).normalize()}
 function camRayPoint(x,y,d){return cam.position.clone().addScaledVector(rayFrom(x,y),d)}
 function toScreen(p){const v=p.clone().project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]}
-const rc=new THREE.Raycaster();
+const rc=new THREE.Raycaster();rc.camera=cam;
 function aimPoint(){if(isFight()&&riv)return riv.p.clone().add(new V(0,1.2,0));
  rc.set(cam.position,rayFrom(H.x,H.y));rc.far=40;const ms=[...targets.map(t=>t.face),...objs.filter(o=>o.alive&&o!==held&&o.held!=='lev').map(o=>o.m)];const h=rc.intersectObjects(ms,true);
  if(h.length)return h[0].point.clone();const d=rayFrom(H.x,H.y);if(d.y<-.02){const t=-cam.position.y/d.y;if(t<40)return cam.position.clone().addScaledVector(d,t)}return cam.position.clone().addScaledVector(d,25)}
