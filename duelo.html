@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="claude:search" content="Poderes mentales: juego 3D controlado con la cámara. Lee tus manos y todo tu cuerpo para mover cosas con la mente: agarrar, lanzar, levitar, detener, rayo, tiempo bala, onda expansiva. Tutorial de práctica, zona libre y duelos contra rivales con poderes.">
+<meta name="claude:search" content="Poderes mentales: juego 3D controlado con la cámara. Lee tus manos para mover cosas con la mente: agarrar, lanzar, levitar, detener, rayo, tiempo bala, onda expansiva. Tutorial de práctica, zona libre y duelos contra rivales con poderes.">
 <title>Poderes mentales</title>
 <style>
 :root{--g:#5dff9a;--r:#ff5a5a;--b:#7ad0ff}
@@ -60,8 +60,8 @@ button.sec{background:#ffffff1f}
 <div class="tb" id="tb"><button data-k="s">Escudo</button><button data-k=" ">Ráfaga</button><button data-t="a">◀ Esquivar</button><button data-t="d">Esquivar ▶</button><button data-t="t">Tiempo</button><button data-k="r">Rayo</button><button data-k="f">Alto</button><button data-t="e">Levitar</button><button data-t="x">Onda</button><button data-k="h">Curar</button><button data-t="q">Especial</button><button data-t="k">Aplastar</button></div>
 <div class="ov" id="menu"><div class="card">
  <h1>Poderes mentales</h1>
- <p>La cámara lee tus manos y todo tu cuerpo. Mueve cosas con la mente como un Jedi o un mutante.</p>
- <label class="chk"><input type="checkbox" id="useCamChk" checked> Usar la cámara (manos y cuerpo)</label>
+ <p>La cámara lee tus manos. Mueve cosas con la mente como un Jedi o un mutante.</p>
+ <label class="chk"><input type="checkbox" id="useCamChk" checked> Usar la cámara (manos)</label>
  <label class="chk"><input type="checkbox" id="liteChk"> Modo ligero (si tu dispositivo se calienta o va lento)</label>
  <div class="modes">
   <button class="mode" id="mTut" type="button"><b>🎓 Tutorial</b><span>Aprende cada poder, paso a paso, con dianas y una máquina lanzadora. Sin rival.</span></button>
@@ -81,13 +81,10 @@ button.sec{background:#ffffff1f}
   <b>👍 Pulgar arriba</b><span>Curarte</span>
   <b>✋⬆ Palma subiendo rápido</b><span>Levitar todo lo cercano; un barrido lo lanza</span>
   <b>🙌 Dos palmas</b><span>Especial (en el duelo) / tormenta mental (en zona libre)</span>
-  <b>🧍↔ Inclinar el cuerpo</b><span>Esquivar a ese lado</span>
-  <b>🧎 Agacharte</b><span>Esquivar por abajo</span>
-  <b>🙆 Los dos brazos arriba</b><span>Levitar todo</span>
-  <b>🤸 Brazos abiertos a los lados</b><span>Onda expansiva a tu alrededor</span>
-  <b>🫸🫷 Los dos brazos al frente</b><span>Empujón gigante</span>
+  <b>👋 Barrido lateral rápido</b><span>Esquivar a ese lado</span>
+  <b>✊✊ Dos puños de golpe</b><span>Onda expansiva a tu alrededor</span>
  </div></details>
- <p style="font-size:13px">Para que lea tu cuerpo: apoya el dispositivo y aléjate 1.5 a 2 m hasta que se vea de la cintura para arriba, con buena luz. Para solo manos, quédate más cerca.</p>
+ <p style="font-size:13px">Tip: apoya el dispositivo, ponte a 50 cm–1 m de la cámara, con buena luz y tus manos dentro de la imagen.</p>
  <details><summary>Sin cámara (teclado y mouse)</summary><p style="font-size:13px">Mouse: apuntar · mantener clic: agarrar, soltar moviendo rápido: lanzar · rueda: acercar/alejar · K aplastar · Espacio (mantener y soltar) ráfaga · S escudo · F alto · T tiempo bala · R rayo · H curar · A/D esquivar · C agacharse · E levitar/lanzar · X onda · Z empujón · Q especial. En pantalla táctil hay botones.</p></details>
  <div id="msg"></div>
 </div></div>
@@ -266,10 +263,10 @@ let HL=null,PL=null,vid=$('vid');
 async function startCam(){$('msg').textContent='Encendiendo la cámara…';
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});vid.srcObject=st;await vid.play().catch(()=>{});$('cam').hidden=false}
  catch(e){$('msg').textContent='No se pudo usar la cámara ('+(e&&e.name||'error')+'). Revisa el permiso o quita la casilla para jugar sin cámara.';return 0}
- $('msg').textContent='Cargando el detector de manos y cuerpo… (la primera vez tarda un poco)';
+ $('msg').textContent='Cargando el detector de manos… (la primera vez tarda un poco)';
  try{const V0='0.10.14',mod=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V0+'/vision_bundle.mjs');const fs=await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V0+'/wasm');
   HL=await mod.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
-  try{PL=await mod.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1})}catch(e){PL=null}}
+}
  catch(e){$('msg').textContent='La cámara prendió, pero no se pudo cargar el detector (esta página necesita estar fuera de Claude, por ejemplo en GitHub Pages). Quita la casilla para jugar sin cámara.';vid.srcObject&&vid.srcObject.getTracks().forEach(t=>t.stop());$('cam').hidden=true;return 0}
  useCam=1;$('camst').hidden=false;$('msg').textContent='';return 1}
 let lastDet=0,detN=0;
@@ -294,7 +291,7 @@ function readHands(L,now){if(!L.length){H.ok=0;H.lm=H.lm2=null;H.pinch=H.fist=H.
  const ia=info(a),ib=b&&info(b),[mx,my]=handScreen(a[9]),t=now/1000,dtt=Math.max(.01,t-(H.lt||t-.03));const px=H.x,py=H.y;
  H.x+=(mx-H.x)*.6;H.y+=(my-H.y)*.6;H.vx=H.vx*.4+(H.x-px)/dtt*.6;H.vy=H.vy*.4+(H.y-py)/dtt*.6;H.lt=t;
  H.hist.push([t,ia.sz]);while(H.hist.length&&t-H.hist[0][0]>.25)H.hist.shift();H.grow=ia.sz/H.hist[0][1];
- H.ok=1;H.pinch=ia.pinch;H.fist=ia.fist;H.open=ia.open;H.point=ia.point;H.peace=ia.peace;H.thumb=ia.thumbUp;H.two=!!(ib&&ia.open&&ib.open);H.lm=a;H.lm2=b;H.sz=ia.sz}
+ H.ok=1;H.pinch=ia.pinch;H.fist=ia.fist;H.open=ia.open;H.point=ia.point;H.peace=ia.peace;H.thumb=ia.thumbUp;H.two=!!(ib&&ia.open&&ib.open);H.twoFist=!!(ib&&ia.fist&&ib.fist);H.lm=a;H.lm2=b;H.sz=ia.sz}
 // ================= helpers
 function rayFrom(x,y){return new V(x/innerWidth*2-1,-(y/innerHeight)*2+1,.5).unproject(cam).sub(cam.position).normalize()}
 function camRayPoint(x,y,d){return cam.position.clone().addScaledVector(rayFrom(x,y),d)}
@@ -417,7 +414,6 @@ function finish(win){state='end';$('end').hidden=false;$('endT').textContent=win
 let tut=null;
 const TUT=[
  {i:'✋',h:'Muestra tu mano',p:'Pon tu mano frente a la cámara. El círculo de luz sigue tu mano: así apuntas.',k:'Sin cámara: mueve el mouse.',ok:()=>H.ok&&tut.t>1.5},
- {i:'🧍',h:'Que te vea el cuerpo',p:'Aléjate hasta que la cámara te vea de la cintura para arriba. Verás tu silueta azul dibujada en la pantalla.',k:'',ok:()=>BD.ok&&tut.t>1.5,skip:()=>!useCam||!PL},
  {i:'🤏',h:'Agarrar',p:'Apunta a una caja y junta el pulgar con el índice (pellizco). Acerca o aleja la mano para acercarla o alejarla.',k:'Sin cámara: mantén clic sobre una caja.',ok:()=>EV.grab},
  {i:'🤏💨',h:'Lanzar a la diana',p:'Agarra algo, apunta a una diana y haz un barrido rápido abriendo los dedos.',k:'Sin cámara: agarra algo, apunta a la diana y arrastra rápido al soltar.',ok:()=>EV.target},
  {i:'🤏✊',h:'Aplastar',p:'Agarra algo con el pellizco y luego cierra el puño: lo haces pedazos.',k:'Sin cámara: agarra algo y presiona K.',ok:()=>EV.crush},
@@ -425,13 +421,13 @@ const TUT=[
  {i:'☝️⚡',h:'Rayo mental',p:'Apunta a una diana solo con el dedo índice y mantenlo. También puedes electrocutar objetos.',k:'Sin cámara: apunta y mantén R.',ok:()=>EV.beam&&tut.beamT>.8},
  {i:'✊',h:'Escudo',p:'La máquina lanzadora del fondo te va a disparar. Cierra el puño para bloquear.',k:'Sin cámara: mantén S.',ok:()=>EV.block,on:()=>launchBall('shot')},
  {i:'✋🛑',h:'¡Alto!',p:'Cuando venga la pelota, muestra la palma abierta: se queda flotando. Luego haz un barrido rápido para regresarla.',k:'Sin cámara: mantén F y suelta.',ok:()=>EV.ret,on:()=>launchBall('obj')},
- {i:'🧍↔',h:'Esquivar',p:'Inclina todo el cuerpo hacia un lado (o haz un barrido lateral rápido con la mano).',k:'Sin cámara: A o D.',ok:()=>EV.dodge},
- {i:'🧎',h:'Agacharte',p:'Agáchate rápido: esquivas lo que viene a la altura de tu cabeza.',k:'Sin cámara: C.',ok:()=>EV.duck,skip:()=>useCam&&!PL},
+ {i:'👋',h:'Esquivar',p:'Haz un barrido rápido hacia un lado con la mano, sin pellizcar.',k:'Sin cámara: A o D.',ok:()=>EV.dodge},
+ {i:'🧎',h:'Agacharte',p:'Agáchate rápido: esquivas lo que viene a la altura de tu cabeza.',k:'Sin cámara: C.',ok:()=>EV.duck,skip:()=>useCam},
  {i:'✌️',h:'Tiempo bala',p:'Haz la señal de paz (índice y medio arriba). Todo se alenta, menos tú.',k:'Sin cámara: T.',ok:()=>EV.bt},
  {i:'🤏↩',h:'Atraer algo pesado',p:'El contenedor verde pesa demasiado para levantarlo. Pellízcalo y jala la mano hacia ti o hacia abajo.',k:'Sin cámara: clic sobre el contenedor y arrastra hacia abajo.',ok:()=>EV.pull},
- {i:'🙆',h:'Levitar todo',p:'Sube los dos brazos (o sube rápido la palma abierta): todo flota a tu alrededor. Después haz un barrido con la mano para lanzarlo.',k:'Sin cámara: E para levantar, E otra vez para lanzar.',ok:()=>EV.levThrow},
- {i:'🤸',h:'Onda expansiva',p:'Abre los dos brazos a los lados, de golpe. Todo sale volando a tu alrededor.',k:'Sin cámara: X.',ok:()=>EV.wave,skip:()=>useCam&&!PL},
- {i:'🫸🫷',h:'Empujón gigante',p:'Empuja con los dos brazos al frente, hacia la cámara.',k:'Sin cámara: Z.',ok:()=>EV.push,skip:()=>useCam&&!PL},
+ {i:'✋⬆',h:'Levitar todo',p:'Sube rápido la palma abierta: todo flota a tu alrededor. Después haz un barrido con la mano para lanzarlo.',k:'Sin cámara: E para levantar, E otra vez para lanzar.',ok:()=>EV.levThrow},
+ {i:'✊✊',h:'Onda expansiva',p:'Muestra las dos manos y ciérralas en puño de golpe. Todo sale volando a tu alrededor.',k:'Sin cámara: X.',ok:()=>EV.wave},
+ {i:'🫸🫷',h:'Empujón gigante',p:'Empuja con los dos brazos al frente, hacia la cámara.',k:'Sin cámara: Z.',ok:()=>EV.push,skip:()=>useCam},
  {i:'👍',h:'Curarte',p:'Pon el pulgar arriba y mantenlo para recuperar vida.',k:'Sin cámara: mantén H.',ok:()=>EV.heal&&tut.healT>1,on:()=>{P.hp=55}},
  {i:'🙌',h:'Tormenta mental',p:'Muestra las dos palmas abiertas a la cámara: todo sale disparado hacia el cielo.',k:'Sin cámara: Q.',ok:()=>EV.special}];
 function tutShow(){const s=TUT[tut.i];$('tutI').textContent=s.i;$('tutH').textContent=`Paso ${tut.i+1} de ${TUT.length}: ${s.h}`;$('tutP').textContent=s.p;$('tutK').textContent=useCam?'':s.k}
@@ -443,7 +439,7 @@ function tutLogic(dt){if(!tut||state!=='play'||MODE!=='tut')return;tut.t+=dt;if(
  if(s.ok()){tone(660,.15,'sine',.05);tone(990,.25,'sine',.05,.1);$('tutH').innerHTML='<span class="ok">¡Bien!</span>';tut.i++;tut.started=0;tut.t=0;for(const k in EV)delete EV[k];
   if(tut.i>=TUT.length){tut=null;setTimeout(()=>{$('tut').hidden=true;big('¡Ya dominas tus poderes!',2.2);setTimeout(()=>startMode('free'),2400)},600)}else setTimeout(()=>tut&&tutShow(),700)}}
 // ================= main loop
-let last=performance.now(),camX=0,camY=0,prevPinch=0,prevFist=0;
+let prevTwoFist=0,last=performance.now(),camX=0,camY=0,prevPinch=0,prevFist=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(btT>0){btT-=dt;slow=btT>0?.28:1}const sdt=dt*slow;time+=sdt;if(stormCd>0)stormCd-=dt;
  if(useCam)readCam();
  if(!useCam){H.pinch=mouseDown;H.fist=!!kb.s;H.open=!!kb[' ']||!!kb.f;H.two=0;H.point=!!kb.r;H.peace=0;H.thumb=!!kb.h;H.vx*=.85;H.vy*=.85}
@@ -457,7 +453,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
    P.shield=!held&&H.fist&&P.st>2?1:0;if(P.shield&&!prevFist)tone(600,.2,'sine',.03,0,300);
    if(useCam){if(H.open&&!held&&!levs.length){if(Math.hypot(H.vx,H.vy)<500)P.charge=Math.min(1,P.charge+dt*.7);if(H.grow>1.28&&P.charge>.15){blast();H.hist.length=0}}
     if(!H.pinch&&!H.open&&!held&&!H.point&&Math.abs(H.vx)>1700&&Math.abs(H.vx)>Math.abs(H.vy)*1.6)dodge(H.vx>0?1:-1);
-    if(H.two)special();if(H.peace&&!held)bulletTime();if(H.open&&!held&&!levs.length&&H.vy<-1300&&Math.abs(H.vy)>Math.abs(H.vx)*1.5)levUp()}
+    if(H.twoFist&&!prevTwoFist)shockwave();prevTwoFist=H.twoFist;if(H.two)special();if(H.peace&&!held)bulletTime();if(H.open&&!held&&!levs.length&&H.vy<-1300&&Math.abs(H.vy)>Math.abs(H.vx)*1.5)levUp()}
    else if(kb[' '])P.charge=Math.min(1,P.charge+dt*.8)}
   prevPinch=H.pinch;prevFist=H.fist;
   beamLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);healLogic(dt);bodyLogic(dt);tutLogic(dt);
@@ -468,7 +464,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
  else if(state==='lose'){stT-=dt;if(stT<=0)finish(0)}
  if(gestT>0){gestT-=dt;if(gestT<=0)gestTxt=''}
  $('gest').textContent=state!=='play'?'':!H.ok?(useCam?'Muestra tu mano a la cámara':'Mueve el mouse o toca la pantalla'):(gestLbl()+(gestTxt?' · '+gestTxt:''));
- $('camst').textContent=useCam?('Manos: '+(H.ok?'✔':'—')+' · Cuerpo: '+(PL?(BD.ok?'✔':'aléjate un poco'):'no disponible')):'';
+ $('camst').textContent=useCam?('Manos: '+(H.ok?'✔ '+(H.lm2?2:1):'—')):'';
  if(P.dodgeT>0)P.dodgeT-=dt;if(P.duckT>0)P.duckT-=dt;const wx=P.dodgeT>0?P.dodge*1.8:0,wy=P.duckT>0?-.8:0;camX+=(wx-camX)*Math.min(1,dt*(P.dodgeT>0?14:5));camY+=(wy-camY)*Math.min(1,dt*(P.duckT>0?14:5));
  cam.position.set(camX+Math.sin(now*.0011)*.012+(shake>0?(Math.random()-.5)*shake*.3:0),1.6+camY+Math.sin(now*.0017)*.01+(shake>0?(Math.random()-.5)*shake*.3:0),0);if(shake>0)shake-=dt;
  const look=MODE==='duel'&&riv?riv.p.clone().add(new V(0,1.2,0)):new V(0,1.3,-12);look.x*=.35;const lk=MODE==='duel'?1.2:2.2;cam.lookAt(look.x+(H.ok&&state==='play'?(H.x/innerWidth-.5)*lk:0),look.y+(H.ok&&state==='play'?-(H.y/innerHeight-.5)*lk*.5:0),look.z);cam.rotation.z+=-(wx-camX)*.05;
