@@ -538,7 +538,7 @@ function physics(sdt,dt){
   o.v.y-=(o.fly&&o.own==='r'&&o.kind!=='pelota'?2.5:12)*sdt;o.p.addScaledVector(o.v,sdt);o.m.rotation.x+=o.spin.x*sdt;o.m.rotation.y+=o.spin.y*sdt;
   const sp=o.v.length();
   if(o.fly&&sp>4){
-   if(o.own==='p'){if(isFight()&&riv&&state==='play'&&o.p.distanceTo(riv.p.clone().setY(riv.p.y+1.1))<o.r+.7){hitRival(6+Math.min(o.mass,200)*(BIG?.35:.9),o.p.clone());o.fly=0;o.v.multiplyScalar(-.2)}
+   if(o.own==='p'){if(isFight()&&riv&&state==='play'&&o.p.distanceTo(riv.p.clone().setY(riv.p.y+1.1))<o.r+.7){hitRival(o.kind==='piso'?20:6+Math.min(o.mass,200)*(BIG?.35:.9),o.p.clone());o.fly=0;o.v.multiplyScalar(-.2)}
     for(const T of targets)if(o.p.distanceTo(T.p)<o.r+T.r&&!(T.hit>0)){hitTarget(T,o.p.clone());o.v.multiplyScalar(-.3)}}
    if(o.own==='r'&&o.p.distanceTo(cam.position)<o.r+.55){hitPlayer(isFight()?6+Math.min(o.mass,200)*(BIG?.12:.8)*(riv?riv.agg:1):6,o.p.clone());o.fly=0;o.own=null;o.v.set((Math.random()-.5)*3,2,4)}}
   if(sp>3)for(const q of objs){if(q===o||!q.alive||q.held||q.kind==='frag')continue;if(o.kind==='piso'&&q.kind==='piso'&&Math.abs(q.p.x-o.p.x)<2&&Math.abs(q.p.z-o.p.z)<2)continue;const ox=Math.max(o.hx,o.hz)*.85+Math.max(q.hx,q.hz)*.85;if(Math.abs(q.p.x-o.p.x)<ox&&Math.abs(q.p.z-o.p.z)<ox&&Math.abs(q.p.y-o.p.y)<o.hh+q.hh){const k=o.mass/(o.mass+q.mass);const n=q.p.clone().sub(o.p).normalize();q.asleep=0;q.v.addScaledVector(n,sp*k*1.3);q.v.addScaledVector(o.v,k*.4);q.spin.set(Math.random()*5,Math.random()*5,0);o.v.multiplyScalar(1-k*.6);if(o.fly){q.fly=1;q.own=o.own}if(sp>9&&o.mass>3&&q.mass<10&&Math.random()<.2)shatter(q)}}
@@ -568,7 +568,7 @@ function drawOverlay(){const w=ovc.width,h=ovc.height;og.clearRect(0,0,w,h);if(s
   og.fillStyle='#fff';for(const i of[4,8,12,16,20]){og.beginPath();og.arc(q[i][0],q[i][1],5,0,7);og.fill()}}
  if(H.ok&&state==='play'){const r=14+P.charge*26,g=og.createRadialGradient(H.x,H.y,2,H.x,H.y,r*1.8),c=H.fist?'122,208,255':'93,255,154';g.addColorStop(0,'rgba(255,255,255,'+(.4+P.charge*.6)+')');g.addColorStop(.4,'rgba('+c+','+(.3+P.charge*.5)+')');g.addColorStop(1,'rgba('+c+',0)');og.fillStyle=g;og.beginPath();og.arc(H.x,H.y,r*1.8,0,7);og.fill();
   og.strokeStyle='rgba(255,255,255,.8)';og.lineWidth=2;og.beginPath();og.arc(H.x,H.y,10,0,7);og.stroke();
-  const o=!held&&!pull?underCursor(90):null;if(o){const[sx,sy]=toScreen(o.p);og.strokeStyle='rgba(93,255,154,.8)';og.setLineDash([4,4]);og.beginPath();og.arc(sx,sy,22,0,7);og.stroke();og.setLineDash([]);og.fillStyle='#fff';og.font='600 12px system-ui';og.textAlign='center';og.fillText(o.name+(o.mass>60?' (jálalo)':''),sx,sy-28)}}
+  const o=!held&&!pull?underCursor(90):null;if(o){const[sx,sy]=toScreen(o.p);og.strokeStyle='rgba(93,255,154,.8)';og.setLineDash([4,4]);og.beginPath();og.arc(sx,sy,22,0,7);og.stroke();og.setLineDash([]);og.fillStyle='#fff';og.font='600 12px system-ui';og.textAlign='center';og.fillText(o.name+(o.mass>60&&!BIG?' (jálalo)':''),sx,sy-28)}}
  if(isFight()&&riv&&riv.state==='wind'&&state==='play'){const[sx,sy]=toScreen(riv.p.clone().add(new V(0,2.3,0)));og.fillStyle='#ff3a3a';og.font='900 34px system-ui';og.textAlign='center';og.fillText('!',sx,sy)}}
 const liteChk=$('liteChk');liteChk.checked=IS_TOUCH&&Math.min(screen.width,screen.height)<500;
 $('grain').style.backgroundImage='url('+ctex(128,128,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)}).image.toDataURL()+')';
