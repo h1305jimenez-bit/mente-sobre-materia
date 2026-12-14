@@ -584,18 +584,18 @@ function buildBank(){resetWorld();bankStatic();
  for(const x of[-2.6,2.6])for(let k=0;k<6;k++)addObj('lingote',x+(k%3)*.32,.05+(k/3|0)*.1,-19.5,{asleep:true});
  for(const[x,z]of[[-8,-3],[8,-3],[-8,-18],[8,-18]])addObj('maceta',x,undefined,z);
  addObj('cajafuerte',-10,undefined,-25);addObj('cajafuerte',10,undefined,-25);
- for(let x=-4;x<=4;x+=2)addObj('separador',x,undefined,-2.5);
- for(let i=0;i<3;i++)addObj('bolsa',(Math.random()-.5)*6,undefined,-3-Math.random()*2)}
+ for(let x=-4;x<=4;x+=2)addObj('separador',x,undefined,-6.5);
+ for(let i=0;i<3;i++)addObj('bolsa',(Math.random()-.5)*8,undefined,-5-Math.random()*2)}
 const DOORS=[[-12.8,-14],[12.8,-14],[0,-27]];
 function spawnRobber(q){const[dx,dz]=DOORS[Math.random()*DOORS.length|0],o=addObj('ladron',dx,undefined,dz);o.cop={t:1+Math.random()*1.5,st:'idle',down:0,rate:q.rate,walk:[(Math.random()-.5)*16,-8-Math.random()*12]};ring(o.p.clone().setY(.1),'#ff5a5a',1.6,.5);tone(220,.15,'square',.02)}
 function disarm(){if(state!=='play')return;let best=null,bd=1e9;for(const o of objs){if(!o.alive||!o.cop||o.cop.down||o.cop.unarmed||o.cop.walk)continue;const[sx,sy,z]=toScreen(o.p);if(z>1)continue;const d=Math.hypot(sx-H.x,sy-H.y)-(o.cop.st==='aim'?120:0);if(d<bd){bd=d;best=o}}
  if(!best){say('No hay a quién desarmar');return}if(!needSt(10))return;const u=best.m.userData,from=new V();u.gun.getWorldPosition(from);u.gun.visible=false;best.cop.unarmed=1;best.cop.st='idle';if(wave)wave.down++;stats.broken++;
- const g=addObj('pistola',from.x,from.y,from.z);g.held='gun';guns.push(g);if(guns.length>4){const o=guns.shift();o.held=null;o.fly=1}
+ const g=addObj('pistola',from.x,from.y,from.z);g.held='gun';g.m.scale.setScalar(1.8);guns.push(g);if(guns.length>4){const o=guns.shift();o.held=null;o.fly=1}
  ring(from,'#7ad0ff',1.6,.4);burst(from,'#7ad0ff',10,4);tone(500,.2,'triangle',.05,0,1100);say('¡Desarmado!');ev('disarm')}
 function fireGuns(){if(state!=='play')return;const G=guns.filter(g=>g.alive);if(held&&held.kind==='pistola')G.push(held);if(!G.length){say('Sin armas: di “desarma”');return}
  G.forEach((g,i)=>setTimeout(()=>{if(!g.alive)return;const tg=aimPoint(),from=g.p.clone().add(tg.clone().sub(g.p).normalize().multiplyScalar(.35));shoot(from,tg,'p',10,'#9fffc0',.05,36,1);burst(from,'#fff2a0',5,2);noise(.1,.35,3200);tone(170,.1,'square',.05,0,70);shake=Math.max(shake,.08)},i*110));stats.thrown++;ev('fire')}
 function gunLogic(dt){for(let i=guns.length-1;i>=0;i--)if(!guns[i].alive||guns[i].held!=='gun')guns.splice(i,1);const n=guns.length;if(!n)return;const tg=aimPoint();
- guns.forEach((g,i)=>{const t=camRayPoint(innerWidth/2+(i-(n-1)/2)*Math.min(170,innerWidth/8),innerHeight*.66,2.6);t.y+=Math.sin(time*2+i)*.04;g.p.lerp(t,Math.min(1,dt*6));g.v.set(0,0,0);g.m.position.copy(g.p);g.m.lookAt(tg)})}
+ guns.forEach((g,i)=>{const t=camRayPoint(innerWidth/2+(i-(n-1)/2)*Math.min(170,innerWidth/8),innerHeight*.6,2.4);t.y+=Math.sin(time*2+i)*.04;g.p.lerp(t,Math.min(1,dt*6));g.v.set(0,0,0);g.m.position.copy(g.p);g.m.lookAt(tg)})}
 // ================= modes
 function resetWorld(){clearObjs();bankQ=[];guns=[];towers.length=0;mega=null;wave=null;stopOn=0;shots.forEach(s=>S.remove(s.m));shots.length=0;held=null;levs=[];pull=null;btT=0;slow=1;if(rv){S.remove(rv.g);rv=null}riv=null;launcher.visible=false}
 function buildFree(){resetWorld();launcher.visible=true;
