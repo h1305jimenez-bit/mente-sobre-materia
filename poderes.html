@@ -460,7 +460,10 @@ function copAI(o,sdt){const c=o.cop,u=o.m.userData;
  if(c.st==='idle'){u.arm.rotation.x+=(-.25-u.arm.rotation.x)*Math.min(1,sdt*6);u.glint.material.opacity=0;if(c.t<=0){c.st='aim';c.t=.8;tone(900,.05,'square',.015)}}
  else{u.arm.rotation.x+=(-Math.PI/2-u.arm.rotation.x)*Math.min(1,sdt*10);u.glint.material.opacity=.5+Math.sin(time*40)*.4;
   if(c.t<=0){const from=new V();u.gun.getWorldPosition(from);const tgt=cam.position.clone().add(new V((Math.random()-.5)*.5,-.15+(Math.random()-.5)*.3,0));const s=shoot(from,tgt,'r',6,'#ffd27a',.05,20,1);s.src=o;burst(from,'#ffe08a',5,2);noise(.12,.3,3000);tone(140,.12,'square',.05,0,60);c.st='idle';c.t=1.8+Math.random()*2.6}}}
+let supplyT=0;
 function clutterLogic(dt){if(!isFight())return;
+ supplyT-=dt;if(state==='play'&&supplyT<=0){supplyT=1.2;const ammo=objs.filter(o=>o.alive&&!o.thrown&&!o.cop&&!o.drive&&o.kind!=='frag'&&o.kind!=='piso'&&o.kind!=='patrulla'&&o.p.z>(BIG?-45:-20)).length;
+  if(ammo<(BIG?8:6)){const K=BIG?['coche','taxi','barril','bloque','cajon','coche']:['caja','barril','bloque','cajon','extintor'],k=K[Math.random()*K.length|0],o=addObj(k,(Math.random()-.5)*(BIG?12:14),BIG?14:9,BIG?-8-Math.random()*20:-4-Math.random()*8);o.v.set(0,-2,0);ring(o.p.clone(),'#5dff9a',1.5,.4)}}
  for(const o of objs){if(!o.alive||!o.thrown||o.cop||o.kind==='frag')continue;if(o.held||o.fly||o.v.length()>1){if(o.crumble!==undefined){o.crumble=undefined;o.m.scale.setScalar(1)}continue}
   if(o.crumble===undefined)o.crumble=2.5;o.crumble-=dt;if(o.crumble<.6)o.m.scale.setScalar(Math.max(.05,o.crumble/.6));
   if(o.crumble<=0){const big2=o.mass>=50;burst(o.p.clone(),'#cfc6b6',big2?24:10,big2?6:3);if(big2){noise(.4,.2,400);flatRing(o.p.clone().setY(.1),'#cfc6b6',3,.5)}killObj(o)}}}
