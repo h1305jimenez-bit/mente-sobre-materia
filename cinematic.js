@@ -1237,12 +1237,15 @@ function createCinematic(ctx){
   const steel = mat('#878e98', { roughness: 0.24, metalness: 0.85, envMapIntensity: 1.4 });
   const darkSteel = mat('#3e434b', { roughness: 0.34, metalness: 0.78, envMapIntensity: 1.2 });
   // Vault surround frame
-  const vFrame = cyl(3.68, 3.68, 0.45, darkSteel, 0, 3.6, -29.3);
-  vFrame.rotation.x = Math.PI/2;
+  const vFrame = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.26, 14, 48), darkSteel);
+  vFrame.position.set(0, 3.6, -29.3);vFrame.castShadow = true;
   A(vFrame);
+  const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(3.22, 3.22, 3.2, 40, 1, true), mat('#17150f', { roughness: 0.6, metalness: 0.25, side: THREE.BackSide }));
+  tunnel.rotation.x = Math.PI/2; tunnel.position.set(0, 3.6, -30.9);
+  bankG.add(tunnel);
   // Dark interior vault chamber with gold bullion glinting inside
   const hole = new THREE.Mesh(new THREE.CircleGeometry(3.22, 36), new THREE.MeshBasicMaterial({ color: col('#0c0b09') }));
-  hole.position.set(0, 3.6, -29.42);
+  hole.position.set(0, 3.6, -32.45);
   bankG.add(hole);
   // Interior gold shelf silhouette visible inside vault opening
   const glintGold = mat('#f0c850', { roughness: 0.18, metalness: 0.9, emissive: '#5a4010', emissiveIntensity: 0.35 });
@@ -1471,8 +1474,8 @@ function createCinematic(ctx){
    }
   }
   for(let x=-44;x<=44;x+=14){
-   BB(x, -124 - Math.random()*6, 13, 12, 32 + Math.random()*54);
-   BB(x, 30, 13, 12, 30 + Math.random()*40);
+   BB(x, -124 - Math.random()*6, 15.2, 12, 32 + Math.random()*54);
+   BB(x, 30, 15.2, 12, 30 + Math.random()*40);
   }
   applyQuality(isLite);
  }

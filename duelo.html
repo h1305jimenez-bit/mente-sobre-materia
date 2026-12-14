@@ -133,7 +133,9 @@ button.sec{background:#ffffff1f}
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT"></h1><p id="endP"></p><button id="again" type="button">Otra vez</button><button id="toMenu" class="sec" type="button">Menú</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./portrait-head.js"></script>
-<script src="./cinematic.js?v=a7da019"></script>
+<script src="./cinematic.js?v=v23"></script>
+<script src="./vehicles.js?v=v23"></script>
+<script src="./humans.js?v=v23"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3,col=c=>new THREE.Color(c).convertSRGBToLinear();
 // ================= renderer & world
@@ -179,6 +181,7 @@ const roofG=new THREE.Group();S.add(roofG);let FAC,EMI;
 const dust=(()=>{const n=IS_TOUCH?150:350,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*30;a[i*3+1]=Math.random()*8;a[i*3+2]=-Math.random()*30+4}const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(a,3));const p=new THREE.Points(gm,new THREE.PointsMaterial({map:glowTex,size:.07,color:col('#ffd9b0'),transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(p);return p})();
 // shared cinematic realism layer (PMREM, PBR .webp textures, moods, arenas & sculpted models)
 const CIN=window.createCinematic({THREE,R,S,cam,col,mat,box,cyl,sph,ctex,speck,stains,shade,tmat,woodDraw,metalDraw,concDraw,glowTex,glowSprite,fans,blinkers,sun,fill,hemi,amb,dust});
+window.upgradeVehicles&&upgradeVehicles(CIN,{THREE,col,mat,box,cyl,sph,glowSprite,ctex,tmat});window.upgradeHumans&&upgradeHumans(CIN,{THREE,col,mat,box,cyl,sph,glowSprite,ctex,tmat});
 CIN.installSkyDome();
 {const res=CIN.buildRooftop(roofG);FAC=res.FAC;EMI=res.EMI}
 CIN.applyArenaMood('rooftop');
