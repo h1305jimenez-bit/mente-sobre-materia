@@ -65,7 +65,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt}) {
     rain.material.uniforms.origin.value.copy(camera.position);rain.material.uniforms.clock.value+=dt;
     water.material.uniforms.time.value+=dt;
     rain.visible=camera.position.z < -13;
-    if(now-lastReflection<(small?130:75)||camera.position.y<.06)return;
+    if(Math.abs(camera.position.z+21.5)>44||now-lastReflection<(small?130:75)||camera.position.y<.06)return;
     lastReflection=now;
     mirror.position.copy(camera.position);mirror.position.y=.0098-camera.position.y;
     camera.getWorldDirection(direction);direction.y*=-1;

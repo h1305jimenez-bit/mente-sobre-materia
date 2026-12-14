@@ -1,0 +1,545 @@
+/* Shared Cinematic Realism UI & Atmosphere Styles for Poderes Mentales */
+:root{
+ --g:#5dff9a;
+ --r:#ff5a5a;
+ --b:#7ad0ff;
+ --gold:#e7c26c;
+ --amber:#ff9e57;
+ --ink:#07090e;
+ --glass:rgba(10,13,20,.72);
+ --glass-strong:rgba(9,12,19,.86);
+ --stroke:rgba(255,255,255,.14);
+ --stroke-hi:rgba(255,255,255,.28);
+}
+
+html,body{
+ background:#07090e;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Inter,system-ui,sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+
+/* Cinematic screen grading, anamorphic vignette & subtle film grain */
+#vig{
+ background:
+  radial-gradient(ellipse 84% 78% at 50% 48%, rgba(0,0,0,0) 48%, rgba(6,7,12,.48) 84%, rgba(3,4,8,.78) 100%),
+  linear-gradient(180deg, rgba(6,8,14,.32) 0%, rgba(0,0,0,0) 16%, rgba(0,0,0,0) 84%, rgba(5,6,11,.42) 100%);
+ z-index:2;
+ transition:opacity .35s ease;
+}
+
+#cinGrade{
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ z-index:2;
+ opacity:.35;
+ mix-blend-mode:soft-light;
+ background:radial-gradient(circle at 50% 22%, rgba(255,192,128,.24), rgba(20,30,52,.22) 68%, rgba(8,10,20,.45) 100%);
+ transition:background .6s ease, opacity .4s ease, filter .3s ease;
+}
+
+body.mode-bank #cinGrade{
+ opacity:.38;
+ background:radial-gradient(circle at 50% 18%, rgba(255,214,142,.28), rgba(44,28,16,.2) 62%, rgba(12,9,7,.48) 100%);
+}
+body.mode-streets #cinGrade{
+ opacity:.36;
+ background:radial-gradient(circle at 50% 24%, rgba(255,168,104,.24), rgba(24,38,68,.26) 66%, rgba(7,10,18,.5) 100%);
+}
+body.mode-duel #cinGrade{
+ opacity:.44;
+ background:radial-gradient(circle at 50% 26%, rgba(255,140,86,.26), rgba(32,18,52,.32) 64%, rgba(8,6,16,.55) 100%);
+}
+body.timestop #cinGrade{
+ opacity:.52;
+ mix-blend-mode:screen;
+ background:radial-gradient(circle at 50% 50%, rgba(122,208,255,.12), rgba(74,142,216,.26) 72%, rgba(28,62,112,.45) 100%);
+}
+
+#grain{
+ opacity:.085;
+ z-index:3;
+ mix-blend-mode:overlay;
+}
+#ov{z-index:4}
+#warn{z-index:5}
+
+/* HUD Bars */
+.bars{
+ top:14px;
+ width:min(880px,94vw);
+ gap:16px;
+ z-index:6;
+}
+.bar b{
+ font-size:12px;
+ letter-spacing:1.4px;
+ text-transform:uppercase;
+ color:#eef4fa;
+ text-shadow:0 2px 10px rgba(0,0,0,.85);
+}
+.bar .t{
+ height:12px;
+ background:rgba(8,11,18,.68);
+ border-radius:999px;
+ border:1px solid rgba(255,255,255,.22);
+ box-shadow:0 4px 18px rgba(0,0,0,.45), inset 0 1px 3px rgba(0,0,0,.7);
+ margin-top:4px;
+ backdrop-filter:blur(8px);
+ -webkit-backdrop-filter:blur(8px);
+}
+#bp i{
+ background:linear-gradient(90deg,#1ec977 0%,#5dff9a 65%,#b4ffd2 100%);
+ box-shadow:0 0 14px rgba(93,255,154,.45);
+}
+#br .t i{
+ background:linear-gradient(90deg,#ff4d4d 0%,#ff8754 75%,#ffd0a0 100%);
+ box-shadow:0 0 14px rgba(255,90,90,.45);
+}
+.mini{
+ height:5px!important;
+ margin-top:4px!important;
+ border-color:rgba(122,208,255,.28)!important;
+}
+.mini i{
+ background:linear-gradient(90deg,#3da8ff,#9ee2ff)!important;
+ box-shadow:0 0 10px rgba(122,208,255,.5);
+}
+.vs{
+ font-weight:800;
+ font-size:11.5px;
+ letter-spacing:1.5px;
+ text-transform:uppercase;
+ color:#f4ead4;
+ background:rgba(9,12,19,.66);
+ border:1px solid rgba(255,255,255,.16);
+ border-radius:999px;
+ padding:5px 12px;
+ min-width:112px;
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ box-shadow:0 6px 20px rgba(0,0,0,.45);
+}
+
+/* Status pill, Callouts, Side buttons, Score, Tutorial */
+#gest{
+ bottom:20px;
+ background:rgba(8,11,18,.78);
+ border:1px solid rgba(255,255,255,.2);
+ padding:7px 16px;
+ border-radius:999px;
+ font-size:13.5px;
+ letter-spacing:.25px;
+ box-shadow:0 8px 26px rgba(0,0,0,.5);
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ z-index:6;
+}
+#big{
+ z-index:7;
+ letter-spacing:2.5px;
+ text-transform:uppercase;
+ font-weight:900;
+ background:linear-gradient(180deg,#ffffff 0%,#f7e7c4 62%,#dfb673 100%);
+ -webkit-background-clip:text;
+ background-clip:text;
+ color:transparent;
+ filter:drop-shadow(0 6px 26px rgba(0,0,0,.92)) drop-shadow(0 0 28px rgba(255,190,110,.28));
+}
+#side{
+ left:14px;
+ top:14px;
+ gap:7px;
+ z-index:7;
+}
+#side button{
+ background:rgba(9,12,19,.74);
+ border:1px solid rgba(255,255,255,.2);
+ border-radius:10px;
+ font-size:12.5px;
+ font-weight:600;
+ letter-spacing:.2px;
+ min-height:36px;
+ padding:0 13px;
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ box-shadow:0 6px 18px rgba(0,0,0,.38);
+ transition:border-color .18s, background .18s, transform .15s;
+}
+#side button:hover{
+ border-color:rgba(93,255,154,.7);
+ background:rgba(16,24,36,.88);
+ transform:translateY(-1px);
+}
+#score{
+ right:14px;
+ top:14px;
+ background:rgba(9,12,19,.74);
+ border:1px solid rgba(255,255,255,.18);
+ border-radius:12px;
+ padding:8px 13px;
+ font-size:12.5px;
+ line-height:1.55;
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ box-shadow:0 8px 22px rgba(0,0,0,.42);
+ z-index:6;
+}
+#tut{
+ top:62px;
+ background:rgba(9,13,22,.88);
+ border:1px solid rgba(93,255,154,.65);
+ box-shadow:0 16px 46px rgba(0,0,0,.62), 0 0 0 1px rgba(93,255,154,.18) inset;
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
+ z-index:7;
+}
+#cmds{
+ right:14px;
+ background:rgba(8,11,18,.78);
+ border:1px solid rgba(255,255,255,.16);
+ border-radius:14px;
+ padding:11px 13px;
+ font-size:14.5px;
+ line-height:1.55;
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ box-shadow:0 12px 32px rgba(0,0,0,.5);
+ z-index:6;
+}
+#cmds .ch{
+ color:#b8c8da;
+ font-size:12px;
+}
+#cmds .hit{
+ background:rgba(93,255,154,.36);
+ box-shadow:0 0 12px rgba(93,255,154,.3);
+}
+#cam{
+ right:14px;
+ bottom:14px;
+ border-radius:14px;
+ border:1.5px solid rgba(93,255,154,.72);
+ box-shadow:0 12px 30px rgba(0,0,0,.62);
+ z-index:6;
+}
+#camst{
+ right:14px;
+ bottom:152px;
+ background:rgba(8,11,18,.8);
+ border:1px solid rgba(255,255,255,.14);
+ border-radius:999px;
+ padding:3px 10px;
+ z-index:6;
+}
+.tb{z-index:7}
+.tb button{
+ background:rgba(242,246,252,.9);
+ color:#0b1018;
+ border-radius:11px;
+ box-shadow:0 6px 18px rgba(0,0,0,.45);
+}
+
+/* ================= CINEMATIC MENU COVER (./assets/avenida.webp) ================= */
+.ov{
+ z-index:12;
+ background:rgba(5,7,12,.76);
+ backdrop-filter:blur(6px);
+ -webkit-backdrop-filter:blur(6px);
+}
+
+#menu{
+ background-color:#070a11;
+ padding:20px 16px;
+}
+#menu::before{
+ content:"";
+ position:fixed;
+ inset:-3%;
+ z-index:0;
+ background-image:
+  linear-gradient(125deg, rgba(6,9,16,.84) 0%, rgba(10,14,24,.52) 48%, rgba(28,16,14,.58) 100%),
+  radial-gradient(ellipse 75% 65% at 72% 28%, rgba(255,168,92,.22), rgba(0,0,0,0) 68%),
+  url("./assets/avenida.webp"),
+  radial-gradient(ellipse at 70% 25%, #3d2438 0%, #151b2c 55%, #070910 100%);
+ background-size:cover, cover, cover, cover;
+ background-position:center, center, center 40%, center;
+ filter:saturate(1.08) contrast(1.06);
+ transform:scale(1.03);
+ animation:menuKenBurns 26s ease-in-out infinite alternate;
+ pointer-events:none;
+}
+#menu::after{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:0;
+ background:
+  radial-gradient(ellipse 85% 75% at 50% 45%, rgba(6,8,14,.18) 0%, rgba(5,7,12,.82) 100%),
+  linear-gradient(180deg, rgba(5,7,12,.64) 0%, rgba(5,7,12,.16) 28%, rgba(5,7,12,.22) 72%, rgba(5,7,12,.82) 100%);
+ pointer-events:none;
+}
+@keyframes menuKenBurns{
+ 0%{transform:scale(1.02) translate3d(0,0,0)}
+ 100%{transform:scale(1.08) translate3d(-1.4%,-1%,0)}
+}
+
+.card{
+ position:relative;
+ z-index:1;
+ background:linear-gradient(165deg, rgba(16,21,32,.92), rgba(9,12,19,.95));
+ border:1px solid rgba(255,255,255,.16);
+ border-radius:20px;
+ box-shadow:0 28px 80px rgba(0,0,0,.78), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.card.menu{
+ max-width:780px;
+ padding:24px 26px 22px;
+ background:
+  linear-gradient(158deg, rgba(15,20,31,.86) 0%, rgba(10,13,21,.9) 58%, rgba(16,14,18,.92) 100%);
+ border:1px solid rgba(255,255,255,.18);
+ backdrop-filter:blur(18px) saturate(1.18);
+ -webkit-backdrop-filter:blur(18px) saturate(1.18);
+ box-shadow:
+  0 30px 90px rgba(0,0,0,.82),
+  0 0 0 1px rgba(231,194,108,.12) inset,
+  inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+/* Theatrical cover banner inside the menu card */
+.menu-hero{
+ position:relative;
+ margin:-24px -26px 16px;
+ padding:26px 26px 20px;
+ border-radius:20px 20px 0 0;
+ overflow:hidden;
+ border-bottom:1px solid rgba(255,255,255,.12);
+ background:
+  linear-gradient(180deg, rgba(8,11,18,.28) 0%, rgba(9,12,20,.64) 55%, rgba(11,14,22,.96) 100%),
+  linear-gradient(95deg, rgba(8,11,18,.84) 0%, rgba(8,11,18,.32) 55%, rgba(255,152,78,.12) 100%),
+  url("./assets/avenida.webp") center 34%/cover no-repeat,
+  linear-gradient(135deg,#251d32,#101725);
+}
+.menu-hero::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ background:radial-gradient(circle at 84% 24%, rgba(255,190,115,.22), transparent 52%);
+}
+.menu-hero > *{position:relative;z-index:1}
+
+.card.menu h1{
+ font-size:clamp(28px,4.2vw,38px);
+ font-weight:900;
+ letter-spacing:.6px;
+ line-height:1.05;
+ margin:0;
+ background:linear-gradient(180deg,#ffffff 0%,#f5e9d0 68%,#dab774 100%);
+ -webkit-background-clip:text;
+ background-clip:text;
+ color:transparent;
+ filter:drop-shadow(0 4px 18px rgba(0,0,0,.7));
+}
+
+.ver{
+ font-size:11.5px;
+ font-weight:700;
+ letter-spacing:.6px;
+ color:#8bffbe;
+ background:rgba(93,255,154,.14);
+ border:1px solid rgba(93,255,154,.44);
+ padding:3px 11px;
+ box-shadow:0 0 18px rgba(93,255,154,.18);
+}
+
+.lead{
+ font-size:15.5px;
+ color:#dce6f0;
+ margin:8px 0 0!important;
+ text-shadow:0 2px 12px rgba(0,0,0,.85);
+}
+.lead b{color:#fff}
+
+.hl{
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:1.3px;
+ color:#c5b38c;
+ margin-top:13px;
+}
+
+.how{
+ gap:8px;
+ margin:8px 0 6px;
+}
+.how div{
+ background:rgba(255,255,255,.045);
+ border:1px solid rgba(255,255,255,.11);
+ border-radius:12px;
+ padding:9px 7px;
+ transition:border-color .2s, background .2s;
+}
+.how div:hover{
+ border-color:rgba(255,255,255,.22);
+ background:rgba(255,255,255,.075);
+}
+.how i{font-size:24px;margin-bottom:2px}
+.how b{font-size:12.5px;color:#f3f7fc}
+.how span{font-size:11px;color:#a5b5c6;line-height:1.28;display:block;margin-top:2px}
+
+.chips{
+ gap:6px;
+ margin:7px 0 6px;
+}
+.chips span{
+ background:rgba(122,208,255,.1);
+ border:1px solid rgba(122,208,255,.28);
+ color:#d8eeff;
+ border-radius:999px;
+ padding:3px 10px;
+ font-size:12.5px;
+ font-weight:600;
+}
+
+.tog{
+ gap:10px;
+ margin:12px 0 6px;
+}
+label.chk{
+ margin:0;
+ padding:6px 12px;
+ border-radius:999px;
+ background:rgba(255,255,255,.055);
+ border:1px solid rgba(255,255,255,.13);
+ font-size:13.5px;
+ font-weight:600;
+ cursor:pointer;
+ transition:border-color .2s, background .2s;
+}
+label.chk:hover{
+ border-color:rgba(93,255,154,.45);
+ background:rgba(255,255,255,.09);
+}
+label.chk input{accent-color:var(--g)}
+
+/* Mode Cards */
+.modes{
+ gap:10px;
+ margin:12px 0;
+}
+.mode{
+ position:relative;
+ overflow:hidden;
+ background:linear-gradient(160deg, rgba(28,36,52,.86), rgba(16,21,31,.92));
+ border:1px solid rgba(255,255,255,.16);
+ border-radius:14px;
+ padding:14px 15px;
+ transition:transform .18s ease, border-color .2s ease, box-shadow .22s ease, background .2s ease;
+ box-shadow:0 10px 26px rgba(0,0,0,.35);
+}
+.mode::before{
+ content:"";
+ position:absolute;
+ inset:0 0 auto 0;
+ height:2px;
+ background:linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+ opacity:.6;
+}
+.mode b{
+ font-size:16.5px;
+ letter-spacing:.2px;
+ color:#fff;
+ margin-bottom:4px;
+}
+.mode span{
+ color:#bcc8d6;
+ font-size:12.8px;
+ line-height:1.38;
+ display:block;
+}
+.mode:hover{
+ transform:translateY(-2px);
+ border-color:rgba(93,255,154,.78);
+ box-shadow:0 16px 34px rgba(0,0,0,.52), 0 0 22px rgba(93,255,154,.16);
+}
+.mode.hot{
+ border-color:rgba(231,194,108,.62);
+ background:linear-gradient(150deg, rgba(52,41,24,.9), rgba(24,27,36,.94));
+ box-shadow:0 12px 30px rgba(0,0,0,.45), 0 0 24px rgba(231,194,108,.14);
+}
+.mode.hot::before{
+ background:linear-gradient(90deg, transparent, rgba(231,194,108,.85), transparent);
+}
+.mode.hot:hover{
+ border-color:rgba(247,213,128,.92);
+ box-shadow:0 16px 36px rgba(0,0,0,.58), 0 0 26px rgba(231,194,108,.26);
+}
+#mMax{
+ border-color:rgba(255,134,82,.42);
+ background:linear-gradient(150deg, rgba(48,25,28,.88), rgba(20,24,35,.94));
+}
+#mMax:hover{
+ border-color:rgba(255,148,96,.88);
+ box-shadow:0 16px 36px rgba(0,0,0,.56), 0 0 24px rgba(255,120,70,.22);
+}
+
+button{
+ background:linear-gradient(180deg,#2fa06d,#21754f);
+ border:1px solid rgba(255,255,255,.16);
+ box-shadow:0 6px 18px rgba(0,0,0,.32);
+ transition:transform .15s, filter .18s, border-color .18s;
+}
+button:hover{filter:brightness(1.08)}
+button.sec{
+ background:rgba(255,255,255,.09);
+ border:1px solid rgba(255,255,255,.18);
+}
+button.sec:hover{
+ border-color:rgba(255,255,255,.35);
+ background:rgba(255,255,255,.14);
+}
+
+details{
+ margin:10px 0 6px;
+ padding:8px 12px;
+ border-radius:12px;
+ background:rgba(255,255,255,.03);
+ border:1px solid rgba(255,255,255,.08);
+}
+summary{
+ font-size:13.5px;
+ letter-spacing:.2px;
+ color:#e4ecf5;
+}
+
+/* Lite mode performance overrides (keeps cinematic look & avenida cover, cuts GPU blur/animation cost) */
+body.lite #menu::before{
+ animation:none;
+ transform:none;
+ filter:none;
+}
+body.lite .ov,
+body.lite .card.menu,
+body.lite .bar .t,
+body.lite .vs,
+body.lite #gest,
+body.lite #side button,
+body.lite #score,
+body.lite #tut,
+body.lite #cmds{
+ backdrop-filter:none;
+ -webkit-backdrop-filter:none;
+}
+body.lite #grain{display:none!important}
+body.lite #cinGrade{opacity:.22;mix-blend-mode:normal}
+
+@media (max-width:640px){
+ .card.menu{padding:18px 16px 16px}
+ .menu-hero{margin:-18px -16px 14px;padding:18px 16px 14px}
+ .bars{top:8px;gap:8px}
+ .vs{min-width:82px;font-size:10.5px;padding:4px 8px}
+}
+
+.backToCity{display:inline-block;color:#ded8c7;margin:10px 0 0;font-size:14px;text-underline-offset:3px}
