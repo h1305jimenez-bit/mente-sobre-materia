@@ -328,7 +328,7 @@ function stopLogic(dt){const want=state==='play'&&H.ok&&H.open&&!held&&!mega&&!p
  else if(!want&&stopOn){stopOn=0;stopGrace=.45;tone(50,.5,'sine',.06,0,140)}
  if(stopGrace>0)stopGrace-=dt;const RR=BIG?28:12;
  if(stopOn){P.st-=22*dt;
-  for(const s of shots)if(s.owner==='r'&&!s.frozen&&!s.drop&&s.p.distanceTo(cam.position)<RR){s.frozen=1;ring(s.p.clone(),'#ffffff',1,.35);tone(1600,.08,'sine',.02);ev('stop')}
+  for(const s of shots)if(s.owner==='r'&&!s.frozen&&!s.drop){s.frozen=1;ring(s.p.clone(),'#ffffff',1,.35);tone(1600,.08,'sine',.02);ev('stop')}
   for(const o of objs)if(o.alive&&o.fly&&o.own==='r'&&!o.frozen&&o.p.distanceTo(cam.position)<RR){o.frozen=1;o.v.set(0,0,0);ring(o.p.clone(),'#ffffff',1.5,.4);ev('stop')}}
  const fr=[...shots.filter(s=>s.frozen),...objs.filter(o=>o.frozen&&o.alive)];if(!fr.length)return;
  if((stopOn||stopGrace>0)&&H.ok&&Math.hypot(H.vx,H.vy)>1100){for(const o of fr){o.frozen=0;const src=o.src;let tg;
