@@ -69,6 +69,24 @@ button.sec{background:#ffffff1f}
 #menu .card{max-height:calc(100dvh - 32px);overscroll-behavior:contain}
 @media(max-width:550px){#tut{padding:6px 10px}#tut .ic{font-size:22px}#tut h3{font-size:15px}#tut p{font-size:12px}}
 </style>
+<style>
+#calI{font-size:44px}
+#arenaScanFrame{position:relative;min-height:0;width:100%;background:#080d10;border-radius:10px;overflow:hidden}
+#cal:has(#calMain:not([hidden])){padding:0}
+#calCard:not([hidden]):has(#calMain:not([hidden])){width:100%;height:100%;height:100dvh;max-height:none;max-width:none!important;display:flex;flex-direction:column;padding:clamp(8px,1.5vh,18px);border-radius:0}
+#calCard:has(#calMain:not([hidden])) #calI{display:none}
+#calCard:has(#calMain:not([hidden])) #calH{font-size:clamp(18px,3vh,28px)}
+#calCard:has(#calMain:not([hidden])) #calP{margin:2px 0 8px;font-size:clamp(14px,2vh,18px)}
+#calMain:not([hidden]){flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto}
+#calSkip{justify-self:center}
+@media(orientation:landscape) and (max-height:550px){
+ #calCard:not([hidden]):has(#calMain:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30%);grid-template-rows:1fr repeat(4,auto) 1fr;column-gap:14px}
+ #calMain:not([hidden]){display:contents}
+ #arenaScanFrame{grid-area:1/1/-1/2;height:100%}
+ #calH{grid-area:2/2}#calP{grid-area:3/2}#calS{grid-area:4/2}
+ #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
+}
+</style>
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -108,10 +126,10 @@ button.sec{background:#ffffff1f}
  </div></details>
  <div class="row"><button id="bScan" class="sec" type="button">🖐️ Escanear mis manos</button><button id="bTest" class="sec" type="button">🎯 Prueba de precisión</button></div>
  <details><summary>Consejos y teclado</summary><p style="font-size:13px">Apoya el dispositivo, ponte a 50 cm–1 m de la cámara, con buena luz de frente. Sin cámara: mouse para apuntar, clic sostenido para agarrar, rueda para acercar o alejar, Espacio para detener el tiempo. Sin micrófono: 2 lanza · Q desarma · E dispara · 7 regresa · 1 levanta · 3 aplasta · 5 rayo · R remolino · C congela · M imán · 4 empuja · 6 escudo.</p></details>
- <a class="backToCity" href="./?v=2651992">Volver a la avenida y la escuela</a>
+ <a class="backToCity" href="./?v=camara-grande">Volver a la avenida y la escuela</a>
  <div id="msg"></div>
 </div></div>
-<div class="ov" id="cal" hidden style="background:#05070bcc"><div class="card" id="calCard" style="text-align:center;max-width:520px"><div style="font-size:54px" id="calI"></div><h2 id="calH" style="margin:4px 0"></h2><p id="calP"></p><div id="calMain"><div style="position:relative;width:100%;max-width:min(420px,48vh);margin:auto;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:2px solid #5dff9a;background:#000"><video id="calVid" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1)"></video><canvas id="calCv" width="400" height="300" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div><div id="calS" style="font-weight:700;margin:8px 0"></div><div style="height:10px;background:#ffffff22;border-radius:5px;overflow:hidden;margin:10px 0"><i id="calBar" style="display:block;height:100%;width:0;background:#5dff9a"></i></div><p style="font-size:13px;color:#8fa0b0">3 pasos de escaneo y una prueba de precisión. Se guarda en este dispositivo.</p><button id="calSkip" class="sec" type="button">Saltar · pellizca aquí 1 s</button></div><div id="calRes" hidden><button id="calRe" class="sec" type="button">🔁 Repetir prueba</button><button id="calAgain" class="sec" type="button">🖐️ Escanear de nuevo</button><button id="calOk" type="button">✅ ¡Listo, a jugar!</button></div></div><canvas id="calTv" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:20"></canvas></div>
+<div class="ov" id="cal" hidden style="background:#05070bcc"><div class="card" id="calCard" style="text-align:center;max-width:520px"><div id="calI"></div><h2 id="calH" style="margin:4px 0"></h2><p id="calP"></p><div id="calMain"><div id="arenaScanFrame"><video id="calVid" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)"></video><canvas id="calCv" width="400" height="300" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas></div><div id="calS" style="font-weight:700;margin:8px 0"></div><div style="height:10px;background:#ffffff22;border-radius:5px;overflow:hidden;margin:10px 0"><i id="calBar" style="display:block;height:100%;width:0;background:#5dff9a"></i></div><button id="calSkip" class="sec" type="button">Saltar · pellizca aquí 1 s</button></div><div id="calRes" hidden><button id="calRe" class="sec" type="button">🔁 Repetir prueba</button><button id="calAgain" class="sec" type="button">🖐️ Escanear de nuevo</button><button id="calOk" type="button">✅ ¡Listo, a jugar!</button></div></div><canvas id="calTv" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:20"></canvas></div>
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT"></h1><p id="endP"></p><button id="again" type="button">Otra vez</button><button id="toMenu" class="sec" type="button">Menú</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./portrait-head.js"></script>
@@ -546,7 +564,13 @@ const CALS=[{i:'🙌',h:'1. Muestra tus DOS manos abiertas',p:'Aléjate un poco 
 const TPOS=[[.2,.25],[.8,.25],[.5,.5],[.2,.75],[.8,.75]];
 function calShow(){const s=CALS[cal.i];$('calI').textContent=s.i;$('calH').textContent=s.h;$('calP').textContent=s.p;$('calBar').style.width='0%';$('calRes').hidden=true;$('calMain').hidden=false}
 function startCal(m,testOnly){if(state!=='cal'||!calBackup)calBackup=Object.assign({},CAL);calNext=m;cal={i:0,t:0,w:0,s:[],labs:{},supLabs:{},sides:[],supXs:[],supYs:[],mx:[1,0,1,0],open:.9,fist:.4,jit:[],testOnly:!!testOnly};if(!testOnly){CAL.hand='';CAL.supHand='';CAL.handSide=0;resetRoles()}$('menu').hidden=true;$('end').hidden=true;$('cal').hidden=false;$('calCard').hidden=false;$('calVid').srcObject=vid.srcObject;$('calVid').play().catch(()=>{});state='cal';if(testOnly)testStart();else calShow()}
-function calDraw(){const c=$('calCv'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);const raws=H.raws||[];if(!raws.length)return;
+function calDraw(){
+ const c=$('calCv'),video=$('calVid');
+ if(video.videoWidth&&video.videoHeight){
+  const h=Math.round(c.width*video.videoHeight/video.videoWidth);
+  if(c.height!==h)c.height=h;
+ }
+ const g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);const raws=H.raws||[];if(!raws.length)return;
  for(const hd of raws){const q=hd.a.map(p=>[(1-p.x)*w,p.y*h]),cl=hd.g<cal.open*.65||hd.ext<=1?'#5dff9a':hd.ext>=4?'#7ad0ff':'#ffffff';const play=CAL.hand&&hd.lab===CAL.hand,sup=CAL.supHand&&hd.lab===CAL.supHand;g.font='bold 14px system-ui';g.fillStyle=cl;g.textAlign='center';g.fillText(play?'🎮 mano de juego':sup?'✋ tu otra mano':(hd.x<.5?'mano izquierda':'mano derecha'),q[0][0],Math.min(h-6,q[0][1]+22));g.strokeStyle=cl;g.lineWidth=3;g.lineCap='round';
   for(const ch of[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]]){g.beginPath();ch.forEach((i,k)=>k?g.lineTo(q[i][0],q[i][1]):g.moveTo(q[i][0],q[i][1]));g.stroke()}
   g.fillStyle=cl;for(const p of q){g.beginPath();g.arc(p[0],p[1],3,0,7);g.fill()}}}

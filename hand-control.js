@@ -1,5 +1,5 @@
 /* Coordinates are mirrored once. Only calibration numbers and the aiming hand's label are saved. */
-window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab, onDepth, onRelease, onPower, onMenuAim, onStatus, gripHint}) {
+window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab, onDepth, onRelease, onPower, onMenuAim, onScanChange, onScanCount, onStatus, gripHint}) {
   const visionUrl = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
   const storageKey = 'mente.handProfile.v1';
@@ -40,6 +40,7 @@ window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab
     resetAim(); resetPower(); resetMenu();
     previousAim = previousOther = null;
     stableSince = null; scanSide = -1; openSamples = [null, null]; scanStep = 'open';
+    onScanChange?.(true);
     guide('Escaneo 1/2 · Muestra las dos palmas abiertas, separadas y a una altura cómoda.');
   }
   function stop(message = 'Cámara apagada.') {
@@ -47,7 +48,7 @@ window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null; video.srcObject = null;
     if (detector) detector.close();
-    detector = null; preview.hidden = true;
+    detector = null; preview.hidden = true; onScanChange?.(false);
     lastFrame = -1; lastScan = -Infinity; scanStep = '';
     previousAim = previousOther = null; resetAim(); resetPower(); resetMenu();
     onStatus(false, message);
@@ -70,6 +71,7 @@ window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab
         if (session === generation) stop('La cámara se desconectó. Puedes volver a activarla.');
       });
       preview.hidden = false; video.srcObject = stream; label.textContent = 'Cargando detector…';
+      if (!profile || scanStep) onScanChange?.(true);
       await video.play();
       if (session !== generation) return;
       onStatus(true, 'Cargando el detector de manos…');
@@ -109,14 +111,15 @@ window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab
   function mark(hand, color, title) {
     for (const i of [4,8,9]) {
       const p=hand.points[i]; ctx.beginPath();
-      ctx.arc(p.x*overlay.width,p.y*overlay.height,4,0,Math.PI*2); ctx.fillStyle=color;ctx.fill();
+      ctx.arc(p.x*overlay.width,p.y*overlay.height,Math.max(2,overlay.width * (scanStep ? .007 : .022)),0,Math.PI*2); ctx.fillStyle=color;ctx.fill();
     }
     // The overlay itself is mirrored by CSS. Unmirror labels at their anchor.
     ctx.save(); ctx.translate(hand.points[0].x*overlay.width,hand.points[0].y*overlay.height);
-    ctx.scale(-1,1);ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText(title,0,-5);ctx.restore();
+    ctx.scale(-1,1);ctx.font='bold '+Math.round(overlay.width*.085)+'px sans-serif';ctx.textAlign='center';ctx.fillText(title,0,-5);ctx.restore();
   }
   function calibrate(hands, now) {
     const sorted = hands.slice().sort((a,b)=>a.x-b.x);
+    onScanCount?.(hands.length);
     sorted.forEach(h=>mark(h,'#ffcc89',''));
     if (sorted.length!==2 || sorted[1].x-sorted[0].x<.12) { stableSince=null; return; }
     if (scanStep==='open') {
@@ -139,6 +142,7 @@ window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab
       pinOn,pinOff:clamp(aim.pinch+.58*gap,pinOn+.13,.85)};
     try { localStorage.setItem(storageKey,JSON.stringify(profile)); } catch (_) {}
     scanStep=''; previousAim={...aim,time:now}; previousOther={...sorted[1-side],time:now};
+    onScanChange?.(false);
     guide('Escaneo listo · Abre las dos manos para empezar.');
   }
 
@@ -208,6 +212,9 @@ window.createGameHand = function ({video, preview, overlay, label, onAim, onGrab
     let result;
     try { result=detector.detectForVideo(video,now); }
     catch (_) {stop('Se interrumpió el seguimiento. Vuelve a activar la cámara.');return;}
+    if(video.videoWidth && video.videoHeight && (overlay.width!==video.videoWidth || overlay.height!==video.videoHeight)){
+      overlay.width=video.videoWidth;overlay.height=video.videoHeight;
+    }
     ctx.clearRect(0,0,overlay.width,overlay.height);
     const labels=result.handedness || result.handednesses || [];
     const hands=(result.landmarks||[]).slice(0,2).map((p,i)=>measure(p,labels[i]?.[0],video.videoWidth/video.videoHeight||1));

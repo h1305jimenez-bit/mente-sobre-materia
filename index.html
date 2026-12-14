@@ -80,9 +80,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .fo em{display:block;width:70px;height:5px;background:#ffffff25;border-radius:3px;overflow:hidden;margin-top:2px}.fo em i{display:block;height:100%;background:#5dff9a}
 .fo.ctl{border-color:#7affc0}.fo.agent b{border-color:#c07aff}.fo.agent em i{background:#c07aff}
 .hpb{width:180px;height:7px;background:#ffffff25;border-radius:4px;overflow:hidden;margin:3px 0}.hpb i{display:block;height:100%;background:linear-gradient(90deg,#2ecc71,#5dff9a)}
-.handcam{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:144px;height:108px;border-radius:12px;overflow:hidden;border:2px solid #5dff9a;box-shadow:0 2px 12px #0009;pointer-events:none;background:#000}
-.handcam video,.handcam canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}.handcam canvas{opacity:.85}
-.handcam span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
+.handcam{position:fixed;inset:12px auto auto 50%;transform:translateX(-50%);margin:0;padding:0;width:180px;height:auto;color:#fff;border:2px solid #74c9af;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px #0009;pointer-events:none;background:#10191e;z-index:7}
+.handcam[hidden]{display:none!important}
+.handFrame{position:relative;width:100%;aspect-ratio:4/3;background:#080d10}
+.handFrame video,.handFrame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+.handFrame canvas{opacity:.9}
+#hlbl{display:block;padding:4px 7px;text-align:center;font-size:12px;line-height:1.35;font-weight:600}
+.handScanTools{display:none}
+.handcam:modal{inset:0;transform:none;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;pointer-events:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.handcam:modal::backdrop{background:#10191e}
+.handcam:modal .handScanTools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.handcam:modal .handFrame{height:100%;aspect-ratio:auto;min-height:0}
+.handcam:modal #hlbl{font-size:clamp(16px,2.1vw,24px);padding:2px 4px}
+#hcount{font-size:clamp(14px,1.8vw,18px)}
+#closeHandScan{background:#293b45;font-size:14px;min-height:40px;padding:4px 12px}
 .touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:end;padding:14px 14px 52px;pointer-events:none}
 .touch.on{display:flex}
 .touch.on~.powers{display:none}
@@ -101,7 +112,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .voiceReadout{position:fixed;left:12px;bottom:12px;padding:5px 10px;border-radius:8px;background:#0b0e14de;color:#b7edff;max-width:min(36vw,330px);font-size:12px;pointer-events:none}
 .powers{max-width:min(36vw,410px)}
 @media(max-width:650px){.devices div{grid-template-columns:1fr;gap:3px}.devices button{justify-self:start}
- .handcam{left:auto;right:8px;top:8px;transform:none;width:96px;height:72px}.voiceReadout{bottom:2px;max-width:95vw}
+ .handcam{left:auto;right:8px;top:8px;transform:none;width:clamp(118px,27vw,156px);height:auto}.voiceReadout{bottom:2px;max-width:95vw}
  .acts{grid-template-columns:repeat(3,minmax(48px,1fr));max-height:36vh;overflow-y:auto;width:min(53vw,250px);pointer-events:auto}
  .acts button{min-height:40px}.radar{width:80px}.radar canvas{width:80px;height:80px}.hud{max-width:60vw}}
 .modeButtons{display:flex;flex-wrap:wrap;gap:8px}.modeButtons button{margin:0}
@@ -120,7 +131,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .powers{pointer-events:auto;color:#ecede4;background:#111a1ce0}.powers summary{cursor:pointer;color:#e9dcc6}
 #ov .otherModes{display:inline-block;margin-top:13px;font-size:13px;color:#ded8c7;text-underline-offset:3px}
 #c{touch-action:none}
-.handcam{z-index:7}.handcam span{background:#10191ed9;bottom:0;padding:4px;line-height:1.2}
+
 #menuDot{position:fixed;width:16px;height:16px;border:2px solid #ffbd78;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:10}
 .handFocus{outline:3px solid #ffc47c!important;outline-offset:2px}
 #powerTray{position:fixed;bottom:118px;left:50%;transform:translateX(-50%);background:#152125f5;padding:8px;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;z-index:4}
@@ -132,7 +143,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 <canvas id="c"></canvas>
 <img id="reachHand" alt="" src="./assets/mano-lluvia.webp" hidden>
-<div class="vig" id="vig"></div><div class="handcam" id="handcam" hidden><video id="hvid" playsinline muted autoplay></video><canvas id="hcv" width="160" height="120"></canvas><span id="hlbl">Mueve la mano</span></div>
+<div class="vig" id="vig"></div><dialog class="handcam" id="handcam" aria-label="Vista de tu cámara" open hidden>
+<div class="handScanTools"><span id="hcount" role="status"></span><button type="button" id="closeHandScan">Cerrar cámara</button></div>
+<div class="handFrame"><video id="hvid" playsinline muted autoplay></video><canvas id="hcv" width="160" height="120"></canvas></div><span id="hlbl">Mueve la mano</span></dialog>
 <canvas id="grain" width="160" height="90"></canvas>
 <div class="cam" id="camui"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><div class="recl"><b></b>REC <span id="ts">00:00:00</span> · ▮▮▮▯</div></div>
 <div class="cross" id="cross"></div>
@@ -179,9 +192,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <p>Mantén el cursor un segundo sobre un botón para elegirlo con la mano. También puedes decir «levita», «empuja», «alto», «tiempo lento», «espada» o «disco».</p>
  <p>Con ratón o pantalla, presiona el objeto y arrástralo. Usa la rueda para acercar o alejar. Clic derecho o F lanza. Escape abre la pausa.</p></details>
  <div class="modeButtons"><button id="goPatrol" type="button" disabled>Combatir a la policía</button><button id="go" class="sec" type="button" disabled>Historia en la escuela</button><button id="goCity" class="sec" type="button" disabled>Ciudad libre</button></div><button id="rst2" class="sec" type="button" hidden>Reiniciar desde el principio</button>
- <a class="otherModes" href="./duelo.html?v=2651992">Banco, azotea y duelos</a>
+ <a class="otherModes" href="./duelo.html?v=camara-grande">Banco, azotea y duelos</a>
 </div></div>
-<script src="./hand-control.js?v=ecc8b36"></script>
+<script src="./hand-control.js?v=d41720fcc9"></script>
 <script src="./voice-control.js?v=32f07cc"></script>
 <script src="./environment-art.js"></script>
 <script src="./portrait-head.js"></script>
@@ -1517,6 +1530,21 @@ const hand = createGameHand({
    if(equipped==='disc')return closed?'Abre para lanzar el disco':'Pellizca para preparar el disco';
    return closed?'Abre los dedos para soltar':'Pellizca sobre un objeto';
  },
+ onScanChange(scanning){
+   const dialog=$('handcam');
+   if(scanning&&!dialog.matches(':modal')){
+     $('hcount').textContent='Encuadra tus dos manos';
+     $('hlbl').setAttribute('aria-live','polite');
+     dialog.close();dialog.showModal();
+   }else if(!scanning&&dialog.matches(':modal')){
+     $('hlbl').removeAttribute('aria-live');
+     dialog.close();dialog.open=true;
+   }
+ },
+ onScanCount(count){
+   const text=count===1?'1 de 2 manos detectadas':count+' de 2 manos detectadas';
+   if($('hcount').textContent!==text)$('hcount').textContent=text;
+ },
  onMenuAim(point){menuAim(point);},
  onPower(action){
    if(!started||document.hidden||handOverButton)return;
@@ -1571,6 +1599,8 @@ const voice = createGameVoice({
    $('voiceReadout').textContent = message;
  }
 });
+$('closeHandScan').addEventListener('click',()=>hand.stop());
+$('handcam').addEventListener('cancel',e=>{e.preventDefault();hand.stop();});
 $('rescan').addEventListener('click',()=>hand.scan());
 $('enableHand').addEventListener('click', () => hand.toggle());
 $('enableVoice').addEventListener('click', () => voice.toggle());
