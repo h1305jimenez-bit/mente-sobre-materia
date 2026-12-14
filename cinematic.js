@@ -2226,12 +2226,7 @@ function createCinematic(ctx){
    sirenLight.intensity = 0;
   }
 
-  // Subtle dynamic FOV breathing (time-stop / impact kick)
-  const targetFov = 68 + (1 - state.stopK)*3.2 + Math.min(3.0, (state.shake || 0)*5.0);
-  if(Math.abs(cam.fov - targetFov) > 0.03){
-   cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 9);
-   cam.updateProjectionMatrix();
-  }
+  // Camera FOV remains strictly fixed across all modes, powers, time-stop, and impacts.
  }
 
  // ================= LITE MODE QUALITY SCALING

@@ -46,9 +46,9 @@ window.createFocusGear = function ({THREE, wrist, onHit, onEquip}) {
     blade.visible=next==='blade';disc.visible=next==='disc';socket.visible=next!=='none';
     onEquip(next);
   }
-  function attack(){
+  function attack(point=cursor){
     if(kind==='none'||cooldown>0)return;
-    onHit(kind,{x:cursor.x,y:cursor.y},gripped&&kind==='blade'?{...anchor}:null);
+    onHit(kind,{x:point.x,y:point.y},gripped&&kind==='blade'?{...anchor}:null);
     cooldown=kind==='blade'?.35:.55;pulse=1;
     anchor.x=cursor.x;anchor.y=cursor.y;
   }

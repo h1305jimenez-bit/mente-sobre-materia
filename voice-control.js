@@ -5,7 +5,7 @@ window.createGameVoice = function ({onStatus, onCommand, onUnknown}) {
     throw: ['lanza', 'lanza el disco', 'lánzalo', 'arroja', 'avienta'],
     pull: ['atrae', 'atráelo', 'jala'], push: ['empuja', 'empújalo'],
     stop: ['alto', 'detén', 'detente'], levitate: ['levita', 'levita todo', 'levanta', 'eleva'],
-    fly: ['vuela', 'volar'], land: ['aterriza'], slow: ['tiempo lento', 'cámara lenta', 'detén el tiempo', 'concentración'],
+    slow: ['tiempo lento', 'cámara lenta', 'detén el tiempo', 'concentración'],
     normal: ['tiempo normal','reanuda el tiempo'], crush: ['aplasta', 'aplástalo'], drop: ['suelta', 'suéltalo'],
     vision: ['visión', 'visión mental'], forget: ['olvida'], confuse: ['confunde'], control: ['controla']
   };
