@@ -60,11 +60,11 @@ button.sec{background:#ffffff1f}
 <div id="gest">Muestra tu mano</div><div id="big"></div>
 <div id="tut" hidden><div class="ic" id="tutI"></div><h3 id="tutH"></h3><p id="tutP"></p><small id="tutK"></small></div>
 <div id="cam" hidden><video id="vid" playsinline muted autoplay></video></div><div id="camst" hidden></div>
-<div id="cmds" hidden><div class="ch">✊ <b>Cierra la mano</b> = agarrar<br>🖐 <b>Ábrela</b> = soltar</div><div class="ch">🎤 Di:</div>
-<div data-c="grab">✊ <b>agarra</b></div><div data-c="disarm">🔫 <b>desarma</b></div><div data-c="fire">🎯 <b>dispara</b></div><div data-c="throw">➶ <b>lanza</b></div><div data-c="drop">🖐 <b>suelta</b></div><div data-c="lift">⬆ <b>levanta</b></div><div data-c="crush">💥 <b>aplasta</b></div><div data-c="bolt">⚡ <b>rayo</b></div><div data-c="push">🌀 <b>empuja</b></div><div data-c="shield">🛡 <b>escudo</b></div><div data-c="stop">⏸ <b>alto</b> / <b>sigue</b></div><div data-c="ret">↩ <b>regresa</b></div><div id="cmdHeard"></div></div>
+<div id="cmds" hidden><div class="ch">✊ <b>Cierra la mano</b> = agarrar<br>🖐 <b>Ábrela</b> = soltar<br>↕ <b>Mano a la cámara</b> = acerca<br>↕ <b>Mano lejos</b> = aleja</div><div class="ch">🎤 Di:</div>
+<div data-c="grab">✊ <b>agarra</b></div><div data-c="disarm">🔫 <b>desarma</b></div><div data-c="fire">🎯 <b>dispara</b></div><div data-c="near">⬅ <b>acerca</b> / <b>aleja</b></div><div data-c="throw">➶ <b>lanza</b></div><div data-c="drop">🖐 <b>suelta</b></div><div data-c="lift">⬆ <b>levanta</b></div><div data-c="crush">💥 <b>aplasta</b></div><div data-c="bolt">⚡ <b>rayo</b></div><div data-c="push">🌀 <b>empuja</b></div><div data-c="shield">🛡 <b>escudo</b></div><div data-c="stop">⏸ <b>alto</b> / <b>sigue</b></div><div data-c="ret">↩ <b>regresa</b></div><div id="cmdHeard"></div></div>
 <div class="tb" id="tb"><button data-k="f">✋ Alto</button><button data-t="q">🔫 Desarma</button><button data-t="e">🎯 Dispara</button><button data-t="1">⬆ Levanta</button><button data-t="2">➶ Lanza</button><button data-t="3">💥 Aplasta</button><button data-t="5">⚡ Rayo</button><button data-t="6">🛡 Escudo</button></div>
 <div class="ov" id="menu"><div class="card">
- <h1>Poderes mentales <span style="font-size:13px;font-weight:600;color:#5dff9a;vertical-align:middle">v16 · asalto al banco</span></h1>
+ <h1>Poderes mentales <span style="font-size:13px;font-weight:600;color:#5dff9a;vertical-align:middle">v17 · mano para mover</span></h1>
  <p>Tu <b>mano agarra</b> (cierra el puño) y mueve las cosas. Tu <b>voz</b> las lanza: di “<b>lanza</b>”. También “levanta”, “aplasta”, “rayo”…</p>
  <label class="chk"><input type="checkbox" id="useCamChk" checked> Usar la cámara (manos)</label>
  <label class="chk"><input type="checkbox" id="useMicChk" checked> Usar el micrófono (palabras mágicas)</label>
@@ -82,7 +82,8 @@ button.sec{background:#ffffff1f}
   <b>✊ Cerrar la mano</b><span>Agarras lo que apuntas. Basta con doblar los dedos (o di “agarra”)</span>
   <b>🖐️ Abrir la mano</b><span>Sueltas lo que tienes (o di “suelta”)</span>
   <b>🎤 “Lanza”</b><span>Lanzas lo que tienes agarrado hacia donde apuntas (o al enemigo)</span>
-  <b>✋ Palma abierta y quieta</b><span>Detienes el tiempo (o di “alto”)</span>
+  <b>↕ Acercar / alejar la mano</b><span>Con algo agarrado: acerca tu mano a la cámara y el objeto viene hacia ti; aléjala y se va lejos</span>
+  <b>🎤 “Alto”</b><span>Detienes el tiempo (solo con la voz)</span>
  </div></details>
  <details open><summary>🎤 Palabras mágicas</summary><div class="g">
   <b>“Levanta”</b><span>Todo lo cercano flota a tu alrededor</span>
@@ -267,7 +268,7 @@ let kb={},mouseDown=0;
 addEventListener('pointermove',e=>{if(useCam)return;const t=performance.now()/1000,dtt=Math.max(.008,t-(H.lt||t-.016));H.vx=(e.clientX-H.x)/dtt;H.vy=(e.clientY-H.y)/dtt;H.lt=t;H.x=e.clientX;H.y=e.clientY;H.ok=1});
 cv.addEventListener('pointerdown',e=>{audio();if(useCam)return;if(e.button===2){kb.s=1;return}H.x=e.clientX;H.y=e.clientY;H.vx=H.vy=0;mouseDown=1;H.ok=1});
 addEventListener('pointerup',e=>{if(useCam)return;if(e.button===2){kb.s=0;return}mouseDown=0});cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('wheel',e=>{if(held)holdD=Math.max(2,Math.min(BIG?30:14,holdD+e.deltaY*.01))},{passive:true});
+addEventListener('wheel',e=>{if(held){holdD=Math.max(1.8,Math.min(BIG?32:14,holdD+e.deltaY*.01));holdD0=holdD;ev('depth')}},{passive:true});
 function tapKey(k){const KM={'1':'lift','2':'throw','3':'crush','4':'push','5':'bolt','6':'shield','7':'ret','8':'grab','9':'drop','q':'disarm','e':'fire'};if(KM[k])cast(KM[k]);return;if(k==='a')dodge(-1);if(k==='d')dodge(1);if(k==='c')duck();if(k==='q')special();if(k==='t')bulletTime();if(k==='e')levKey();if(k==='x')shockwave();if(k==='z')bigPush();if(k==='k')crushHeld();if(k==='g')megaStart()}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(kb[k])return;kb[k]=1;audio();tapKey(k)});
 addEventListener('keyup',e=>{kb[e.key.toLowerCase()]=0});
@@ -300,7 +301,7 @@ function readHands(L,now,HD){HD=HD||[];
  if(H.pinch){H.open=0;openN=0}else if(openNow){closeN=0;if(!H.open&&++openN>=3)H.open=1}else{openN=0;if(H.open&&++closeN>=3)H.open=0}
  const t=now/1000,dtt=Math.max(.01,t-(H.lt||t-.03)),px=H.x,py=H.y;
  H.x+=(A.sx-H.x)*.55;H.y+=(A.sy-H.y)*.55;H.vx=H.vx*.4+(H.x-px)/dtt*.6;H.vy=H.vy*.4+(H.y-py)/dtt*.6;H.lt=t;
- H.ok=1;H.raw=A;H.lm=A.a;H.lm2=B?B.a:null;H.sz=A.sz}
+ H.ok=1;H.raw=A;H.lm=A.a;H.lm2=B?B.a:null;H.sz=H.sz?H.sz*.75+A.sz*.25:A.sz}
 // ================= helpers
 function rayFrom(x,y){return new V(x/innerWidth*2-1,-(y/innerHeight)*2+1,.5).unproject(cam).sub(cam.position).normalize()}
 function camRayPoint(x,y,d){return cam.position.clone().addScaledVector(rayFrom(x,y),d)}
@@ -312,10 +313,10 @@ function aimPoint(){let bc=null,bd=150;for(const o of objs){if(!o.cop||o.cop.dow
  if(h.length)return h[0].point.clone();const d=rayFrom(H.x,H.y);if(d.y<-.02){const t=-cam.position.y/d.y;if(t<40)return cam.position.clone().addScaledVector(d,t)}return cam.position.clone().addScaledVector(d,25)}
 function underCursor(rad){let best=null,bd=rad||130;for(const o of objs){if(!o.alive||o.kind==='frag'||o.held==='r'||o.held==='lev'||(o.own==='p'&&o.fly))continue;const[sx,sy,z]=toScreen(o.p);if(z>1)continue;const q=Math.hypot(sx-H.x,sy-H.y)-o.r*(BIG?500/Math.max(4,o.p.distanceTo(cam.position)):35);if(q<bd&&o.p.distanceTo(cam.position)<(BIG?70:24)){bd=q;best=o}}return best}
 // ================= powers
-let held=null,holdD=5,holdS0=0,btT=0,beamOn=0,beamHit=null,pull=null,levs=[],stopT=0,healOn=0;
+let hov=null,holdD0=5,holdMax=12,held=null,holdD=5,holdS0=0,btT=0,beamOn=0,beamHit=null,pull=null,levs=[],stopT=0,healOn=0;
 function needSt(n){if(P.st<n){say('Sin energía');return 0}P.st-=n;return 1}
 function tryGrab(){if(isFight()&&riv){const[rx,ry,rz]=toScreen(riv.p.clone().add(new V(0,1.1,0)));if(rz<1&&Math.hypot(rx-H.x,ry-H.y)<70){pullStart(null);return}}
- const o=underCursor();if(!o)return;if(BIG&&o.kind==='piso'&&o.tower&&o.asleep){megaStart(o.tower,o);return}if(o.mass>60&&!BIG){pullStart(o);return}if(!needSt(5))return;const caught=o.own==='r'&&o.fly;held=o;o.held='p';o.own='p';o.fly=0;o.frozen=0;o.asleep=0;o.v.set(0,0,0);holdD=BIG?Math.max(4+o.r*1.6,Math.min(24,o.p.distanceTo(cam.position))):Math.max(2.5,Math.min(9,o.p.distanceTo(cam.position)));holdS0=H.sz;
+ const o=hov&&hov.alive?hov:underCursor(useCam?240:130);if(!o)return;if(BIG&&o.kind==='piso'&&o.tower&&o.asleep){megaStart(o.tower,o);return}if(o.mass>60&&!BIG){pullStart(o);return}if(!needSt(5))return;const caught=o.own==='r'&&o.fly;held=o;o.held='p';o.own='p';o.fly=0;o.frozen=0;o.asleep=0;o.v.set(0,0,0);holdD=BIG?Math.max(4+o.r*1.6,Math.min(24,o.p.distanceTo(cam.position))):Math.max(2.5,Math.min(9,o.p.distanceTo(cam.position)));holdS0=H.sz;holdD0=holdD;holdMax=BIG?32:14;
  ring(o.p,'#5dff9a',2,.4);tone(520,.25,'sine',.05,0,900);ev('grab');if(caught){ev('catch');say('¡ATRAPADO!');big('¡ATRAPADO!',.8);slowFor(.25,.35);P.sp=Math.min(1,P.sp+.25)}else say('Agarrar')}
 function throwHeld(fast){const o=held,tgt0=fast?aimPoint():null;held=null;o.held=null;H.relAgo=0;if(!fast){o.fly=0;say('Soltar');return}
  const tgt=tgt0,dir=tgt.sub(o.p).normalize();
@@ -345,7 +346,7 @@ function beamLogic(dt){beamOn=0;beamHit=null;if(!H.point||!H.ok||P.st<=1||held||
   if(beamHit&&Math.random()<dt*20)burst(beamHit.clone(),'#b8e6ff',2,4)}
  if(Math.random()<dt*14)tone(1400+Math.random()*900,.05,'sawtooth',.015)}
 let stopOn=0,stopK=1,stopGrace=0;
-function stopLogic(dt){const want=state==='play'&&P.st>1&&!mega&&((H.ok&&H.open&&!held&&!pull&&(!useCam||(H.openT>.45&&H.relAgo>.9)))||voiceStopT>0);
+function stopLogic(dt){const want=state==='play'&&P.st>1&&!mega&&((!useCam&&H.ok&&H.open&&!held&&!pull)||voiceStopT>0);
  if(want&&!stopOn){stopOn=1;tone(70,.9,'sine',.08,0,35);noise(.6,.15,250);ring(camRayPoint(H.x,H.y,2),'#cfe8ff',5,.6);say('Tiempo detenido');ev('timestop')}
  else if(!want&&stopOn){stopOn=0;stopGrace=.45;tone(50,.5,'sine',.06,0,140)}
  if(stopGrace>0)stopGrace-=dt;const RR=BIG?28:12;
@@ -353,7 +354,7 @@ function stopLogic(dt){const want=state==='play'&&P.st>1&&!mega&&((H.ok&&H.open&
   for(const s of shots)if(s.owner==='r'&&!s.frozen&&!s.drop){s.frozen=1;ring(s.p.clone(),'#ffffff',1,.35);tone(1600,.08,'sine',.02);ev('stop')}
   for(const o of objs)if(o.alive&&o.fly&&o.own==='r'&&!o.frozen&&o.p.distanceTo(cam.position)<RR){o.frozen=1;o.v.set(0,0,0);ring(o.p.clone(),'#ffffff',1.5,.4);ev('stop')}}
  const fr=[...shots.filter(s=>s.frozen),...objs.filter(o=>o.frozen&&o.alive)];if(!fr.length){voiceRet=0;return}
- if(((stopOn||stopGrace>0)&&H.ok&&Math.hypot(H.vx,H.vy)>1100)||voiceRet){voiceRet=0;for(const o of fr){o.frozen=0;const src=o.src;let tg;
+ if(((stopOn||stopGrace>0)&&!useCam&&H.ok&&Math.hypot(H.vx,H.vy)>1100)||voiceRet){voiceRet=0;for(const o of fr){o.frozen=0;const src=o.src;let tg;
    if(src==='riv'&&riv)tg=riv.p.clone().add(new V(0,1.2*(riv.sc||1),0));else if(src&&src.alive&&src.cop&&!src.cop.down)tg=src.p.clone();else tg=aimPoint();
    const dir=tg.sub(o.p).normalize();if(shots.includes(o)){o.owner='p';o.v.copy(dir.multiplyScalar(32));o.dmg=Math.max(o.dmg,9);o.life=4}else{o.own='p';o.fly=1;o.v.copy(dir.multiplyScalar(20))}}
   stopOn=0;stopGrace=0;voiceStopT=0;ring(camRayPoint(H.x,H.y,1.5),'#5dff9a',3,.4);noise(.4,.25,900);tone(400,.3,'sawtooth',.03,0,1200);say('¡De regreso!');ev('ret');return}
@@ -498,10 +499,10 @@ function policeLogic(sdt){const blink=(time*5|0)%2;
  if((MODE==='max'||MODE==='bank')&&wave&&!riv&&state==='play'&&!bankQ.length&&!objs.some(o=>o.alive&&(o.drive||(o.cop&&!o.cop.down&&!o.cop.unarmed)))){state='clear';stT=2.6;big('¡Oleada superada!',1.8);tone(660,.2,'square',.04);tone(880,.3,'square',.04,.15)}}
 // ================= voz: palabras mágicas
 let vHold=0,vHoldT=0,voiceStopT=0,voiceRet=0,megaThrowV=0,flash=0,rec=null,voiceOn=0,heard='',heardT=0;
-const SPELLS=[['disarm',['desarma','desarmar','quita','quitale','desarmalo'],'🔫 ¡DESARMA!'],['fire',['dispara','disparar','disparen','dispare'],'🎯 ¡DISPARA!'],['grab',['agarra','agarrar','toma','agarro'],'✊ ¡AGARRA!'],['drop',['suelta','soltar','deja'],'🖐 SUELTA'],['stop',['alto','tiempo','congela'],'⏸ ¡ALTO!'],['go',['sigue','continua'],'▶ SIGUE'],['ret',['regresa','devuelve','regresen'],'↩ ¡REGRESA!'],['crush',['aplasta','aplastar','rompe'],'💥 ¡APLASTA!'],['lift',['levanta','levantar','arriba'],'⬆ ¡LEVANTA!'],['throw',['lanza','lanzar','fuego'],'➶ ¡LANZA!'],['push',['empuja','empujar'],'🌀 ¡EMPUJA!'],['bolt',['rayo','trueno'],'⚡ ¡RAYO!'],['shield',['escudo','protege'],'🛡 ¡ESCUDO!']];
+const SPELLS=[['near',['acerca','acercar','ven','trae'],'⬅ ACERCA'],['far',['aleja','alejar','vete','lejos'],'➡ ALEJA'],['disarm',['desarma','desarmar','quita','quitale','desarmalo'],'🔫 ¡DESARMA!'],['fire',['dispara','disparar','disparen','dispare'],'🎯 ¡DISPARA!'],['grab',['agarra','agarrar','toma','agarro'],'✊ ¡AGARRA!'],['drop',['suelta','soltar','deja'],'🖐 SUELTA'],['stop',['alto','tiempo','congela'],'⏸ ¡ALTO!'],['go',['sigue','continua'],'▶ SIGUE'],['ret',['regresa','devuelve','regresen'],'↩ ¡REGRESA!'],['crush',['aplasta','aplastar','rompe'],'💥 ¡APLASTA!'],['lift',['levanta','levantar','arriba'],'⬆ ¡LEVANTA!'],['throw',['lanza','lanzar','fuego'],'➶ ¡LANZA!'],['push',['empuja','empujar'],'🌀 ¡EMPUJA!'],['bolt',['rayo','trueno'],'⚡ ¡RAYO!'],['shield',['escudo','protege'],'🛡 ¡ESCUDO!']];
 const castCd={};
-function cast(id){if(state!=='play')return;const now=performance.now();if(now-(castCd[id]||0)<900)return;castCd[id]=now;const el=document.querySelector('#cmds [data-c="'+(id==='go'?'stop':id)+'"]');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),700)}const sp=SPELLS.find(s=>s[0]===id);if(sp)big(sp[2],.7);
- if(id==='grab'){vHold=1;vHoldT=.4}else if(id==='drop'){vHold=0;H.pinch=0;guns.forEach(g=>{g.held=null;g.fly=1});guns=[]}else if(id==='disarm')disarm();else if(id==='fire')fireGuns();else if(id==='stop')voiceStopT=5;else if(id==='go')voiceStopT=0;else if(id==='ret')voiceRet=1;else if(id==='crush')crushVoice();else if(id==='lift')levUp();
+function cast(id){if(state!=='play')return;const now=performance.now();if(now-(castCd[id]||0)<900)return;castCd[id]=now;const el=document.querySelector('#cmds [data-c="'+(id==='go'?'stop':id==='far'?'near':id)+'"]');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),700)}const sp=SPELLS.find(s=>s[0]===id);if(sp)big(sp[2],.7);
+ if(id==='grab'){vHold=1;vHoldT=.4}else if(id==='drop'){vHold=0;H.pinch=0;guns.forEach(g=>{g.held=null;g.fly=1});guns=[]}else if(id==='disarm')disarm();else if(id==='near'||id==='far'){if(held){holdD0=Math.max(1.8,Math.min(holdMax,holdD0*(id==='near'?.55:1.8)));if(!useCam)holdD=holdD0;ev('depth')}else say('Primero agarra algo')}else if(id==='fire')fireGuns();else if(id==='stop')voiceStopT=5;else if(id==='go')voiceStopT=0;else if(id==='ret')voiceRet=1;else if(id==='crush')crushVoice();else if(id==='lift')levUp();
  else if(id==='throw'){vHold=0;if(held)throwHeld(1);else if(levs.length)levThrow();else if(mega)megaThrowV=1}else if(id==='push')shockwave();else if(id==='bolt')bolt();else if(id==='shield')shieldOn()}
 function crushVoice(){if(held){crushHeld();return}
  if(riv){const[rx,ry,rz]=toScreen(riv.p.clone().setY(1.2*(riv.sc||1)));if(rz<1&&Math.hypot(rx-H.x,ry-H.y)<120){if(needSt(10)){hitRival(14,riv.p.clone().setY(1.2));shake=.3}return}}
@@ -633,7 +634,7 @@ $('calSkip').addEventListener('click',()=>calFinish(0));
 $('mTut').addEventListener('click',()=>go('tut'));$('mFree').addEventListener('click',()=>go('free'));$('mDuel').addEventListener('click',()=>go('duel'));$('mMax').addEventListener('click',()=>go('max'));$('mCity').addEventListener('click',()=>go('city'));$('mBank').addEventListener('click',()=>go('bank'));
 $('again').addEventListener('click',()=>startMode(MODE));$('toMenu').addEventListener('click',()=>{$('end').hidden=true;$('menu').hidden=false;state='menu'});
 function finish(win){state='end';$('end').hidden=false;if(MODE==='bank'){$('endT').textContent=win?'¡Salvaste el banco!':'Te vencieron';$('endP').textContent=win?'Desarmaste a los ladrones y les regresaste sus propias balas. El Banco Aurora sigue abierto.':'Llegaste hasta la oleada '+(round+1)+'. Di “desarma” para quitarles las armas y “alto” para detener sus balas.';return}$('endT').textContent=win?(MODE==='max'?'¡Ganaste la pelea máxima!':'Ganaste el duelo'):'Te vencieron';
- $('endP').textContent=win?(MODE==='max'?'Detuviste tres oleadas de policías y venciste a Coloso. La ciudad quedó hecha pedazos, pero sigue en pie.':'Venciste a Dax, Nyra y El Gris. Nadie en la ciudad sabe lo que pasó en esa azotea.'):(MODE==='max'?'Llegaste hasta '+(round<3?'la oleada '+(round+1):'Coloso')+'. ':'Llegaste hasta la ronda '+(round+1)+' contra '+(riv?riv.n:'')+'. ')+'Abre la palma para detener las balas y haz un barrido para regresarlas.'}
+ $('endP').textContent=win?(MODE==='max'?'Detuviste tres oleadas de policías y venciste a Coloso. La ciudad quedó hecha pedazos, pero sigue en pie.':'Venciste a Dax, Nyra y El Gris. Nadie en la ciudad sabe lo que pasó en esa azotea.'):(MODE==='max'?'Llegaste hasta '+(round<3?'la oleada '+(round+1):'Coloso')+'. ':'Llegaste hasta la ronda '+(round+1)+' contra '+(riv?riv.n:'')+'. ')+'Di “alto” para detener las balas y “regresa” para devolverlas.'}
 // ================= tutorial (sin rival)
 let tut=null;
 const TUT=[
@@ -643,9 +644,10 @@ const TUT=[
  {i:'🎤⬆',h:'Palabra mágica: levanta',p:'Di en voz alta “levanta”: todo lo cercano flota. Apunta a una diana y di “lanza”.',k:'Sin micrófono: tecla 1 y luego 2.',ok:()=>EV.levThrow},
  {i:'🎤💥',h:'Palabra mágica: aplasta',p:'Apunta a una caja y di “aplasta”.',k:'Sin micrófono: apunta y presiona 3.',ok:()=>EV.crush},
  {i:'🎤⚡',h:'Palabra mágica: rayo',p:'Apunta a una diana y di “rayo”.',k:'Sin micrófono: apunta y presiona 5.',ok:()=>EV.bolt},
- {i:'✋',h:'Detener el tiempo',p:'Abre bien la mano, con los cinco dedos separados y la palma hacia la cámara. Todo se congela mientras la mantengas.',k:'Sin cámara: mantén Espacio.',ok:()=>EV.timestop&&tut.stopT>1},
- {i:'✋🔫',h:'Detener balas',p:'La máquina del fondo te va a disparar. Abre la palma: la bala se queda flotando frente a ti.',k:'Sin cámara: mantén Espacio cuando dispare.',ok:()=>EV.stop,on:()=>launchBall('shot')},
- {i:'✋🎤',h:'Regresar las balas',p:'Detén una bala (palma quieta o di “alto”) y luego di “regresa”: vuelve por donde vino.',k:'Sin cámara: mantén Espacio y presiona 7.',ok:()=>EV.ret,on:()=>launchBall('shot')},
+ {i:'↕',h:'Acercar y alejar',p:'Agarra algo con la mano cerrada. Acerca la mano a la cámara: el objeto viene hacia ti. Aléjala: se va lejos.',k:'Sin cámara: rueda del mouse, o di “acerca” / “aleja”.',ok:()=>EV.depth},
+ {i:'🎤⏸',h:'Detener el tiempo',p:'Di “alto”: todo se congela unos segundos. Di “sigue” para continuar.',k:'Sin cámara: mantén Espacio.',ok:()=>EV.timestop&&tut.stopT>1},
+ {i:'✋🔫',h:'Detener balas',p:'La máquina del fondo te va a disparar. Di “alto”: la bala se queda flotando frente a ti.',k:'Sin cámara: mantén Espacio cuando dispare.',ok:()=>EV.stop,on:()=>launchBall('shot')},
+ {i:'✋🎤',h:'Regresar las balas',p:'Detén una bala con “alto” y luego di “regresa”: vuelve por donde vino.',k:'Sin cámara: mantén Espacio y presiona 7.',ok:()=>EV.ret,on:()=>launchBall('shot')},
  {i:'✊↩',h:'Jalar algo pesado',p:'El contenedor verde pesa demasiado. Agárralo con el puño y jala la mano hacia abajo, rápido.',k:'Sin cámara: clic sobre el contenedor y arrastra hacia abajo.',ok:()=>EV.pull}];
 function tutShow(){const s=TUT[tut.i];$('tutI').textContent=s.i;$('tutH').textContent=`Paso ${tut.i+1} de ${TUT.length}: ${s.h}`;$('tutP').textContent=s.p;$('tutK').textContent=useCam?'':s.k}
 function tutStart(){tut={i:0,t:0,stopT:0,again:0,started:0};for(const k in EV)delete EV[k];tutShow()}
@@ -666,9 +668,9 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(vHold){if(H.open&&useCam)vHold=0;else{H.pinch=1;H.ok=H.ok||!useCam}vHoldT-=dt;if(vHoldT<=0&&!held&&!mega&&!pull)vHold=0}
   if(H.ok){
    if(H.pinch&&!prevPinch&&!held&&!pull&&!mega)tryGrab();
-   if(held&&held.alive&&H.pinch){if(useCam&&holdS0)holdD=Math.max(2,Math.min(BIG?30:12,holdD*(1+(holdS0-H.sz)/holdS0*.08)));const t=camRayPoint(H.x,H.y,holdD);held.p.lerp(t,Math.min(1,dt*12/Math.max(1,Math.sqrt(held.mass/15))));held.m.rotation.y+=dt;if(!useCam&&Math.hypot(H.vx,H.vy)>1600)throwHeld(1);if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
+   if(held&&held.alive&&H.pinch){if(useCam&&holdS0){let r=holdS0/Math.max(.01,H.sz);if(Math.abs(r-1)<.07)r=1;else r=r>1?r-.07:r+.07;holdD=Math.max(1.8,Math.min(holdMax,holdD0*Math.pow(r,3)));if(Math.abs(holdD-holdD0)>2)ev('depth')}const t=camRayPoint(H.x,H.y,holdD);held.p.lerp(t,Math.min(1,dt*12/Math.max(1,Math.sqrt(held.mass/15))));held.m.rotation.y+=dt;if(!useCam&&Math.hypot(H.vx,H.vy)>1600)throwHeld(1);if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
   if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&H.ok&&H.vpk>650);else held=null}
-  prevPinch=H.pinch;
+  prevPinch=H.pinch;hov=(!held&&!mega&&!pull&&H.ok)?underCursor(useCam?240:130):null;
   if(voiceStopT>0)voiceStopT-=dt;megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tutLogic(dt);policeLogic(sdt);clutterLogic(sdt);
   if(isFight())rivalAI(sdt);
   if(launchOn&&MODE==='city'){launchT-=sdt;if(launchT<=0){launchT=7;if(objs.filter(o=>o.alive&&(o.drive||(o.cop&&!o.cop.down))).length<5){spawnPatrol(-98);siren()}}}
@@ -724,6 +726,8 @@ function drawOverlay(){const w=ovc.width,h=ovc.height;og.clearRect(0,0,w,h);if(s
  if(P.hitT>0){P.hitT-=.016;og.fillStyle='rgba(255,40,40,'+Math.max(0,P.hitT)*.9+')';og.fillRect(0,0,w,h)}
  if(flash>0){og.fillStyle='rgba(220,235,255,'+flash+')';og.fillRect(0,0,w,h);flash-=.03}
  if(P.shield){const g=og.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'rgba(122,208,255,0)');g.addColorStop(1,'rgba(122,208,255,.4)');og.fillStyle=g;og.fillRect(0,0,w,h)}
+ if(state==='play'&&hov&&hov.alive&&!held){const[sx,sy,z]=toScreen(hov.p);if(z<1){const R=26+Math.sin(time*6)*4;og.strokeStyle='rgba(93,255,154,.95)';og.lineWidth=3;og.beginPath();og.arc(sx,sy,R,0,7);og.stroke();og.font='bold 15px system-ui';og.textAlign='center';og.fillStyle='#000a';og.fillRect(sx-92,sy+R+6,184,22);og.fillStyle='#5dff9a';og.fillText(useCam?'✊ cierra la mano':'clic para agarrar',sx,sy+R+22)}}
+ if(state==='play'&&held&&held.alive){const bw=Math.min(360,w*.5),bx=w/2-bw/2,by=h-92,k=(holdD-1.8)/(holdMax-1.8);og.fillStyle='#000a';og.fillRect(bx-70,by-8,bw+140,34);og.fillStyle='#ffffff33';og.fillRect(bx,by+4,bw,10);og.fillStyle='#5dff9a';og.fillRect(bx,by+4,bw*Math.max(.02,Math.min(1,k)),10);og.font='bold 14px system-ui';og.fillStyle='#fff';og.textAlign='right';og.fillText('cerca',bx-8,by+15);og.textAlign='left';og.fillText('lejos',bx+bw+8,by+15);og.textAlign='center';og.fillStyle='#cfe';og.font='12px system-ui';og.fillText(useCam?'Acerca la mano a la cámara = viene · Aléjala = se va · di “lanza”':'Rueda del mouse o di “acerca” / “aleja”',w/2,by-14)}
  if(stopK<.95){const k=1-stopK;og.fillStyle='rgba(140,190,255,'+(k*.16)+')';og.fillRect(0,0,w,h);const g=og.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,'rgba(200,230,255,0)');g.addColorStop(1,'rgba(200,230,255,'+(k*.35)+')');og.fillStyle=g;og.fillRect(0,0,w,h)}
  if(state==='play'||state==='count'){const mark=(p,r,lbl)=>{const[sx,sy,z]=toScreen(p);if(z>1)return;og.strokeStyle='rgba(255,70,70,.9)';og.lineWidth=2.5;const k=r*.35;for(const[dx,dy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){og.beginPath();og.moveTo(sx+dx*r,sy+dy*r-dy*k);og.lineTo(sx+dx*r,sy+dy*r);og.lineTo(sx+dx*r-dx*k,sy+dy*r);og.stroke()}if(lbl){og.fillStyle='rgba(255,90,90,.95)';og.font='700 12px system-ui';og.textAlign='center';og.fillText(lbl,sx,sy-r-6)}};
   if(riv&&rv){const sc=riv.sc||1,d=Math.max(4,riv.p.distanceTo(cam.position));mark(riv.p.clone().add(new V(0,1.1*sc,0)),Math.max(22,700*sc/d),riv.n)}
