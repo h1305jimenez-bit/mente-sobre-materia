@@ -110,7 +110,7 @@ button.sec{background:#ffffff1f}
  <button id="arenaCam" type="button">Activar control por cámara</button>
  <p>Apunta un segundo a un botón para elegirlo. Apunta al borde superior o inferior para recorrer el menú.</p>
  <div class="hl">🎮 Tu mano de juego</div><div class="how"><div><i>👆</i><b>Apunta</b><span>mano relajada</span></div><div><i>✊</i><b>Agarra</b><span>cierra la mano</span></div><div><i>↕</i><b>Acerca / aleja</b><span>mano hacia la cámara · abre = suelta</span></div><div><i>💨</i><b>Lanza</b><span>mueve rápido la mano cerrada</span></div><div><i>🗡</i><b>Espada</b><span>tómala: corta a los que se acercan y desvía balas</span></div><div><i>🔫</i><b>Pistola</b><span>tómala y apunta: dispara sola</span></div></div>
- <div class="hl">✋ Tu otra mano</div><div class="how"><div><i>🖐</i><b>Alto</b><span>palma abierta: el tiempo se detiene; ciérrala y las balas regresan</span></div><div><i>☝</i><b>Rayo / dispara</b><span>un dedo</span></div><div><i>✌</i><b>Congela</b><span>dos dedos</span></div><div><i>✊</i><b>Imán</b><span>puño</span></div></div>
+ <div class="hl">✋ Tu otra mano</div><div class="how"><div><i>🖐</i><b>Alto</b><span>palma abierta: el tiempo se detiene unos 3 s; ciérrala y las balas regresan</span></div><div><i>☝</i><b>Rayo / dispara</b><span>un dedo</span></div><div><i>✌</i><b>Congela</b><span>dos dedos</span></div><div><i>✊</i><b>Imán</b><span>puño</span></div></div>
  <div class="hl">🎤 O con la voz</div>
  <div class="chips"><span>➶ lanza</span><span>❄ congela</span><span>🧲 imán</span><span>🔫 desarma</span><span>🎯 dispara</span><span>⏸ alto</span><span>↩ regresa</span><span>⬆ levanta</span><span>💥 aplasta</span><span>⚡ rayo</span><span>🌪 remolino</span><span>🌀 empuja</span><span>🛡 escudo</span></div>
  <div class="tog"><label class="chk"><input type="checkbox" id="useCamChk" checked> 📷 Cámara</label><label class="chk"><input type="checkbox" id="useMicChk"> 🎤 Micrófono</label><label class="chk"><input type="checkbox" id="liteChk"> 🔋 Modo ligero</label></div>
@@ -644,9 +644,10 @@ function magnet(){if(state!=='play')return;if(!needSt(25))return;let got=0;
  ring(camRayPoint(innerWidth/2,innerHeight/2,3),'#7ad0ff',4,.6);tone(90,.9,'sawtooth',.04,0,60);tone(180,.9,'square',.02,0,120);noise(.6,.2,300);
  say(got?'¡Imán! '+got+' arma'+(got>1?'s':''):cand.length?'¡Imán!':'Nada metálico cerca');ev('mag')}
 // ================= otra mano: gestos de poder
-const OFFG={open:{i:'🖐',n:'alto',w:.25},one:{i:'☝',n:'rayo / dispara',w:.3},two:{i:'✌',n:'congela',w:.3},fist:{i:'✊',n:'imán',w:.55}};
+const OFFG={open:{i:'🖐',n:'alto (3 s)',w:.25},one:{i:'☝',n:'rayo / dispara',w:.3},two:{i:'✌',n:'congela',w:.3},fist:{i:'✊',n:'imán',w:.55}};
 let offG='',offT=0,offFired=0,offCd=0,offRep=0,offStop=0,offOpenArm=0;
 function resetOffState(){offG='';offT=0;offFired=0;offStop=0;offOpenArm=0}
+let offStopT=0;
 function offLogic(dt){offCd=Math.max(0,offCd-dt);offRep=Math.max(0,offRep-dt);
  if(!useCam||state!=='play'){resetOffState();return}
  if(!H.leadPresent||!H.offPresent){resetOffState();return}
@@ -655,10 +656,10 @@ function offLogic(dt){offCd=Math.max(0,offCd-dt);offRep=Math.max(0,offRep-dt);
  if(g!==offG){
   if((offStop||offOpenArm>0)&&g==='fist'){voiceRet=1;voiceStopT=.05;offStop=0;offOpenArm=0;offCd=1.2;offG='fist';offT=0;offFired=1;say('¡Regresan!');return}
   if(offG==='open'&&offStop){offStop=0;offOpenArm=g===''?.45:0}else if(g!==''){offOpenArm=0}
-  offG=g;offT=0;offFired=0;
+  offG=g;offT=0;offFired=0;offStopT=0;
  }else if(g)offT+=dt;
  if(!g||!OFFG[g]||offT<OFFG[g].w)return;
- if(g==='open'){voiceStopT=Math.max(voiceStopT,.3);if(!offStop){offStop=1;ev('offStop')}offOpenArm=.45;return}
+ if(g==='open'){offStopT+=dt;if(offStopT>3.5){if(offStop){offStop=0;offOpenArm=0;say('El tiempo sigue: cierra y abre para detenerlo otra vez')}return}voiceStopT=Math.max(voiceStopT,.3);if(!offStop){offStop=1;ev('offStop')}offOpenArm=.45;return}
  if(offCd>0)return;
  if(g==='one'){if(guns.length||(held&&held.kind==='pistola')){if(offRep<=0){fireGuns();offRep=.45}}else if(!offFired){bolt();offFired=1}return}
  if(offFired)return;offFired=1;
@@ -777,7 +778,7 @@ const TUT=[
  {i:'🎤💥',h:'Aplastar',p:'En Poderes, elige Aplasta. Apunta a una caja y pellizca. También puedes apuntar y decir «aplasta».',k:'Sin micrófono: apunta y presiona 3.',ok:()=>EV.crush},
  {i:'🎤⚡',h:'Rayo',p:'En Poderes, elige Rayo. Apunta a una diana y pellizca, o usa el índice de la otra mano. También puedes decir «rayo».',k:'Sin micrófono: apunta y presiona 5.',ok:()=>EV.bolt},
  {i:'↕',h:'Acercar y alejar',p:'Agarra algo con la mano cerrada. Acerca la mano a la cámara: el objeto viene hacia ti. Aléjala: se va lejos.',k:'Sin cámara: rueda del mouse, o di “acerca” / “aleja”.',ok:()=>EV.depth},
- {i:'🖐⏸',h:'Detener el tiempo',p:'Muestra tu OTRA mano con la palma abierta: el tiempo se detiene mientras la mantengas. (O di “alto”.)',k:'Sin cámara: mantén Espacio.',ok:()=>EV.timestop&&tut.stopT>1},
+ {i:'🖐⏸',h:'Detener el tiempo',p:'Muestra tu OTRA mano con la palma abierta: el tiempo se detiene unos segundos. (O di “alto”.)',k:'Sin cámara: mantén Espacio.',ok:()=>EV.timestop&&tut.stopT>1},
  {i:'✋🔫',h:'Detener balas',p:'La máquina del fondo te va a disparar. Abre la palma de tu otra mano (o di “alto”): la bala se queda flotando.',k:'Sin cámara: mantén Espacio cuando dispare.',ok:()=>EV.stop,on:()=>launchBall('shot')},
  {i:'✋🎤',h:'Regresar las balas',p:'Detén una bala con la palma de tu otra mano y luego ciérrala: la bala regresa por donde vino. (O di “regresa”.)',k:'Sin cámara: mantén Espacio y presiona 7.',ok:()=>EV.ret,on:()=>launchBall('shot')},
  {i:'✊↩',h:'Jalar algo pesado',p:'El contenedor verde pesa demasiado. Agárralo con el puño y jala la mano hacia abajo, rápido.',k:'Sin cámara: clic sobre el contenedor y arrastra hacia abajo.',ok:()=>EV.pull}];
