@@ -113,7 +113,7 @@ button.sec{background:#ffffff1f}
  <div class="hl">✋ Tu otra mano</div><div class="how"><div><i>🖐</i><b>Alto</b><span>palma abierta: el tiempo se detiene unos 3 s; ciérrala y las balas regresan</span></div><div><i>☝</i><b>Rayo / dispara</b><span>un dedo</span></div><div><i>✌</i><b>Congela</b><span>dos dedos</span></div><div><i>✊</i><b>Imán</b><span>puño</span></div></div>
  <div class="hl">🎤 O con la voz</div>
  <div class="chips"><span>➶ lanza</span><span>❄ congela</span><span>🧲 imán</span><span>🔫 desarma</span><span>🎯 dispara</span><span>⏸ alto</span><span>↩ regresa</span><span>⬆ levanta</span><span>💥 aplasta</span><span>⚡ rayo</span><span>🌪 remolino</span><span>🌀 empuja</span><span>🛡 escudo</span></div>
- <div class="tog"><label class="chk"><input type="checkbox" id="useCamChk" checked> 📷 Cámara</label><label class="chk"><input type="checkbox" id="useMicChk"> 🎤 Micrófono</label><label class="chk"><input type="checkbox" id="liteChk"> 🔋 Modo ligero</label></div>
+ <div class="tog"><label class="chk"><input type="checkbox" id="useCamChk" checked> 📷 Cámara</label><label class="chk"><input type="checkbox" id="useMicChk" checked> 🎤 Micrófono</label><label class="chk"><input type="checkbox" id="liteChk"> 🔋 Modo ligero</label></div>
  <div class="modes">
   <button class="mode" id="mTut" type="button"><b>🎓 Tutorial</b><span>Aprende paso a paso.</span></button>
   <button class="mode hot" id="mBank" type="button"><b>🏦 Asalto al banco</b><span>Desarma ladrones, detén sus balas y regrésalas.</span></button>
@@ -133,9 +133,9 @@ button.sec{background:#ffffff1f}
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT"></h1><p id="endP"></p><button id="again" type="button">Otra vez</button><button id="toMenu" class="sec" type="button">Menú</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./portrait-head.js"></script>
-<script src="./cinematic.js?v=v23"></script>
-<script src="./vehicles.js?v=v23"></script>
-<script src="./humans.js?v=v23"></script>
+<script src="./cinematic.js?v=v24"></script>
+<script src="./vehicles.js?v=v24"></script>
+<script src="./humans.js?v=v24"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3,col=c=>new THREE.Color(c).convertSRGBToLinear();
 // ================= renderer & world
@@ -246,7 +246,8 @@ let BIG=0,BND={x:12.6,z0:-27.6,z1:3.5},RZ=-15;
 let MODE='menu',state='menu',stT=0,time=0,slow=1,shake=0,useCam=0,round=0;
 const P={hitAgo:0,hp:100,st:100,sp:0,charge:0,shield:0,hitT:0};
 const stats={targets:0,broken:0,thrown:0};
-const EV={};const ev=n=>{EV[n]=1};
+const EXT=window.EXT={modes:{},update:[],draw:[],events:[],copDown:[],start:[],finish:[]};const extRun=(L,...a)=>{for(const f of L)try{f(...a)}catch(e){console.error(e)}};
+const EV={};const ev=n=>{EV[n]=1;extRun(EXT.events,n)};
 const ovc=$('ov'),og=ovc.getContext('2d');
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();ovc.width=w;ovc.height=h}addEventListener('resize',resize);resize();
 function big(t,d){const b=$('big');b.textContent=t;b.style.opacity=1;clearTimeout(big.t);big.t=setTimeout(()=>b.style.opacity=0,(d||1.2)*1000)}
@@ -270,7 +271,8 @@ function stopArenaCam(){
  cameraRequest++;useCam=0;vid.srcObject?.getTracks().forEach(t=>t.stop());vid.srcObject=null;
  $('calVid').srcObject=null;$('cam').hidden=true;if(HL){HL.close();HL=null;}clearLead();clearSup();resetOffState();resetRoles();
 }
-addEventListener('pagehide',()=>{stopArenaCam();voiceOn=0;try{rec?.abort()}catch(e){}});
+addEventListener('pagehide',()=>{stopArenaCam();stopMic()});
+$('useMicChk').addEventListener('change',()=>{audio();if($('useMicChk').checked)startMic();else stopMic('Micrófono apagado.')});
 async function startCam(){const request=++cameraRequest;$('msg').textContent='Encendiendo la cámara…';
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});if(request!==cameraRequest){st.getTracks().forEach(t=>t.stop());return 0}vid.srcObject=st;await vid.play().catch(()=>{});$('cam').hidden=false}
  catch(e){$('msg').textContent='No se pudo usar la cámara ('+(e&&e.name||'error')+'). Revisa el permiso o quita la casilla para jugar sin cámara.';return 0}
@@ -464,7 +466,7 @@ function hitPlayer(dmg,p){P.hitAgo=0;
  if(!isFight())dmg*=.25;if(P.shield){ev('block');dmg*=.15;ring(p,'#7ad0ff',2.5,.35);tone(900,.2,'triangle',.05);say('¡Bloqueado!');P.st=Math.max(0,P.st-8)}else{P.hitT=.35;shake=.4;noise(.35,.35,700);tone(90,.35,'sine',.08,0,40)}
  P.hp-=dmg;if(P.hp<=0){if(isFight()){P.hp=0;state='lose';stT=2.5;big('Perdiste',2.5)}else P.hp=1}}
 // ================= street arena (pelea máxima / ciudad libre)
-function isFight(){return MODE==='duel'||MODE==='max'||MODE==='bank'}
+function isFight(){return MODE==='duel'||MODE==='max'||MODE==='bank'||!!(EXT.modes[MODE]&&EXT.modes[MODE].fight)}
 const streetG=new THREE.Group();streetG.visible=false;S.add(streetG);
 const towers=[];let mega=null,prevTwoPinch=0,streetBuilt=0;
 const RIVALS_MAX=[{n:'COLOSO',c:'#ffb02e',suit:'#3a3020',hp:380,agg:1.4,dodge:.35,sc:1.35},{n:'TITÁN',c:'#ff3a6a',suit:'#2a1a24',hp:560,agg:1.8,dodge:.5,sc:1.7}];
@@ -512,7 +514,7 @@ function spawnPatrol(z0){const lanes=[-5.5,-2,2,5.5],c=addObj('patrulla',lanes[M
 function unload(car){car.unloaded=1;for(const s of[-1,1]){const x=Math.max(-BND.x+1,Math.min(BND.x-1,car.p.x+s*1.7));const c=addObj('poli',x,undefined,car.p.z+.8);c.cop={t:.8+Math.random()*1.6,st:'idle',down:0,walk:[x+(Math.random()-.5)*3,Math.min(-6,car.p.z+3+Math.random()*4)]};if(Math.random()<.35){c.cop.melee=1;c.cop.walk=null;{const gu=c.m.userData.gun;gu.children.forEach(k=>k.visible=false);const bt=batonGroup();bt.rotation.x=Math.PI/2;bt.position.set(0,-.18,.01);gu.add(bt)}}}tone(300,.15,'square',.02);tone(300,.15,'square',.02,.25)}
 function spawnBoss(){riv=Object.assign({},RIVALS_MAX[0]);riv.hpMax=riv.hp;riv.p=new V(0,0,RZ);riv.state='idle';riv.t=1.5;riv.tx=0;riv.stun=0;riv.shield=0;riv.carry=null;rv=makeRival(riv);rv.g.scale.setScalar(riv.sc||1)}
 function copAI(o,sdt){const c=o.cop,u=o.m.userData;
- if(!c.down&&(o.held||o.frozen||o.v.length()>3.5)){c.down=1;if(c.ice>0){c.ice=0;thaw(o,1)}if(!c.unarmed&&!c.melee&&Math.random()<.7){c.unarmed=1;const w=addObj('pistola',o.p.x+(Math.random()-.5)*1.4,.3,o.p.z+.8);w.m.rotation.y=Math.random()*6}tone(300,.2,'square',.03,0,120);if(wave)wave.down++;stats.broken++;burst(o.p.clone(),'#7ad0ff',8,4);if(c.st==='aim')c.st='idle'}
+ if(!c.down&&(o.held||o.frozen||o.v.length()>3.5)){c.down=1;extRun(EXT.copDown,o);if(c.ice>0){c.ice=0;thaw(o,1)}if(!c.unarmed&&!c.melee&&Math.random()<.7){c.unarmed=1;const w=addObj('pistola',o.p.x+(Math.random()-.5)*1.4,.3,o.p.z+.8);w.m.rotation.y=Math.random()*6}tone(300,.2,'square',.03,0,120);if(wave)wave.down++;stats.broken++;burst(o.p.clone(),'#7ad0ff',8,4);if(c.st==='aim')c.st='idle'}
  if(c.down){u.glint.material.opacity=0;if(!o.held&&!o.fly&&o.v.length()<1.5){o.spin.set(0,0,0);o.m.rotation.x+=(-Math.PI/2-o.m.rotation.x)*.15;o.m.rotation.z*=.85;o.hh=.22;if(c.gone===undefined)c.gone=8}if(c.gone!==undefined){c.gone-=sdt;if(c.gone<=0)killObj(o)}return}
  if(c.ice>0){c.ice-=sdt;u.glint.material.opacity=0;if(c.ice<=0)thaw(o);return}o.m.rotation.set(0,Math.atan2(cam.position.x-o.p.x,cam.position.z-o.p.z),0);if(c.unarmed){u.arm.rotation.x+=(-Math.PI*.95-u.arm.rotation.x)*Math.min(1,sdt*6);u.glint.material.opacity=0;return}if(state!=='play')return;c.t-=sdt;
  if(c.melee){u.glint.material.opacity=0;const dx=cam.position.x-o.p.x,dz=cam.position.z-o.p.z,d=Math.hypot(dx,dz);if(d>2.4){const sp=Math.min(d-2.3,3*sdt);o.p.x+=dx/d*sp;o.p.z+=dz/d*sp;o.asleep=0;o.m.rotation.z=Math.sin(time*14)*.06;u.arm.rotation.x+=(-.6-u.arm.rotation.x)*Math.min(1,sdt*6)}else{u.arm.rotation.x+=((c.t<.25?-2.8:-1.2)-u.arm.rotation.x)*Math.min(1,sdt*12);if(c.t<=0){hitPlayer(7,o.p.clone().setY(1.2));noise(.1,.3,900);c.t=1.3+Math.random()*.6}}return}
@@ -535,7 +537,7 @@ function policeLogic(sdt){const blink=(time*5|0)%2;
  if((MODE==='max'||MODE==='bank')&&wave&&!riv&&state==='play'&&!bankQ.length&&!objs.some(o=>o.alive&&(o.drive||(o.cop&&!o.cop.down&&!o.cop.unarmed)))){state='clear';stT=2.6;big('¡Oleada superada!',1.8);tone(660,.2,'square',.04);tone(880,.3,'square',.04,.15)}}
 // ================= voz: palabras mágicas
 let vHold=0,vHoldT=0,voiceStopT=0,voiceRet=0,megaThrowV=0,flash=0,rec=null,voiceOn=0,heard='',heardT=0;
-const SPELLS=[['ice',['congela','congelar','hielo','frio','congelate'],'❄ ¡CONGELA!'],['mag',['iman','atrae','metal','imanes'],'🧲 ¡IMÁN!'],['torn',['remolino','tornado','gira'],'🌪 ¡REMOLINO!'],['near',['acerca','acercar','ven','trae'],'⬅ ACERCA'],['far',['aleja','alejar','vete','lejos'],'➡ ALEJA'],['disarm',['desarma','desarmar','quita','quitale','desarmalo'],'🔫 ¡DESARMA!'],['fire',['dispara','disparar','disparen','dispare'],'🎯 ¡DISPARA!'],['grab',['agarra','agarrar','toma','agarro'],'✊ ¡AGARRA!'],['drop',['suelta','soltar','deja'],'🖐 SUELTA'],['stop',['alto','tiempo','congela'],'⏸ ¡ALTO!'],['go',['sigue','continua'],'▶ SIGUE'],['ret',['regresa','devuelve','regresen'],'↩ ¡REGRESA!'],['crush',['aplasta','aplastar','rompe'],'💥 ¡APLASTA!'],['lift',['levanta','levantar','arriba'],'⬆ ¡LEVANTA!'],['throw',['lanza','lanzar','fuego'],'➶ ¡LANZA!'],['push',['empuja','empujar'],'🌀 ¡EMPUJA!'],['bolt',['rayo','trueno'],'⚡ ¡RAYO!'],['shield',['escudo','protege'],'🛡 ¡ESCUDO!']];
+const SPELLS=[['ice',['congela','congelar','hielo','frio','congelate'],'❄ ¡CONGELA!'],['mag',['iman','atrae','metal','imanes'],'🧲 ¡IMÁN!'],['torn',['remolino','tornado','gira'],'🌪 ¡REMOLINO!'],['near',['acerca','acercar','ven','trae'],'⬅ ACERCA'],['far',['aleja','alejar','vete','lejos'],'➡ ALEJA'],['disarm',['desarma','desarmar','quita','quitale','desarmalo'],'🔫 ¡DESARMA!'],['fire',['dispara','disparar','disparen','dispare'],'🎯 ¡DISPARA!'],['grab',['agarra','agarrar','toma','agarro'],'✊ ¡AGARRA!'],['drop',['suelta','soltar','sueltalo','deja'],'🖐 SUELTA'],['stop',['alto','tiempo','deten','detente','para','quieto','quietos'],'⏸ ¡ALTO!'],['go',['sigue','continua','reanuda'],'▶ SIGUE'],['ret',['regresa','devuelve','regresen'],'↩ ¡REGRESA!'],['crush',['aplasta','aplastar','rompe'],'💥 ¡APLASTA!'],['lift',['levanta','levantar','arriba'],'⬆ ¡LEVANTA!'],['throw',['lanza','lanzar','lanzalo','arroja','avienta','fuego'],'➶ ¡LANZA!'],['push',['empuja','empujar'],'🌀 ¡EMPUJA!'],['bolt',['rayo','trueno'],'⚡ ¡RAYO!'],['shield',['escudo','protege'],'🛡 ¡ESCUDO!']];
 const castCd={};
 function cast(id){if(state!=='play')return;const now=performance.now();if(now-(castCd[id]||0)<900)return;castCd[id]=now;const el=document.querySelector('#cmds [data-c="'+(id==='go'?'stop':id)+'"]');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),700)}const sp=SPELLS.find(s=>s[0]===id);if(sp)big(sp[2],.7);
  if(id==='grab'){vHold=1;vHoldT=.4}else if(id==='drop'){vHold=0;H.pinch=0;guns.forEach(g=>{g.held=null;g.fly=1});guns=[]}else if(id==='disarm')disarm();else if(id==='torn')tornado();else if(id==='ice')freeze();else if(id==='mag')magnet();else if(id==='near'||id==='far'){if(held){holdD0=Math.max(1.8,Math.min(holdMax,holdD0*(id==='near'?.55:1.8)));if(!useCam)holdD=holdD0;ev('depth')}else say('Primero agarra algo')}else if(id==='fire')fireGuns();else if(id==='stop')voiceStopT=5;else if(id==='go')voiceStopT=0;else if(id==='ret')voiceRet=1;else if(id==='crush')crushVoice();else if(id==='lift')levUp();
@@ -552,13 +554,17 @@ function bolt(){if(!needSt(15))return;let p=aimPoint();if(riv){const[rx,ry,rz]=t
  if(riv&&Math.hypot(riv.p.x-p.x,riv.p.z-p.z)<3.5*(riv.sc||1))hitRival(18,riv.p.clone().setY(1.2));
  targets.forEach(T=>{if(Math.hypot(T.p.x-p.x,T.p.z-p.z)<2.5)hitTarget(T)});ev('bolt');say('¡Rayo!')}
 const normTxt=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function startMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('msg').textContent='Este navegador no reconoce la voz (prueba con Chrome o Safari). Puedes usar las teclas 1–7.';return 0}
- try{rec=new SR();rec.lang='es-MX';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;let lastI=-1,done=0;
-  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const words=normTxt(e.results[i][0].transcript).split(/[^a-zñ]+/).filter(Boolean);const start=i===lastI?Math.max(0,done-1):0;lastI=i;
-    for(let w=start;w<words.length;w++){heard=words[w];heardT=1.5;for(const s of SPELLS)if(s[1].includes(words[w]))cast(s[0])}done=words.length;if(e.results[i].isFinal){lastI=-1;done=0}}};
-  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=0;$('msg').textContent='No se pudo usar el micrófono. Revisa el permiso del navegador.'}};
-  rec.onend=()=>{if(voiceOn)setTimeout(()=>{try{rec.start()}catch(e){}},250)};
-  rec.start();voiceOn=1;$('camst').hidden=false;return 1}catch(e){return 0}}
+let micRetry=0,micEpoch=0;
+function stopMic(msg){voiceOn=0;micEpoch++;clearTimeout(micRetry);const r=rec;rec=null;try{if(r)r.abort()}catch(e){}if(msg)$('msg').textContent=msg}
+function startMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('msg').textContent='Este navegador no reconoce la voz (usa Chrome). Puedes usar las teclas 1–9, Q y E.';return 0}
+ if(voiceOn&&rec)return 1;voiceOn=1;$('camst').hidden=false;const epoch=++micEpoch;
+ const begin=()=>{if(!voiceOn||epoch!==micEpoch)return;const r=rec=new SR();r.lang='es-MX';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;let lastI=-1,done=0;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const words=normTxt(e.results[i][0].transcript).split(/[^a-zñ]+/).filter(Boolean);const start=i===lastI?Math.max(0,done-1):0;lastI=i;
+    for(let w=start;w<words.length;w++){heard=words[w];heardT=1.5;for(const s of SPELLS)if(s[1].includes(words[w])){cast(s[0]);break}}done=words.length;if(e.results[i].isFinal){lastI=-1;done=0}}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')stopMic('No se pudo usar el micrófono. Revisa el permiso del navegador (candado junto a la dirección).');else if(e.error==='audio-capture')stopMic('No se encontró un micrófono.')};
+  r.onend=()=>{if(rec===r)rec=null;if(voiceOn&&epoch===micEpoch)micRetry=setTimeout(begin,300)};
+  try{r.start()}catch(e){rec=null;if(voiceOn&&epoch===micEpoch)micRetry=setTimeout(begin,700)}};
+ begin();return 1}
 // ================= escaneo de manos (calibración por usuario)
 let cal=null,calNext=null,calBackup=null;
 const CALS=[{i:'🙌',h:'1. Muestra tus DOS manos abiertas',p:'Aléjate un poco (que se vean tus hombros) y levanta las dos manos con los dedos separados, a la altura del pecho.',dur:2.5},
@@ -743,7 +749,8 @@ function buildDuel(){resetWorld();riv=Object.assign({},RL()[round]);riv.hpMax=ri
 function startMode(m){resetArenaMenu();MODE=m;BIG=(m==='max'||m==='city');setArena(BIG);roofG.visible=!BIG&&m!=='bank';bankG.visible=m==='bank';CIN.applyArenaMood(m);$('menu').hidden=true;$('end').hidden=true;P.hp=100;P.st=100;P.sp=0;P.charge=0;stats.targets=stats.broken=stats.thrown=0;tut=null;
  const F=m==='duel'||m==='max'||m==='bank';$('br').style.visibility=F?'visible':'hidden';$('side').hidden=false;$('bReset').hidden=F;$('score').hidden=F;$('tut').hidden=m!=='tut';$('bLaunch').hidden=m!=='free'&&m!=='city';
  if(!useCam&&matchMedia('(pointer:coarse)').matches)$('tb').classList.add('on');else $('tb').classList.remove('on');
- setLaunch(0);
+ setLaunch(0);extRun(EXT.start,m);
+ if(EXT.modes[m]){const X=EXT.modes[m];$('br').style.visibility=X.fight?'visible':'hidden';$('bReset').hidden=true;$('score').hidden=true;X.start();return}
  if(m==='free'){buildFree();state='play';$('rnd').textContent='ZONA LIBRE';big('¡A jugar!',1.2)}
  if(m==='tut'){buildTut();state='play';$('rnd').textContent='TUTORIAL';tutStart()}
  if(m==='duel'||m==='max'||m==='bank'){round=0;startRound()}
@@ -758,15 +765,16 @@ function startRound(){
 function setLaunch(on){launchOn=on;$('bLaunch').textContent=(MODE==='city'?'Policías: ':'Lanzador: ')+(on?'encendido':'apagado');launchT=2}
 $('bLaunch').addEventListener('click',()=>setLaunch(!launchOn));$('bReset').addEventListener('click',()=>{MODE==='free'?buildFree():MODE==='city'?buildStreet():buildTut()});
 $('bMenu').addEventListener('click',()=>{state='menu';$('menu').hidden=false;$('tut').hidden=true;$('tb').classList.remove('on')});
-async function go(m){audio();const want=$('useCamChk').checked;if(want&&!useCam){if(!await startCam())return}if(!want)stopArenaCam();
- if($('useMicChk').checked&&!voiceOn)startMic();if(!$('useMicChk').checked&&voiceOn){voiceOn=0;try{rec.stop()}catch(e){}}
+async function go(m){audio();if($('useMicChk').checked&&!voiceOn)startMic();if(!$('useMicChk').checked&&voiceOn)stopMic();
+ const want=$('useCamChk').checked;if(want&&!useCam){if(!await startCam())return}if(!want)stopArenaCam();
  if(useCam&&!CAL.done){startCal(m);return}startMode(m)}
 $('bScan').addEventListener('click',async()=>{audio();$('useCamChk').checked=true;if(!useCam){if(!await startCam())return}startCal(null)});
 $('calSkip').addEventListener('click',()=>calFinish(0));$('calRe').addEventListener('click',()=>testStart());$('calAgain').addEventListener('click',()=>startCal(calNext));$('calOk').addEventListener('click',()=>calFinish(1));
 $('bTest').addEventListener('click',async()=>{audio();$('useCamChk').checked=true;if(!useCam){if(!await startCam())return}startCal(null,1)});
 $('mTut').addEventListener('click',()=>go('tut'));$('mFree').addEventListener('click',()=>go('free'));$('mDuel').addEventListener('click',()=>go('duel'));$('mMax').addEventListener('click',()=>go('max'));$('mCity').addEventListener('click',()=>go('city'));$('mBank').addEventListener('click',()=>go('bank'));
-$('again').addEventListener('click',()=>startMode(MODE));$('toMenu').addEventListener('click',()=>{$('end').hidden=true;$('menu').hidden=false;state='menu'});
-function finish(win){state='end';$('end').hidden=false;if(MODE==='bank'){$('endT').textContent=win?'¡Salvaste el banco!':'Te vencieron';$('endP').textContent=win?'Desarmaste a los ladrones y les regresaste sus propias balas. El Banco Aurora sigue abierto.':'Llegaste hasta la oleada '+(round+1)+'. Di “desarma” para quitarles las armas y “alto” para detener sus balas.';return}$('endT').textContent=win?(MODE==='max'?'¡Ganaste la pelea máxima!':'Ganaste el duelo'):'Te vencieron';
+$('again').addEventListener('click',()=>startMode(MODE));
+EXT.addMode=(m,title,desc,hot)=>{const b=document.createElement('button');b.className='mode'+(hot?' hot':'');b.type='button';b.id='m_'+m;b.innerHTML='<b>'+title+'</b><span>'+desc+'</span>';b.addEventListener('click',()=>go(m));document.querySelector('#menu .modes').appendChild(b);return b};$('toMenu').addEventListener('click',()=>{$('end').hidden=true;$('menu').hidden=false;state='menu'});
+function finish(win){extRun(EXT.finish,win,MODE);const X=EXT.modes[MODE];if(X&&X.finish){state='end';$('end').hidden=false;const r=X.finish(win)||['',''];$('endT').textContent=r[0];$('endP').textContent=r[1];return}state='end';$('end').hidden=false;if(MODE==='bank'){$('endT').textContent=win?'¡Salvaste el banco!':'Te vencieron';$('endP').textContent=win?'Desarmaste a los ladrones y les regresaste sus propias balas. El Banco Aurora sigue abierto.':'Llegaste hasta la oleada '+(round+1)+'. Di “desarma” para quitarles las armas y “alto” para detener sus balas.';return}$('endT').textContent=win?(MODE==='max'?'¡Ganaste la pelea máxima!':'Ganaste el duelo'):'Te vencieron';
  $('endP').textContent=win?(MODE==='max'?'Detuviste tres oleadas de policías y venciste a Coloso. La ciudad quedó hecha pedazos, pero sigue en pie.':'Venciste a Dax, Nyra y El Gris. Nadie en la ciudad sabe lo que pasó en esa azotea.'):(MODE==='max'?'Llegaste hasta '+(round<3?'la oleada '+(round+1):'Coloso')+'. ':'Llegaste hasta la ronda '+(round+1)+' contra '+(riv?riv.n:'')+'. ')+'Di “alto” para detener las balas y “regresa” para devolverlas.'}
 // ================= tutorial (sin rival)
 let tut=null;
@@ -898,7 +906,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
    if(held&&held.alive&&H.pinch){if(useCam&&holdS0){let r=holdS0/Math.max(.01,H.dz||H.sz);if(Math.abs(r-1)<.07)r=1;else r=r>1?r-.07:r+.07;holdD=Math.max(1.8,Math.min(holdMax,holdD0*Math.pow(r,3)));if(Math.abs(holdD-holdD0)>2)ev('depth')}const EQ=held.kind==='espada'||held.kind==='pistola';const t=camRayPoint(H.x,H.y,holdD);held.p.lerp(t,Math.min(1,dt*(EQ?22:12)/Math.max(1,Math.sqrt(held.mass/15))));if(!EQ)held.m.rotation.y+=dt;if(!EQ&&(useCam?(H.heldT>.4&&Math.hypot(H.vx,H.vy)>1300):Math.hypot(H.vx,H.vy)>1600)){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
   if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&H.ok&&H.vpk>650);else held=null}
   prevPinch=H.pinch;{const RR=useCam?240:130,c=(!held&&!mega&&!pull&&H.ok)?underCursor(RR):null,ds=o=>{const q=toScreen(o.p);return Math.hypot(q[0]-H.x,q[1]-H.y)};if(c&&hov&&hov.alive&&!hov.held&&c!==hov&&ds(hov)<RR&&ds(c)>ds(hov)-45){}else hov=c}
-  if(voiceStopT>0)voiceStopT-=dt;if(arenaMenu.open||arenaMenu.over||arenaMenu.pending||arenaMenu.used)resetOffState();else offLogic(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);equipLogic(sdt);tutLogic(dt);policeLogic(sdt);clutterLogic(sdt);
+  if(voiceStopT>0)voiceStopT-=dt;if(arenaMenu.open||arenaMenu.over||arenaMenu.pending||arenaMenu.used)resetOffState();else offLogic(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);equipLogic(sdt);extRun(EXT.update,sdt,dt);if(EXT.modes[MODE]&&EXT.modes[MODE].update)extRun([EXT.modes[MODE].update],sdt,dt);tutLogic(dt);policeLogic(sdt);clutterLogic(sdt);
   if(isFight())rivalAI(sdt);
   if(launchOn&&MODE==='city'){launchT-=sdt;if(launchT<=0){launchT=7;if(objs.filter(o=>o.alive&&(o.drive||(o.cop&&!o.cop.down))).length<5){spawnPatrol(-98);siren()}}}
   if(launchOn&&MODE==='free'){launchT-=sdt;if(launchT<=0){launchT=3+Math.random()*2;launchBall(Math.random()<.5?'obj':'shot')}}}
@@ -954,7 +962,7 @@ function drawOverlay(){const w=ovc.width,h=ovc.height;og.clearRect(0,0,w,h);if(s
  if(P.shield){const g=og.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'rgba(122,208,255,0)');g.addColorStop(1,'rgba(122,208,255,.4)');og.fillStyle=g;og.fillRect(0,0,w,h)}
  if(state==='play'&&hov&&hov.alive&&!held){const[sx,sy,z]=toScreen(hov.p);if(z<1){const R=26+Math.sin(time*6)*4;og.strokeStyle='rgba(93,255,154,.95)';og.lineWidth=3;og.beginPath();og.arc(sx,sy,R,0,7);og.stroke();og.font='bold 15px system-ui';og.textAlign='center';og.fillStyle='#000a';og.fillRect(sx-92,sy+R+6,184,22);og.fillStyle='#5dff9a';og.fillText(useCam?'✊ cierra la mano':'clic para agarrar',sx,sy+R+22)}}
  if(state==='play'&&held&&held.alive){const bw=Math.min(360,w*.5),bx=w/2-bw/2,by=h-92,k=(holdD-1.8)/(holdMax-1.8);og.fillStyle='#000a';og.fillRect(bx-70,by-8,bw+140,34);og.fillStyle='#ffffff33';og.fillRect(bx,by+4,bw,10);og.fillStyle='#5dff9a';og.fillRect(bx,by+4,bw*Math.max(.02,Math.min(1,k)),10);og.font='bold 14px system-ui';og.fillStyle='#fff';og.textAlign='right';og.fillText('cerca',bx-8,by+15);og.textAlign='left';og.fillText('lejos',bx+bw+8,by+15);og.textAlign='center';og.fillStyle='#cfe';og.font='12px system-ui';og.fillText(useCam?'💨 Mueve la mano rápido hacia el objetivo = LANZA · acerca/aleja la mano = distancia':'Rueda del mouse o di “acerca” / “aleja”',w/2,by-14)}
- drawOffHud(w,h);
+ drawOffHud(w,h);extRun(EXT.draw,og,w,h);
  if(stopK<.95){const k=1-stopK;og.fillStyle='rgba(140,190,255,'+(k*.16)+')';og.fillRect(0,0,w,h);const g=og.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,'rgba(200,230,255,0)');g.addColorStop(1,'rgba(200,230,255,'+(k*.35)+')');og.fillStyle=g;og.fillRect(0,0,w,h)}
  if(state==='play'||state==='count'){const mark=(p,r,lbl)=>{const[sx,sy,z]=toScreen(p);if(z>1)return;og.strokeStyle='rgba(255,70,70,.9)';og.lineWidth=2.5;const k=r*.35;for(const[dx,dy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){og.beginPath();og.moveTo(sx+dx*r,sy+dy*r-dy*k);og.lineTo(sx+dx*r,sy+dy*r);og.lineTo(sx+dx*r-dx*k,sy+dy*r);og.stroke()}if(lbl){og.fillStyle='rgba(255,90,90,.95)';og.font='700 12px system-ui';og.textAlign='center';og.fillText(lbl,sx,sy-r-6)}};
   if(riv&&rv){const sc=riv.sc||1,d=Math.max(4,riv.p.distanceTo(cam.position));mark(riv.p.clone().add(new V(0,1.1*sc,0)),Math.max(22,700*sc/d),riv.n)}
@@ -974,5 +982,11 @@ function applyQ(){const lite=liteChk.checked;R.setPixelRatio(lite?1:Math.min(IS_
 liteChk.addEventListener('change',applyQ);applyQ();
 requestAnimationFrame(loop);
 </script>
+<!--EXT-->
+<script src="./sigilo.js?v=v24"></script>
+<script src="./espadas.js?v=v24"></script>
+<script src="./dron.js?v=v24"></script>
+<script src="./balas.js?v=v24"></script>
+<script src="./extras.js?v=v24"></script>
 </body>
 </html>
