@@ -22,6 +22,7 @@
  let loading = false;
  let startToken = 0;
  let rain = null;
+ let drops = null;
  let glass = null;
  let facadeBacking = null;
  let rumbleAt = 0;
@@ -89,7 +90,6 @@
   armorDark: new THREE.MeshStandardMaterial({ color: col('#171b1c'), roughness: 0.58, metalness: 0.3 })
  };
  const RAIN_NORMAL = col('#8b999d');
- const RAIN_FROZEN = col('#c6d2d5');
 
  const AVGEO = {
   can: new THREE.CylinderGeometry(0.08, 0.08, 0.28, 12),
@@ -348,6 +348,7 @@
    force: { x: 0, y: 0, z: 0 },
    vehicle,
    shadow: vehicle && object.m.getObjectByName('contactShadow'),
+   liftTime: 0,
    wasHeld: false,
    wasFrozen: false,
    persistent: options.persistent !== false,
@@ -464,6 +465,10 @@
   for (const value of sceneExtras) S.remove(value);
   sceneExtras.length = 0;
   if (rain) {
+   S.remove(drops);
+   drops.geometry.dispose();
+   drops.material.dispose();
+   drops = null;
    S.remove(rain);
    rain.geometry.dispose();
    rain.material.dispose();
@@ -560,16 +565,48 @@
   rain = new THREE.LineSegments(geometry, material);
   rain.frustumCulled = false;
   rain.renderOrder = 2;
-  rain.userData.frozen = false;
   S.add(rain);
+  // Se comparte la posición inicial de cada estela. Al parar el tiempo se
+  // ven esas mismas gotas con un brillo en el borde, en una sola pasada.
+  const beads = new THREE.BufferGeometry();
+  beads.setAttribute('position', geometry.attributes.position);
+  beads.setIndex(Array.from({length:count}, (_,i)=>2*i));
+  drops = new THREE.Points(beads, new THREE.ShaderMaterial({
+   uniforms:{ focal:{value:1} }, transparent:true, depthWrite:false,
+   vertexShader:`
+    uniform float focal;
+    varying float fade;
+    void main(){
+     vec4 p=modelViewMatrix*vec4(position,1.);
+     float d=max(.2,-p.z);
+     fade=(1.-smoothstep(9.,26.,d))*smoothstep(.45,1.,d);
+     gl_PointSize=clamp(.038*focal/d,1.,16.);
+     gl_Position=projectionMatrix*p;
+    }`,
+   fragmentShader:`
+    varying float fade;
+    void main(){
+     vec2 p=(gl_PointCoord-.5)*vec2(2.45,2.);
+     float r=dot(p,p);
+     if(r>1.)discard;
+     float spark=pow(max(0.,1.-length(p+vec2(.24,.44))),6.);
+     float rim=smoothstep(.3,.97,r);
+     vec3 c=mix(vec3(.23,.48,.65),vec3(.87,.96,1.),rim+spark*1.8);
+     gl_FragColor=vec4(c,fade*(.3+.54*rim+spark)*(1.-smoothstep(.79,1.,r)));
+    }`
+  }));
+  drops.name='Gotas suspendidas';
+  drops.visible=drops.frustumCulled=false;
+  drops.renderOrder=3;
+  S.add(drops);
  }
 
  function resetDrop(array, index, initial) {
   const offset = index * 6;
-  const near = index % 5 === 0;
+  const near = index % 4 === 0;
   const x = (Math.random() - 0.5) * (near ? 14 : 38);
   const y = initial ? Math.random() * 15 : 12 + Math.random() * 4;
-  const z = near ? -2 - Math.random() * 11 : 4 - Math.random() * 76;
+  const z = near ? -1.1 - Math.random() * 10 : 4 - Math.random() * 76;
   const length = near ? .045 + Math.random() * .09 : .18 + Math.random() * .32;
   array[offset] = x;
   array[offset + 1] = y;
@@ -582,19 +619,12 @@
  function updateRain(sdt) {
   if (!rain) return;
   const frozen = !!stopOn || stopK < 0.82 || mission.stage === 5;
-  rain.material.opacity = frozen ? 0.72 : 0.29;
-  rain.material.color.copy(frozen ? RAIN_FROZEN : RAIN_NORMAL);
-  if (frozen!==rain.userData.frozen) {
-   // Al frenar el tiempo desaparece la estela y se distingue cada gota.
-   const attr=rain.geometry.attributes.position;
-   const scale=frozen ? 0.12 : 1/0.12;
-   for(let i=0;i<attr.array.length;i+=6){
-    for(let j=i;j<i+3;j++)attr.array[j+3]=attr.array[j]+(attr.array[j+3]-attr.array[j])*scale;
-   }
-   attr.needsUpdate=true;
-   rain.userData.frozen=frozen;
+  drops.visible = frozen;
+  rain.visible = !frozen;
+  if (frozen) {
+   drops.material.uniforms.focal.value = innerHeight * R.getPixelRatio() * cam.projectionMatrix.elements[5] / 2;
+   return;
   }
-  if (frozen) return;
   const attribute = rain.geometry.attributes.position;
   const array = attribute.array;
   for (let index = 0; index < array.length; index += 6) {
@@ -1099,6 +1129,16 @@
   let ax = omega * omega * (data.target.x - position.x) - 2 * omega * velocity.x;
   let ay = omega * omega * (data.target.y - position.y) - 2 * omega * velocity.y;
   let az = omega * omega * (data.target.z - position.z) - 2 * omega * velocity.z;
+  // Al despegar, un pulso corto recorre el objeto y se amortigua. El reloj
+  // avanza por pasos físicos incluso al mover lo sujeto con el tiempo parado.
+  if (object.held==='p' && data.liftTime<.48) {
+   const t=data.liftTime;
+   const weight=Math.min(1,mass/150);
+   const envelope=(1-t/.48)**2;
+   ax+=Math.sin(t*(54-24*weight))*envelope*(11+weight*9);
+   ay+=(Math.sin(t*43)*7+weight*6)*envelope;
+   data.liftTime+=STEP;
+  }
   const magnitude = Math.hypot(ax, ay, az);
   if (magnitude > maxAcceleration) {
    const scale = maxAcceleration / magnitude;
@@ -1226,14 +1266,14 @@
    const canSpring = playerHeld && data.type === 'dynamic';
    if (canSpring) {
     data.rb.setGravityScale(object.mass > 60 ? 0.55 : 0.12, true);
-    if (!data.wasHeld) data.rb.wakeUp();
+    if (!data.wasHeld) { data.liftTime = 0; data.rb.wakeUp(); }
     if (object.mass > 60) {
      P.st = Math.max(0, P.st - Math.min(6.5, object.mass / 115) * dt);
      shake = Math.max(shake, Math.min(0.18, object.mass / 5200));
      const now = performance.now();
      if (now > rumbleAt) {
       rumbleAt = now + 360;
-      tone(Math.max(34, 72 - Math.log2(object.mass) * 4), 0.34, 'sine', Math.min(0.045, object.mass / 18000), 0, 28);
+      if (H.heldT > 1.6) RESONANCIA.hit(object.p, object.mass, .08);
      }
     }
    } else if (data.wasHeld && !playerHeld && data.type === 'dynamic') {
@@ -1288,8 +1328,7 @@
   const strength = Math.min(1, force / Math.max(180, object.mass * 8));
   if (force > 45 && now - lastImpactAt > 85) {
    lastImpactAt = now;
-   tone(Math.max(42, 260 - Math.log2(Math.max(1, object.mass)) * 24), 0.15 + strength * 0.22, 'sine', 0.018 + strength * 0.05, 0, 34);
-   noise(0.12 + strength * 0.28, 0.05 + strength * 0.19, object.avPanel && object.avPanel.type === 'window' ? 2600 : 420);
+   RESONANCIA.hit(position, object.mass, strength, object.avPanel?.type === 'window');
   }
   if (force > 110) burst(new V(position.x, Math.max(0.12, position.y - object.hh * 0.7), position.z), object.avPanel && object.avPanel.type === 'window' ? '#b9cbd0' : '#a99f91', force > 450 ? 9 : 4, 3 + strength * 4);
   if (object.mass > 70 && force > 180) shake = Math.max(shake, Math.min(0.55, force / 3200));
@@ -1450,6 +1489,7 @@
   cleanupPhysics();
   resetWorld();
   resetMissionState();
+  resetCamTiming();
   BIG = 1;
   setArena(true);
   roofG.visible = false;

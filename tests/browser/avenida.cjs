@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-async function openGame(t) {
+async function openGame(t,{brokenModels=false}={}) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader']
@@ -20,6 +20,7 @@ async function openGame(t) {
     const url = new URL(route.request().url());
     if (url.origin !== 'http://localhost') return route.abort();
     const file = path.join(__dirname, '..', '..', url.pathname);
+    if(brokenModels&&file.endsWith('.glb'))return route.fulfill({body:'incompleto'});
     return route.fulfill({path:file, ...(file.endsWith('.mjs') ? {contentType:'text/javascript'} : {})});
   });
   await page.addInitScript(() => { window.requestAnimationFrame = () => {}; });
@@ -143,6 +144,7 @@ async function installHands(page) {
         points[i]={x:x+dx,y};
         points[i+1]={x:x+dx,y:y-.035};
         const bent=pose==='fist'||(pose==='relaxed'&&i>=13);
+        points[i+2]={x:x+dx,y:y+(bent?-.026:-.068),z:bent?-.02:0};
         points[i+3]={x:x+dx,y:y+(bent?.012:-.10)};
       }
       return points;
@@ -480,5 +482,115 @@ test('Detener el tiempo inmoviliza la pose de Nyra y la esfera que está cargand
     return {still,moved:start.distanceTo(middle),resumed:frame().distanceTo(middle)};
   });
   assert.ok(pose.still && pose.moved>.1 && pose.resumed>.05);
+  assert.deepEqual(errors,[]);
+});
+
+test('Nyra esquiva y devuelve la misma lata, que se puede detener y recuperar',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(async()=>{await ACTORES.ready;$('m_avenida').click()});
+  const match=await page.evaluate(()=>{
+    advance(5);
+    const cans=objs.filter(o=>o.kind==='avLata');
+    const send=o=>{grip(o);throwHeld(true);release()};
+    send(cans[0]);
+    advance(34);
+    const first=PULSO.state();
+    send(cans[1]);
+    advance(18);
+    const evade=PULSO.state();
+    send(cans[2]);
+    for(let i=0;i<90&&!PULSO.state().counter;i++)advance(1);
+    if(!PULSO.state().counter)throw Error('Nyra no devolvió la lata');
+    advance(30);
+    kb.f=1;
+    advance(4);
+    const stopped=cans[2].p.clone();
+    const clock=PULSO.state().clock;
+    advance(15);
+    const frozen=clock===PULSO.state().clock&&cans[2].p.equals(stopped);
+    grip(cans[2]);
+    const caught=held===cans[2]&&!PULSO.state().counter;
+    H.x=400;H.y=245;
+    advance(72);
+    kb.f=0;
+    throwHeld(true);release();
+    advance(125);
+    return {first,evade,frozen,caught,end:PULSO.state(),hp:P.hp};
+  });
+  assert.equal(match.first.shield,9);
+  assert.equal(match.evade.shield,9);
+  assert.ok(match.evade.dodge>0);
+  assert.ok(match.frozen&&match.caught);
+  assert.equal(match.end.shield,7);
+  assert.equal(match.hp,100);
+  assert.deepEqual(errors,[]);
+});
+
+test('Las manos usan esqueletos independientes y desaparecen al perder el seguimiento',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(async()=>{
+    await ACTORES.ready;
+    const original=R.render;
+    R.render=(scene,...args)=>{
+      if(scene!==S)window.gloves=scene;
+      original(scene,...args);
+    };
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    pose(16,[520,280],'open','open');
+    const right=gloves.getObjectByName('Mano derecha'),left=gloves.getObjectByName('Mano izquierda');
+    const finger=side=>side.getObjectByName('index_02_r');
+    const rest=finger(right).rotation.x;
+    pose(12,[520,280],'fist','open');
+    const flex=finger(right).rotation.x;
+    const independent=finger(right)!==finger(left)&&Math.abs(finger(left).rotation.x-rest)<.05;
+    const drops=S.getObjectByName('Gotas suspendidas').visible;
+    pose(5,[520,280],'open',null);
+    const lost=right.visible&&!left.visible;
+    const model=S.getObjectByName('NyraRig');
+    return {independent,rest,flex,drops,lost,rig:!!model?.getObjectByName('hand_l')};
+  });
+  assert.ok(result.rig&&result.independent&&result.lost&&result.drops);
+  assert.ok(result.flex<result.rest-.5);
+  assert.deepEqual(errors,[]);
+});
+
+test('Si fallan los modelos 3D, la rival de respaldo sigue lanzando esferas',async t=>{
+  const {page,errors}=await openGame(t,{brokenModels:true});
+  await page.evaluate(async()=>{await ACTORES.ready;$('m_avenida').click()});
+  await page.waitForFunction(()=>AVENIDA.state().active,null,{polling:50,timeout:5000});
+  const result=await page.evaluate(()=>{
+    advance(150);
+    return {fallback:!S.getObjectByName('NyraRig'),target:PULSO.state().sphere};
+  });
+  assert.ok(result.fallback&&result.target?.every(Number.isFinite));
+  assert.deepEqual(errors,[]);
+});
+
+test('El audio local sigue la posición del objeto en estéreo',async t=>{
+  const {page,errors}=await openGame(t);
+  const samples=await page.evaluate(async()=>{
+    AC=new OfflineAudioContext(2,44100*3,44100);
+    state='play';
+    cam.updateMatrixWorld();
+    const can={kind:'avLata',mass:.3,p:new V(-5,1.6,-3)};
+    RESONANCIA.lift(can);
+    const pause=AC.suspend(1.15);
+    const rendering=AC.startRendering();
+    await pause;
+    RESONANCIA.lift({kind:'coche',mass:150,p:new V(5,1.6,-3)});
+    await AC.resume();
+    const audio=await rendering;
+    return [0,1].map(channel=>{
+      const data=audio.getChannelData(channel);
+      const level=part=>part.reduce((sum,n)=>sum+n*n,0);
+      return [level(data.slice(0,44100)),level(data.slice(55000))];
+    });
+  });
+  assert.ok(samples[0][0]>samples[1][0]*2);
+  assert.ok(samples[1][1]>samples[0][1]*2);
   assert.deepEqual(errors,[]);
 });

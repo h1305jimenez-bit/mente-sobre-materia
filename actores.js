@@ -1,0 +1,185 @@
+// Mallas locales con esqueleto. La puntería y la física no dependen del dibujo.
+const ACTORES = (() => {
+ const T=THREE, clamp=T.MathUtils.clamp;
+ const view=new T.Scene(), lens=new T.OrthographicCamera(-1,1,1,-1,.1,8);
+ lens.position.z=3;
+ const front=new T.DirectionalLight(0xffebd0,1.16);
+ front.position.set(2,4,3);
+ const edge=new T.DirectionalLight(0xa9ddff,2.1);
+ edge.position.set(-1,2,-1);
+ view.add(front,edge,new T.HemisphereLight(0xb1daff,0x8794a6,.86));
+ const hands=[];
+ const fingers=['thumb','index','middle','ring','pinky'];
+ const down=new V(0,-1,0);
+ const enabled=$('showHands');
+ try{enabled.checked=localStorage.getItem('avenida.manos')!=='0'}catch{}
+ enabled.onchange=()=>{try{localStorage.setItem('avenida.manos',enabled.checked?'1':'0')}catch{}};
+
+ function prepare(model){
+  const bones={};
+  model.traverse(m=>{
+   if(m.isBone)bones[m.name]=m;
+   if(!m.isMesh)return;
+   m.frustumCulled=false;
+   m.material.side=T.DoubleSide;
+   m.material.envMapIntensity=.76;
+  });
+  return bones;
+ }
+
+ // La orientación de reposo de MPFB es una A. Quitar esa inclinación antes
+ // de aplicar los ángulos del duelo. El esqueleto y el abrigo comparten reloj.
+ function rigRival(model,clips){
+  const b=prepare(model);
+  const limbs=['r','l'].map(label=>{
+   const upper=b['upperarm_'+label], lower=b['lowerarm_'+label], wrist=b['hand_'+label];
+   const armRest=new T.Quaternion().setFromUnitVectors(lower.position.clone().normalize(),down);
+   const elbowRest=new T.Quaternion().setFromUnitVectors(wrist.position.clone().normalize(),down);
+   return {upper,lower,armRest,elbowRest,undo:armRest.clone().invert(),
+    thigh:b['thigh_'+label],knee:b['calf_'+label],palm:b['middle_01_'+label]};
+  });
+  // Una toma de reposo retargeteada en Blender puede aportar movimiento
+  // de hombros, cuello y pies sin desplazar las manos fuera del lanzamiento.
+  const idle=clips.find(clip=>clip.name==='Reposo');
+  let mixer=null;
+  if(idle){
+   const clip=idle.clone();
+   clip.tracks=clip.tracks.filter(t=>/^(clavicle_[lr]|neck_01|foot_[lr])\.quaternion$/.test(t.name));
+   mixer=new T.AnimationMixer(model);
+   mixer.clipAction(clip).play();
+  }
+  return (actor,side,t)=>{
+   if(model.parent!==actor.g){
+    actor.g.add(model);
+    actor.spine.parent.visible=false;
+   }
+   if(mixer)mixer.setTime(t);
+   b.spine_01.quaternion.copy(actor.spine.quaternion);
+   b.head.quaternion.copy(actor.head.quaternion);
+   limbs.forEach((limb,i)=>{
+    const arm=actor.arms[i],leg=actor.legs[i];
+    limb.upper.quaternion.copy(arm.quaternion).multiply(limb.armRest);
+    limb.lower.quaternion.copy(limb.undo).multiply(arm.userData.elbow.quaternion).multiply(limb.elbowRest);
+    limb.thigh.rotation.set(leg.rotation.x,leg.rotation.y,leg.rotation.z*.54);
+    limb.knee.rotation.copy(leg.userData.knee.rotation);
+   });
+   return limbs[side===1?1:0].palm;
+  };
+ }
+
+ function makeHand(model,side){
+  const b=prepare(model);
+  const group=new T.Group();
+  group.name=side===1?'Mano derecha':'Mano izquierda';
+  const joints=fingers.map(name=>[1,2,3].map(n=>b[name+'_0'+n+'_r']));
+  const lamp=new T.PointLight(0xffbf72,0,.54,1.5);
+  lamp.position.set(0,.18,.09);
+  const band=model.getObjectByProperty('isSkinnedMesh',true);
+  let glow;
+  model.traverse(m=>{if(m.isMesh&&m.material.name==='Pulso')glow=m.material});
+  if(!band||!glow||joints.some(row=>row.some(j=>!j)))throw Error('El guante no tiene los 15 huesos esperados');
+  group.add(model,lamp);
+  group.visible=false;
+  view.add(group);
+  hands.push({group,joints,side,lamp,glow});
+ }
+
+ function parse(bytes){
+  return new Promise((resolve,reject)=>new T.GLTFLoader().parse(bytes,'',resolve,reject));
+ }
+ async function load(name){
+  const res=await fetch('./assets/'+name+'.glb');
+  if(!res.ok)throw Error(name+' '+res.status);
+  return res.arrayBuffer();
+ }
+ let animate=null;
+ const ready=Promise.all([
+  load('nyra').then(parse).then(gltf=>{animate=rigRival(gltf.scene,gltf.animations)}),
+  load('guante').then(async bytes=>{
+   // Dos esqueletos independientes, una única descarga.
+   const models=await Promise.all([parse(bytes),parse(bytes)]);
+   models.forEach((g,i)=>makeHand(g.scene,i===0?-1:1));
+  })
+ ].map(task=>task.catch(error=>console.warn('Modelo opcional no disponible',error))));
+
+ // Reproducir la flexión de cada falange con el ángulo entre sus segmentos.
+ // La longitud real de los dedos y la resolución de la cámara no cambian el ángulo.
+ const from=new V(),to=new V();
+ function segment(out,a,b,aspect){
+  return out.set(b.x-a.x,(b.y-a.y)/aspect,(b.z||0)-(a.z||0));
+ }
+ function curl(lm,finger,link,aspect,fallback){
+  const n=1+finger*4+link;
+  segment(from,lm[link?n-1:0],lm[n],aspect);
+  segment(to,lm[n],lm[n+1],aspect);
+  if(from.lengthSq()<1e-6||to.lengthSq()<1e-6)return fallback;
+  return clamp((from.angleTo(to)-.12)/(link===1?1.55:1.2),0,1);
+ }
+
+ function pose(hand,main,dt,w,h){
+  const {group,joints,side,lamp,glow}=hand;
+  const info=useCam?(main?H.raw:H.offRaw):null;
+  const visible=!useCam||(main?H.leadPresent:H.offPresent)&&!!info;
+  const blend=group.visible?1-Math.exp(-dt*18):1;
+  group.visible=!!visible;
+  if(!visible)return;
+  const down=main?!!H.pinch:useCam?H.offG==='fist':false;
+  const open=main?!!held:!!stopOn;
+  const lm=info?.a;
+  const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
+  const aimX=main&&H.ok?H.x/w:info?info.sx/w:.5;
+  const aimY=main&&H.ok?H.y/h:info?info.sy/h:.5;
+  const reach=open?.052:0;
+  const roll=lm?clamp(Math.atan2((lm[9].x-lm[0].x)*aspect,lm[0].y-lm[9].y),-.7,.7):0;
+  const size=Math.min(h,w*1.04);
+  const depth=info&&main&&held?clamp(holdD0/holdD,.75,1.3):1;
+  const scale=(1.55+.25*(depth-1))*size/h;
+  const x=side*(.34-reach)+(aimX-.5)*.21;
+  const preview=useCam&&!$('cam').hidden;
+  const base=h>w?Math.min(.41,.5-84/h):preview?.405:.456;
+  const y=base-(.57-aimY)*.12-reach+(main?-.012:.014)+.006*Math.sin(time*2+side);
+  const yaw=-side*(main?.29:.49);
+  group.position.x+=(x*w/h-group.position.x)*blend;
+  group.position.y+=(-y-group.position.y)*blend;
+  group.rotation.x+=((down?-.12:-.29)-group.rotation.x)*blend;
+  group.rotation.y+=(yaw-group.rotation.y)*blend;
+  group.rotation.z+=(side*(main?.43:.56)+(.5-aimX)*.34+roll*.43-group.rotation.z)*blend;
+  group.scale.set(side*scale,scale,scale);
+  const color=main?0xffc071:0x79deff;
+  lamp.color.setHex(color);
+  lamp.intensity+=((open?1.9:.1)-lamp.intensity)*blend;
+  glow.emissive.setHex(color);
+  glow.emissiveIntensity=open?1.8:.32;
+  for(let f=0;f<5;f++){
+   const idle=down?1:stopOn&&!main?0:.04+f*.019;
+   for(let k=0;k<3;k++){
+    const bone=joints[f][k];
+    const bend=lm?curl(lm,f,k,aspect,down?1:0):idle;
+    const angle=f===0?-.42*bend:.36*(k===0?1:.25)-bend*[1.29,1.43,.98][k];
+    bone.rotation.x+=(angle-bone.rotation.x)*blend;
+    if(k===0){
+     const spread=f===0?-.76*bend:(2.5-f)*(.05-.1*bend);
+     bone.rotation.z+=(spread-bone.rotation.z)*blend;
+    }
+   }
+  }
+ }
+
+ function draw(dt){
+  if(!enabled.checked||state!=='play'||!hands.length)return;
+  const w=innerWidth,h=innerHeight;
+  lens.left=-w/(2*h);lens.right=-lens.left;
+  lens.top=.5;lens.bottom=-.5;lens.updateProjectionMatrix();
+  const lead=useCam?(CAL.handSide||1):1;
+  for(const hand of hands)pose(hand,hand.side===lead,dt,w,h);
+  if(!hands.some(hand=>hand.group.visible))return;
+  const clear=R.autoClear;
+  try{
+   R.autoClear=false;
+   R.clearDepth();
+   R.render(view,lens);
+  }finally{R.autoClear=clear}
+ }
+
+ return {ready,draw,palm:(actor,side,t)=>animate?animate(actor,side,t):(side===1?actor.aR:actor.aL).userData.palm};
+})();

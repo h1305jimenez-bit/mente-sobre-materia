@@ -1,5 +1,7 @@
 # Materiales de Mente sobre materia
 
+`nyra.glb` y `guante.glb` se generaron en Blender con [el generador de este proyecto](../tools/actors.py). La malla base, las formas corporales, el esqueleto Game Engine y sus pesos proceden de los [datos de MPFB de MakeHuman Community](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data), publicados bajo [CC0](https://static.makehumancommunity.org/about/license.html). El vestuario, los accesorios y la animación de reposo se crearon para La avenida.
+
 La portada de la avenida, la mano de telequinesis y las tres fachadas son imágenes originales generadas con ImageGen para este juego.
 
 Los siguientes materiales proceden de Poly Haven y se distribuyen bajo [CC0](https://polyhaven.com/license). Los mapas se redujeron y comprimieron en WebP para el navegador.

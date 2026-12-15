@@ -47,12 +47,20 @@ function pauseGame(reason=''){
   : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
  $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
  $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
+ const info=$('cameraTiming');
+ info.hidden=!useCam||camTiming.detected<5||camTiming.frameMs<=0;
+ if(!info.hidden){
+  const fps=Math.round(camTiming.frames*1000/camTiming.frameMs);
+  const ms=Math.round(camTiming.detectMs/camTiming.detected);
+  info.textContent=fps+' FPS · Detección de manos en '+ms+' ms de media';
+ }
  $('pause').hidden=false;
 }
 function resumeGame(){
  if(state!=='paused'&&state!=='cal')return;
  $('pause').hidden=true;
  cancelArenaInput();
+ resetCamTiming();
  state='play';
 }
 function lostCamera(){
@@ -79,7 +87,7 @@ $('previewToggle').onclick=()=>{
  $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
 };
 $('recalibrate').onclick=()=>{$('pause').hidden=true;startCal('resume')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();updateRainSound()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();updateRainSound();RESONANCIA.refresh()}});
 
 function setCameraBusy(busy){
  for(const id of ['arenaCam','bScan','bTest'])$(id).disabled=busy;

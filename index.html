@@ -87,7 +87,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=29">
+<link rel="stylesheet" href="./enfoque.css?v=31">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -126,7 +126,9 @@ button.sec{background:#ffffff1f}
  <details id="options"><summary>Ajustes y controles</summary>
   <p>Con cámara, mantén el cursor sobre un botón un segundo para elegirlo. Acerca la mano a la cámara para traer el objeto.</p>
   <p>Sin cámara, arrastra para mover, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
+  <p>En Duelo, Nyra aprende si repites lanzamientos ligeros. Puedes atrapar lo que te devuelve o cargar una órbita para romper su defensa.</p>
   <p>En Duelo y Libre, sostén un objeto durante un segundo para atraer otros a su alrededor. Lánzalos todos a la vez o abre la mano para soltarlos.</p>
+  <label class="chk"><input type="checkbox" id="showHands" checked> Manos en primera persona</label>
   <label class="chk"><input type="checkbox" id="liteChk"> Modo ligero</label>
   <div id="camSel" hidden role="group" aria-label="Elegir cámara"></div>
   <div class="row"><button id="bScan" class="sec" type="button">Calibrar manos</button><button id="bTest" class="sec" type="button">Probar puntería</button>
@@ -138,6 +140,7 @@ button.sec{background:#ffffff1f}
  <div class="brand">La avenida</div>
  <h1 id="pauseTitle">Pausa</h1>
  <p id="pauseHelp"></p>
+ <p id="cameraTiming" hidden></p>
  <div class="pauseActions">
   <button type="button" id="resume">Continuar</button>
   <button type="button" id="againPause" class="sec">Reiniciar partida</button>
@@ -149,6 +152,7 @@ button.sec{background:#ffffff1f}
 <div class="ov" id="cal" hidden style="background:#05070bcc"><div class="card" id="calCard" style="text-align:center;max-width:520px"><div id="calI"></div><h2 id="calH" style="margin:4px 0"></h2><p id="calP"></p><div id="calMain"><div id="arenaScanFrame"><video id="calVid" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)"></video><canvas id="calCv" width="400" height="300" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas></div><div id="calS" style="font-weight:700;margin:8px 0"></div><div style="height:10px;background:#ffffff22;border-radius:5px;overflow:hidden;margin:10px 0"><i id="calBar" style="display:block;height:100%;width:0;background:#5dff9a"></i></div><button id="calSkip" class="sec" type="button">Saltar · apunta aquí 2 s</button></div><div id="calRes" hidden><button id="calRe" class="sec" type="button">🔁 Repetir prueba</button><button id="calAgain" class="sec" type="button">🖐️ Escanear de nuevo</button><button id="calOk" type="button">✅ ¡Listo, a jugar!</button></div></div><canvas id="calTv" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:20"></canvas></div>
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT"></h1><p id="endP"></p><button id="again" type="button">Otra vez</button><button id="toMenu" class="sec" type="button">Menú</button></div></div>
 <script src="./vendor/three-r128.min.js"></script>
+<script src="./vendor/GLTFLoader-r128.js"></script>
 <script src="./portrait-head.js"></script>
 <script src="./cinematic.js?v=30"></script>
 <script src="./vehicles.js?v=30"></script>
@@ -215,7 +219,7 @@ function removeEffect(f){
 function ring(p,c,size,life){const m=new THREE.Mesh(ringGeometry,new THREE.MeshBasicMaterial({color:col(c),transparent:true,opacity:.8,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.copy(p);m.lookAt(cam.position);S.add(m);fx.push({m,t:0,life:life||.5,size:size||3,type:'ring'})}
 function flatRing(p,c,size,life){ring(p,c,size,life);const f=fx[fx.length-1];f.flat=1;f.m.rotation.set(-Math.PI/2,0,0)}
 function burst(p,c,n,sp){for(let i=0;i<(n||14);i++){const m=new THREE.Mesh(particleGeometry,new THREE.MeshBasicMaterial({color:col(c),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.copy(p);S.add(m);fx.push({m,t:0,life:.6,v:new V((Math.random()-.5),(Math.random()-.3),(Math.random()-.5)).multiplyScalar(sp||8),type:'p'})}}
-function fxUpdate(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=f.t/f.life;if(k>=1){removeEffect(f);fx.splice(i,1);continue}
+function fxUpdate(dt,ringDt=dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=f.type==='ring'?ringDt:dt;const k=f.t/f.life;if(k>=1){removeEffect(f);fx.splice(i,1);continue}
  if(f.type==='bolt'){f.m.material.opacity=(1-k)*(.5+Math.random()*.5)}else if(f.type==='ring'){f.m.scale.setScalar(1+k*f.size);f.m.material.opacity=.8*(1-k);if(!f.flat)f.m.lookAt(cam.position)}else{f.m.position.addScaledVector(f.v,dt);f.v.y-=9*dt;f.m.material.opacity=1-k}}}
 let AC;function audio(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state==='suspended')AC.resume()}
 function tone(f,d,type,vol,delay,f2){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
@@ -316,7 +320,7 @@ document.querySelectorAll('#tb button').forEach(b=>{b.addEventListener('pointerd
 let HL=null,vid=$('vid'),cameraRequest=0;
 function stopArenaCam(){
  cameraRequest++;useCam=0;$('camSel').hidden=true;setCameraBusy(false);resetArenaMenu();
- lastVideoTime=-1;handSeen=0;H.raws=[];
+ resetCamTiming();lastVideoTime=-1;handSeen=0;H.raws=[];
  $('camOff').hidden=true;$('camst').hidden=true;$('camLabel').textContent='Jugar con cámara';vid.srcObject?.getTracks().forEach(t=>t.stop());vid.srcObject=null;
  $('calVid').srcObject=null;$('cam').hidden=true;if(HL){HL.close();HL=null;}clearLead();clearSup();resetOffState();resetRoles();
 }
@@ -357,7 +361,7 @@ async function startCam(){
  const request=++cameraRequest;
  $('msg').textContent='Encendiendo la cámara…';
  try{
-  const video={width:{ideal:1280},height:{ideal:720}};
+  const video={width:{ideal:liteChk.checked?854:1280},height:{ideal:liteChk.checked?480:720}};
   const open=source=>navigator.mediaDevices.getUserMedia({video:{...video,...source},audio:false});
   let st;
   try{
@@ -385,9 +389,30 @@ async function startCam(){
 }
  catch(e){if(request===cameraRequest){stopArenaCam();$('msg').textContent='No se pudo cargar el detector de manos. Comprueba tu conexión y vuelve a intentarlo.';}return 0}
  useCam=1;$('camOff').hidden=false;$('camLabel').textContent='Jugar con cámara';$('camst').hidden=false;$('msg').textContent='';return 1}
-let lastDet=0,detN=0,lastVideoTime=-1;
-function readCam(){if(!HL)return;const now=performance.now();if(vid.readyState<2||vid.currentTime===lastVideoTime){if(now-lastDet>300){clearLead();clearSup();}return}if(now-lastDet<33)return;lastVideoTime=vid.currentTime;lastDet=now;detN++;
- let r;try{r=HL.detectForVideo(vid,now)}catch(e){clearLead();clearSup();return}readHands(r&&r.landmarks||[],now,r&&(r.handednesses||r.handedness)||[])}
+// Promedios locales de la partida. El coste de la detección no incluye
+// el tiempo de exposición de la cámara ni el de presentación de la imagen.
+const camTiming={frames:0,frameMs:0,detected:0,detectMs:0};
+function resetCamTiming(){
+ Object.assign(camTiming,{frames:0,frameMs:0,detected:0,detectMs:0});
+}
+let lastDet=0,lastVideoTime=-1;
+function readCam(){
+ if(!HL)return;
+ const now=performance.now();
+ if(vid.readyState<2||vid.currentTime===lastVideoTime){
+  if(now-lastDet>300){clearLead();clearSup()}
+  return;
+ }
+ if(now-lastDet<33)return;
+ lastVideoTime=vid.currentTime;lastDet=now;
+ let r;
+ try{r=HL.detectForVideo(vid,now)}catch{clearLead();clearSup();return}
+ if(state==='play'){
+  camTiming.detected++;
+  camTiming.detectMs+=performance.now()-now;
+ }
+ readHands(r?.landmarks||[],now,r?.handednesses||r?.handedness||[]);
+}
 const CAL={pinOn:.3,pinOff:.48,fOn:.62,fOff:.74,openG:.78,x0:.15,x1:.85,y0:.15,y1:.85,mc:1,hand:'',supHand:'',handSide:0,done:0};try{Object.assign(CAL,JSON.parse(localStorage.getItem('pm_cal4')||'{}'))}catch(e){}
 function otherLab(l){return l==='Left'?'Right':l==='Right'?'Left':''}
 function getLeadLab(){return CAL.hand||''}
@@ -553,7 +578,7 @@ function updateHandDepth(dt){
 }
 function tryGrab(){if(isFight()&&riv){const[rx,ry,rz]=toScreen(riv.p.clone().add(new V(0,1.1,0)));if(rz<1&&Math.hypot(rx-H.x,ry-H.y)<70){pullStart(null);return}}
  const o=grabTarget();if(!o)return;if(BIG&&o.kind==='piso'&&o.tower&&o.asleep){megaStart(o.tower,o);return}if(o.mass>60&&!BIG){pullStart(o);return}if(!needSt(5))return;const caught=o.own==='r'&&o.fly;held=o;o.held='p';o.own='p';o.fly=0;o.frozen=0;o.asleep=0;o.v.set(0,0,0);holdD=BIG?Math.max(4+o.r*1.6,Math.min(24,o.p.distanceTo(cam.position))):Math.max(2.5,Math.min(9,o.p.distanceTo(cam.position)));holdS0=H.dz||H.sz;holdD0=holdD;if(o.kind==='espada'||o.kind==='pistola'){holdD=holdD0=o.kind==='espada'?2.6:2.2;o.m.scale.setScalar(o.kind==='pistola'?1.8:1.2);if(o.ammo===undefined)o.ammo=12;say(o.kind==='espada'?'¡Espada en mano!':'¡Pistola en mano! Apunta')}holdMax=BIG?32:14;
- ring(o.p,'#ffcd8b',2,.4);tone(520,.25,'sine',.05,0,900);ev('grab');if(caught){ev('catch');say('¡ATRAPADO!');big('¡ATRAPADO!',.8);slowFor(.25,.35);P.sp=Math.min(1,P.sp+.25)}else say('Agarrar')}
+ ring(o.p,'#ffcd8b',2,.4);RESONANCIA.lift(o);ev('grab');if(caught){ev('catch');say('¡ATRAPADO!');big('¡ATRAPADO!',.8);slowFor(.25,.35);P.sp=Math.min(1,P.sp+.25)}else say('Agarrar')}
 function throwHeld(fast){
  const o=held;
  const tgt0=fast?(PULSO.target()||aimPoint()):null;
@@ -561,7 +586,7 @@ function throwHeld(fast){
  if(PULSO.release(o,fast,tgt0))return;
  if(!fast){o.fly=0;say('Soltar');return}
  const tgt=tgt0,dir=tgt.sub(o.p).normalize();
- o.thrown=1;o.v.copy(dir.multiplyScalar(isFight()?19:Math.min(24,14+Math.hypot(H.vx,H.vy)/300)));o.fly=1;o.own='p';o.spin.set(Math.random()*8,Math.random()*8,0);if(BLADES.includes(o.kind)){o.v.normalize().multiplyScalar(34);o.v.y+=1;o.spin.set(0,0,0);o.blade=1;tone(2200,.15,'triangle',.03,0,900)}stats.thrown++;noise(.3,.15,1800);tone(300,.3,'sawtooth',.03,0,120);say('¡Lanzar!');ring(o.p,'#5dff9a',2.5,.4);ev('throw')}
+ o.thrown=1;o.v.copy(dir.multiplyScalar(isFight()?19:Math.min(24,14+Math.hypot(H.vx,H.vy)/300)));o.fly=1;o.own='p';o.spin.set(Math.random()*8,Math.random()*8,0);if(BLADES.includes(o.kind)){o.v.normalize().multiplyScalar(34);o.v.y+=1;o.spin.set(0,0,0);o.blade=1;tone(2200,.15,'triangle',.03,0,900)}stats.thrown++;RESONANCIA.fly(o.p);say('¡Lanzar!');ring(o.p,'#ffcd8b',2.5,.4);ev('throw')}
 function crushHeld(){if(!held)return;if(held.indestructible){say('La estructura resiste');return}if(!needSt(8))return;const o=held;held=null;o.held=null;shatter(o);shake=.25;say('¡Aplastar!')}
 function blast(){if(state!=='play')return;const c=Math.max(.2,P.charge);if(!needSt(8))return;const from=camRayPoint(H.x,H.y,1.2),to=aimPoint();
  shoot(from,to,'p',8+c*20,'#5dff9a',.12+c*.18,18+c*8);P.charge=0;ev('blast');ring(from,'#5dff9a',3,.4);tone(200,.5,'sawtooth',.05,0,60);noise(.35,.2,700);say('¡Ráfaga!');shake=.15}
@@ -916,10 +941,14 @@ function tutLogic(dt){if(!tut||state!=='play'||MODE!=='tut')return;tut.t+=dt;if(
   if(tut.i>=TUT.length){tut=null;setTimeout(()=>{$('tut').hidden=true;big('¡Ya dominas tus poderes!',2.2);setTimeout(()=>startMode('free'),2400)},600)}else setTimeout(()=>tut&&tutShow(),700)}}
 // ================= main loop
 let last=performance.now(),prevPinch=0;
-function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+function loop(now){requestAnimationFrame(loop);
+ if(useCam&&state==='play'&&now>last){
+  camTiming.frames++;camTiming.frameMs+=now-last;
+ }
+ const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(useCam&&!document.hidden)readCam();
  updateArenaMenu(now,dt);
- updateRainSound();
+ updateRainSound();RESONANCIA.refresh();
  if(state==='cal'){calLogic(dt);return}
  if(state==='menu'||state==='paused'||state==='end')return;
  if(hitSlowT>0){hitSlowT-=dt;if(hitSlowT<=0)hitSlow=1}stopK+=((stopOn?.06:1)-stopK)*Math.min(1,dt*(stopOn?10:5));slow=Math.min(hitSlow,stopK);const sdt=dt*slow;if(!stopOn||MODE!=='avenida')time+=sdt;
@@ -949,13 +978,13 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,
   if(dust.visible){const a=dust.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*.08;if(y>8)y=0;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(n2*.3+i)*dt*.05)}a.needsUpdate=true}
   const tp=held&&held.alive?held.p:levs.length?levs[0].p:null;if(tp){tkLight.position.copy(tp);tkLight.intensity+=(2.2-tkLight.intensity)*.2}else tkLight.intensity*=.85}
  physics(sdt,dt);
- fxUpdate(sdt);
+ fxUpdate(stopOn&&MODE==='avenida'?0:sdt,dt);
  for(const T of targets){if(T.hit>0){T.hit-=dt;T.face.material.emissive.setRGB(Math.max(0,T.hit)*1.2,Math.max(0,T.hit)*.9,0);T.g.rotation.z=Math.sin(T.hit*30)*.15*T.hit}}
  $('hpP').style.width=P.hp+'%';$('stP').style.width=P.st+'%';if(riv)$('hpR').style.width=(riv.hp/riv.hpMax*100)+'%';else if(wave)$('hpR').style.width=Math.max(0,100-wave.down/wave.total*100)+'%';
  if(!isFight())$('score').innerHTML=`🎯 Dianas: ${stats.targets}<br>💥 Destruidos: ${stats.broken}<br>🌀 Lanzamientos: ${stats.thrown}`;
  const warn=isFight()&&riv&&riv.state==='wind'&&state==='play';$('warn').style.boxShadow=warn?'inset 0 0 90px 10px rgba(255,40,40,'+(.25+Math.sin(time*20)*.15)+')':'none';
  CIN.update(dt,{stopK,riv,rv,objs,shake,gameState:state,skyTime:MODE==='avenida'?time:undefined});
- if(MODE==='avenida')renderStreet(now,dt);R.render(S,cam);drawOverlay()}
+ if(MODE==='avenida')renderStreet(now,dt);R.render(S,cam);if(MODE==='avenida')ACTORES.draw(dt);drawOverlay()}
 function physics(sdt,dt){
  for(const o of objs)if(o.asleep&&o.below&&(!o.below.alive||!o.below.asleep)){o.asleep=0;o.below=null}
  const HEAVY=objs.filter(q=>q.mass>=50&&q.alive);
@@ -994,10 +1023,12 @@ liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
 <script src="./rainy-avenue.js?v=30"></script>
-<script src="./enfoque.js?v=29"></script>
+<script src="./enfoque.js?v=31"></script>
 <script src="./environment-art.js"></script>
-<script src="./pulso.js?v=30"></script>
-<script src="./avenida.js?v=30"></script>
+<script src="./resonancia.js"></script>
+<script src="./actores.js"></script>
+<script src="./pulso.js?v=31"></script>
+<script src="./avenida.js?v=31"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>
