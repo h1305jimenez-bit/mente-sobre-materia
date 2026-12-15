@@ -50,7 +50,7 @@ button.sec{background:#ffffff1f}
 .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ver{font-size:12px;font-weight:700;color:#5dff9a;background:#5dff9a1a;border:1px solid #5dff9a55;border-radius:20px;padding:2px 10px}
 .lead{font-size:16px}.how{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.how div{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:10px 6px;text-align:center}.how i{display:block;font-style:normal;font-size:28px}.how b{display:block;font-size:13px}.how span{font-size:11px;color:#9fb0c0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.chips span{background:#7ad0ff1a;border:1px solid #7ad0ff44;color:#cfeaff;border-radius:16px;padding:3px 10px;font-size:13px;font-weight:600}
-.tog{display:flex;gap:16px;flex-wrap:wrap}.mode.hot{border-color:#5dff9a88;background:linear-gradient(160deg,#1f3a2c,#1d2533)}.row{display:flex;flex-wrap:wrap;gap:6px}
+.tog{display:flex;gap:16px;flex-wrap:wrap}#m_avenida{padding:22px 20px}#m_avenida b{font-size:24px}.mode.hot{border-color:#5dff9a88;background:linear-gradient(160deg,#1f3a2c,#1d2533)}.row{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:520px){.how{grid-template-columns:repeat(2,1fr)}}
 .hl{font-size:12px;font-weight:800;letter-spacing:.5px;color:#9fb0c0;text-transform:uppercase;margin-top:10px}
 </style>
@@ -105,7 +105,7 @@ button.sec{background:#ffffff1f}
 <div class="ov" id="menu"><div class="card menu">
  <div class="menu-hero">
   <div class="hd"><h1>Poderes mentales</h1></div>
-  <p class="lead">Quédate en tu puesto. Una mano dirige los objetos y la otra activa poderes. También puedes usar la voz.</p>
+  <p class="lead">Una sola misión en la avenida. Con tu mente mueves latas, coches, árboles y hasta un edificio. Una mano agarra y lanza; la otra detiene el tiempo.</p>
  </div>
  <button id="arenaCam" type="button">Activar control por cámara</button>
  <p>Apunta un segundo a un botón para elegirlo. Apunta al borde superior o inferior para recorrer el menú.</p>
@@ -113,13 +113,13 @@ button.sec{background:#ffffff1f}
  <div class="hl">✋ Tu otra mano</div><div class="how"><div><i>🖐</i><b>Alto</b><span>palma abierta: el tiempo se detiene unos 3 s; ciérrala y las balas regresan</span></div><div><i>☝</i><b>Rayo / dispara</b><span>un dedo</span></div><div><i>✌</i><b>Congela</b><span>dos dedos</span></div><div><i>✊</i><b>Imán</b><span>puño</span></div></div>
  <div class="hl">🎤 O con la voz</div>
  <div class="chips"><span>➶ lanza</span><span>❄ congela</span><span>🧲 imán</span><span>🔫 desarma</span><span>🎯 dispara</span><span>⏸ alto</span><span>↩ regresa</span><span>⬆ levanta</span><span>💥 aplasta</span><span>⚡ rayo</span><span>🌪 remolino</span><span>🌀 empuja</span><span>🛡 escudo</span></div>
- <div class="tog"><label class="chk"><input type="checkbox" id="useCamChk" checked> 📷 Cámara</label><label class="chk"><input type="checkbox" id="useMicChk" checked> 🎤 Micrófono</label><label class="chk"><input type="checkbox" id="liteChk"> 🔋 Modo ligero</label></div>
+ <div class="tog"><label class="chk"><input type="checkbox" id="useCamChk" checked> 📷 Cámara</label><label class="chk"><input type="checkbox" id="useMicChk" checked> 🎤 Micrófono</label><select id="camSel" hidden aria-label="Elegir cámara" style="max-width:260px;background:#1d2533;color:#fff;border:1px solid #ffffff30;border-radius:10px;padding:6px 8px;font:inherit;font-size:13px"></select><label class="chk"><input type="checkbox" id="liteChk"> 🔋 Modo ligero</label></div>
  <div class="modes">
-  <button class="mode" id="mTut" type="button"><b>🎓 Tutorial</b><span>Aprende paso a paso.</span></button>
-  <button class="mode hot" id="mBank" type="button"><b>🏦 Asalto al banco</b><span>Desarma ladrones, detén sus balas y regrésalas.</span></button>
-  <button class="mode" id="mMax" type="button"><b>💥 Pelea máxima</b><span>Armas por todos lados: tómalas con la mente. Espada, pistola, cuchillos, coches y edificios.</span></button>
+  <button class="mode" id="mTut" type="button" hidden><b>🎓 Tutorial</b><span>Aprende paso a paso.</span></button>
+  <button class="mode" id="mBank" type="button" hidden><b>🏦 Asalto al banco</b><span>Desarma ladrones, detén sus balas y regrésalas.</span></button>
+  <button class="mode" id="mMax" type="button" hidden><b>💥 Pelea máxima</b><span>Armas por todos lados: tómalas con la mente. Espada, pistola, cuchillos, coches y edificios.</span></button>
  </div>
- <details><summary>Más modos</summary><div class="modes">
+ <details hidden><summary>Más modos</summary><div class="modes">
   <button class="mode" id="mFree" type="button"><b>🌀 Zona libre</b><span>Una azotea para mover y lanzar cosas.</span></button>
   <button class="mode" id="mDuel" type="button"><b>⚔️ Duelo</b><span>3 rivales en la azotea.</span></button>
   <button class="mode" id="mCity" type="button"><b>🏙️ Ciudad libre</b><span>La calle para ti solo.</span></button>
@@ -133,9 +133,9 @@ button.sec{background:#ffffff1f}
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT"></h1><p id="endP"></p><button id="again" type="button">Otra vez</button><button id="toMenu" class="sec" type="button">Menú</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./portrait-head.js"></script>
-<script src="./cinematic.js?v=v24"></script>
-<script src="./vehicles.js?v=v24"></script>
-<script src="./humans.js?v=v24"></script>
+<script src="./cinematic.js?v=v25"></script>
+<script src="./vehicles.js?v=v25"></script>
+<script src="./humans.js?v=v25"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3,col=c=>new THREE.Color(c).convertSRGBToLinear();
 // ================= renderer & world
@@ -272,9 +272,11 @@ function stopArenaCam(){
  $('calVid').srcObject=null;$('cam').hidden=true;if(HL){HL.close();HL=null;}clearLead();clearSup();resetOffState();resetRoles();
 }
 addEventListener('pagehide',()=>{stopArenaCam();stopMic()});
+$('camSel').addEventListener('change',async()=>{localStorage.setItem('pm_camId',$('camSel').value);if(!$('camSel').value)localStorage.removeItem('pm_camId');if(useCam){stopArenaCam();await startCam()}});
 $('useMicChk').addEventListener('change',()=>{audio();if($('useMicChk').checked)startMic();else stopMic('Micrófono apagado.')});
+async function fillCams(){try{const sel=$('camSel');const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');if(!ds.length||!ds[0].label){sel.hidden=true;return}const cur=localStorage.getItem('pm_camId')||'';sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='📷 Cámara automática';sel.appendChild(o0);for(const d of ds){const o=document.createElement('option');o.value=d.deviceId;o.textContent='📷 '+(d.label||'Cámara');if(d.deviceId===cur)o.selected=true;sel.appendChild(o)}sel.hidden=false}catch(e){}}
 async function startCam(){const request=++cameraRequest;$('msg').textContent='Encendiendo la cámara…';
- try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});if(request!==cameraRequest){st.getTracks().forEach(t=>t.stop());return 0}vid.srcObject=st;await vid.play().catch(()=>{});$('cam').hidden=false}
+ try{const camId=localStorage.getItem('pm_camId');let st;try{st=await navigator.mediaDevices.getUserMedia({video:camId?{deviceId:{exact:camId},width:{ideal:1280},height:{ideal:720}}:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e1){if(!camId)throw e1;localStorage.removeItem('pm_camId');st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false})}fillCams();if(request!==cameraRequest){st.getTracks().forEach(t=>t.stop());return 0}vid.srcObject=st;await vid.play().catch(()=>{});$('cam').hidden=false}
  catch(e){$('msg').textContent='No se pudo usar la cámara ('+(e&&e.name||'error')+'). Revisa el permiso o quita la casilla para jugar sin cámara.';return 0}
  $('msg').textContent='Cargando el detector de manos… (la primera vez tarda un poco)';
  try{const V0='0.10.14',mod=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V0+'/vision_bundle.mjs');const fs=await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V0+'/wasm');
@@ -983,10 +985,7 @@ liteChk.addEventListener('change',applyQ);applyQ();
 requestAnimationFrame(loop);
 </script>
 <!--EXT-->
-<script src="./sigilo.js?v=v24"></script>
-<script src="./espadas.js?v=v24"></script>
-<script src="./dron.js?v=v24"></script>
-<script src="./balas.js?v=v24"></script>
-<script src="./extras.js?v=v24"></script>
+<script src="./balas.js?v=v25"></script>
+<script src="./avenida.js?v=v25"></script>
 </body>
 </html>
