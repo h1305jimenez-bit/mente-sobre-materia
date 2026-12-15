@@ -427,6 +427,7 @@
  }
 
  function cleanupPhysics() {
+  PULSO.clear();
   active = false;
   loading = false;
   objective.hidden = true;
@@ -1170,6 +1171,8 @@
     data.target.x = Math.max(-12, Math.min(12, aim.x));
     data.target.y = Math.max(0.6 + (object.hh || 0.3), Math.min(30, aim.y));
     data.target.z = Math.max(-104, Math.min(5, aim.z));
+   } else if (object.orbit) {
+    Object.assign(data.target, object.orbit);
    } else {
     data.target.x = object.p.x;
     data.target.y = object.p.y;
@@ -1178,7 +1181,7 @@
 
    if (object.avTree && playerHeld && !object.avTree.uprooted) uprootTree(object);
    if (object.avPanel && object === held && !object.avPanel.loose) {
-    if (mission.stage === 4 && bothHandsForFacade()) beginFacade(object);
+    if ((mission.stage === 4 || PULSO.free) && bothHandsForFacade()) beginFacade(object);
     else if (performance.now() > hintAt) {
      hintAt = performance.now() + 1800;
      say(useCam ? 'Cierra el otro puño' : IS_TOUCH ? 'Mantén Alto con otro dedo' : 'Mantén F');
@@ -1346,9 +1349,14 @@
   if (stopOn && mission.stage !== 5) sdt = 0;
   mission.stageT += sdt;
   updateFacade(sdt);
+  if (PULSO.active) PULSO.update(sdt,dt);
   stepPhysics(sdt, dt);
   updateRain(sdt);
   updateGlass(sdt);
+  if (PULSO.active) {
+   PULSO.afterPhysics(sdt);
+   return;
+  }
 
   mission.panelsFallen = 0;
   for (const panel of panels) {
@@ -1435,7 +1443,11 @@
    loading = false;
    state = 'play';
    objective.hidden = false;
-   setStage(1);
+   if (PULSO.selected === 'mision') setStage(1);
+   else {
+    PULSO.start();
+    if (PULSO.free) for (const panel of panels) panel.locked = false;
+   }
   } catch (error) {
    console.error('Avenida: no se pudo construir la misión', error);
    readyError = error && error.message ? error.message : String(error);
@@ -1461,6 +1473,7 @@
    error: readyError,
    stage: mission.stage,
    stageName: STAGES[mission.stage] || '',
+   game: PULSO.selected,
    rapierBodyCount: world ? world.bodies.len() : 0,
    dynamicBodyCount: dynamicBodies,
    rapierColliderCount: world ? world.colliders.len() : 0,
@@ -1501,7 +1514,10 @@
  });
 
  EXT.finish.push(function (win, mode) {
-  if (mode === ID) cleanupPhysics();
+  if (mode === ID) {
+   if (PULSO.duel) PULSO.end(win);
+   cleanupPhysics();
+  }
  });
 
  const menuButton = $('bMenu');
@@ -1521,6 +1537,7 @@
    try { updateMission(sdt, dt); } catch (error) { console.error('Avenida: fotograma omitido', error); }
   },
   finish: function (win) {
+   if (PULSO.selected === 'duelo') return PULSO.result;
    return win
     ? ['La avenida quedó en silencio', 'La lluvia se detuvo sobre una calle que ya responde a tu voluntad.']
     : ['La avenida te venció', 'Vuelve a intentarlo: detén el tiempo y usa el peso de la calle a tu favor.'];

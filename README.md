@@ -1,6 +1,28 @@
 # Mente sobre materia
 
-**La avenida** es una misión de telequinesis en primera persona. Mueve objetos bajo la lluvia, detén el tiempo y abre paso en la calle. Las cinco etapas se pueden completar usando las dos manos frente a la cámara.
+**La avenida** es un juego de telequinesis en primera persona. Elige una partida y usa las dos manos frente a la cámara para mover objetos, detener el tiempo y lanzar.
+
+## Formas de jugar
+
+- **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
+- **Misión** conserva las cinco etapas de La avenida. La primera te enseña a levantar tres objetos distintos y lanzar uno.
+- **Libre** te deja experimentar con coches, árboles y la fachada sin rivales ni límite de tiempo. Abre la pausa y pulsa **Restablecer calle** para recuperar los objetos.
+
+En Duelo y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la mano para dejarlos caer o lánzalos todos juntos.
+
+### Cómo vencer a Nyra
+
+Atrapa una esfera azul antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la otra palma y sigue moviendo la mano de juego. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
+
+| Jugada | Puntos de escudo que quita | Puntuación base |
+| --- | --- | --- |
+| Bloquear con un objeto | 0 | 75 |
+| Lanzar un objeto ligero | 1 | 100 |
+| Lanzar un objeto pesado | 2 | 100 |
+| Devolver una esfera | 2 | 150 |
+| Atrapar la esfera en movimiento con el anillo naranja y devolverla | 2 | 250 |
+
+Lanzar con objetos en órbita quita un punto adicional de escudo. Encadena aciertos y bloqueos para multiplicar la puntuación hasta por cuatro. Si te alcanza una esfera, la racha vuelve a cero. El récord se guarda en tu navegador cuando el almacenamiento local está disponible.
 
 ## Jugar
 
@@ -26,7 +48,7 @@ Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las
 
 En los menús y para pausar, apunta con la mano de juego a un botón durante un segundo. La cámara se mantiene activa al volver al inicio para navegar con gestos. Puedes apagarla ahí mismo. Si la mano de juego sale de cuadro durante 1,6 segundos, la partida se pausa. Al volver, abre la mano antes de recoger algo.
 
-En la primera etapa, mueve tres objetos distintos y lanza uno. Para cruzar un árbol, llévalo al centro de la calle y suéltalo cuando se incline. Para desprender la fachada, agarra un panel de la derecha y cierra también el otro puño.
+En la misión, para cruzar un árbol, llévalo al centro de la calle y suéltalo cuando se incline. Para desprender la fachada, agarra un panel de la derecha y cierra también el otro puño.
 
 **Pausa** permite recalibrar, ocultar el vídeo, reiniciar o volver al inicio. **Ajustes y controles** incluye la prueba de puntería, el modo ligero y la selección de cámara si hay varias disponibles.
 
@@ -36,7 +58,7 @@ En la primera etapa, mueve tres objetos distintos y lanza uno. Para cruzar un á
 | --- | --- | --- |
 | Mover | Mantén el clic y arrastra. Ajusta la distancia con la rueda. | Mantén pulsado y arrastra. |
 | Soltar | Suelta el clic. | Levanta el dedo. |
-| Lanzar | Pulsa **2** con el objeto sujeto. | Toca **Lanzar** con el otro dedo. |
+| Lanzar | Con el objeto sujeto, pulsa **2** o haz clic derecho. | Toca **Lanzar** con el otro dedo. |
 | Detener el tiempo | Mantén **Espacio**. | Mantén **Alto**. |
 | Mover la fachada | Sujeta un panel y mantén **F**. | Sujeta un panel y mantén **Alto**. |
 
@@ -58,12 +80,13 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren la misión completa con y sin gestos, la pausa por pérdida de seguimiento, el reinicio, el permiso denegado y la cancelación de la cámara. Inyectan las coordenadas de 21 puntos por mano en el controlador. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren la victoria y la derrota en Duelo, las órbitas en Libre, la misión completa con y sin gestos, la pausa por pérdida de seguimiento, el reinicio, el permiso denegado y la cancelación de la cámara. Inyectan las coordenadas de 21 puntos por mano en el controlador. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Archivos y licencias
 
 - `index.html` inicia La avenida y gestiona MediaPipe y la calibración.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
+- `pulso.js` controla la rival, el escudo, las esferas, la puntuación y los objetos en órbita.
 - `avenida.js` controla la misión y la simulación. `rainy-avenue.js` y `environment-art.js` comparten recursos entre ambas versiones.
 - [Three.js r128](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js) se sirve desde `vendor/` con [licencia MIT](vendor/THREE-LICENSE.txt). Rapier se distribuye con [licencia Apache 2.0](vendor/RAPIER-LICENSE.txt).
 - [Créditos de materiales y texturas](assets/CREDITS.md).

@@ -44,7 +44,7 @@ async function openGame(t) {
 
 test('La avenida se puede completar, salir y volver a jugar sin sensores', async t => {
   const {page, errors} = await openGame(t);
-  await page.evaluate(() => $('m_avenida').click());
+  await page.evaluate(() => { $('mision').click(); $('m_avenida').click(); });
   const status = () => page.evaluate(() => AVENIDA.state());
   const initial = await status();
   assert.equal(initial.stage, 1);
@@ -128,8 +128,7 @@ test('La avenida se puede completar, salir y volver a jugar sin sensores', async
   assert.deepEqual(errors, []);
 });
 
-test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar teclas', async t => {
-  const {page, errors} = await openGame(t);
+async function installHands(page) {
   await page.evaluate(() => {
     // Entramos después del permiso. Inyectamos los 21 puntos que entrega MediaPipe
     // y alternamos el orden del detector para comprobar la asignación de manos.
@@ -163,6 +162,14 @@ test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar t
       if(!r.width)throw Error('Botón oculto '+id);
       pose(90,[r.x+r.width/2,r.y+r.height/2],'open',null);
     };
+  });
+}
+
+test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar teclas', async t => {
+  const {page, errors} = await openGame(t);
+  await installHands(page);
+  await page.evaluate(() => {
+    hover('mision');
     hover('arenaCam');
   });
   const stateIs = async expected => assert.equal(await page.evaluate(()=>state), expected);
@@ -291,5 +298,101 @@ test('Solicita solo vídeo y detiene una cámara que llega después de elegir Si
     await loading;
     return stopped && state==='play' && !useCam && !vid.srcObject && !HL;
   }),true);
+  assert.deepEqual(errors,[]);
+});
+
+test('Duelo vertical con gestos, tiempo detenido, órbita y revancha', async t => {
+  const {page,errors}=await openGame(t);
+  await page.setViewportSize({width:390,height:844});
+  await installHands(page);
+  await page.evaluate(()=>{
+    resize();
+    Object.assign(CAL,{hand:'Right',supHand:'Left',done:1});
+    hover('arenaCam');
+  });
+  assert.equal(await page.evaluate(()=>PULSO.duel),true);
+  const outcome=await page.evaluate(()=>{
+    const rest=[210,355];
+    for(let turn=0;turn<6 && state==='play';turn++){
+      for(let i=0;i<50 && PULSO.state().phase!=='incoming';i++)pose(6,rest);
+      pose(30,rest,'open','open');
+      const {sphere}=PULSO.state();
+      if(!sphere || sphere[0]<48 || sphere[0]>innerWidth-48)throw Error('Esfera fuera de alcance');
+      pose(25,sphere,'open','open');
+      if(!stopOn||PULSO.state().sphere[0]!==sphere[0])throw Error('El vuelo no se detuvo');
+      pose(14,sphere,'fist','open');
+      if(held?.kind!=='esfera')throw Error('No atrapó la esfera');
+      if(!turn){
+        pose(80,rest,'fist','open');
+        if(PULSO.state().orbit!==4)throw Error('La órbita no reunió cuatro objetos');
+      }
+      pose(18,rest,'fist','fist');
+      pose(65,rest);
+      if(!turn && PULSO.state().shield!==7)throw Error('Faltó la bonificación por la órbita');
+    }
+    if(state==='victory')advance(80);
+    return {state,hp:P.hp,title:$('endT').textContent,record:+localStorage.getItem('mente.duelo.record.v1')};
+  });
+  assert.equal(outcome.state,'end');
+  assert.equal(outcome.hp,100);
+  assert.equal(outcome.title,'Escudo roto');
+  assert.ok(outcome.record>1000);
+  await page.evaluate(()=>hover('again'));
+  assert.equal(await page.evaluate(()=>PULSO.state().shield),10);
+  assert.deepEqual(errors,[]);
+});
+
+test('Nyra permite bloquear, lanzar objetos, perder y reintentar sin arrastrar el marcador', async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>$('m_avenida').click());
+  const guard=await page.evaluate(()=>{
+    advance(183);
+    kb.f=1;
+    advance(3);
+    grip(objs.find(o=>o.kind==='coche'));
+    [H.x,H.y]=PULSO.state().sphere;
+    advance(115);
+    return PULSO.state();
+  });
+  assert.equal(guard.blocks,1);
+  assert.equal(guard.orbit,4);
+  await page.evaluate(()=>{kb.f=0;advance(3)});
+  await page.keyboard.press('2');
+  const launch=await page.evaluate(()=>{release();advance(100);return PULSO.state()});
+  assert.equal(launch.shield,7);
+  assert.equal(launch.streak,2);
+  assert.equal(launch.orbit,0);
+  await page.evaluate(()=>advance(1800));
+  assert.equal(await page.textContent('#endT'),'Nyra ganó el duelo');
+  assert.equal(await page.evaluate(()=>AVENIDA.state().rapierBodyCount),0);
+  await page.evaluate(()=>$('again').click());
+  assert.equal(await page.evaluate(()=>PULSO.state().points),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('Libre permite soltar una órbita, lanzar otra y volver a la misión',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>{$('libre').click();$('m_avenida').click()});
+  const free=await page.evaluate(()=>{
+    advance(3);
+    grip(objs.find(o=>o.kind==='avLata'));
+    H.x=425;H.y=240;
+    advance(130);
+    const orbit=objs.filter(o=>o.orbit);
+    if(orbit.length!==4 || !orbit.some(o=>o.p.y>1))throw Error('Los objetos no se elevaron');
+    release();
+    if(objs.some(o=>o.orbit||o.held)||PULSO.state().total)throw Error('Soltar no debe contar como lanzamiento');
+    grip(objs.find(o=>o.kind==='coche'));
+    advance(90);
+    tapKey('2');release();
+    return PULSO.state();
+  });
+  assert.equal(free.total,5);
+  assert.equal(free.mode,'libre');
+  await page.evaluate(()=>{
+    $('pauseButton').click();$('bMenu').click();$('mision').click();$('m_avenida').click();
+  });
+  assert.equal(await page.evaluate(()=>AVENIDA.state().stage),1);
+  assert.equal(await page.evaluate(()=>PULSO.active),false);
   assert.deepEqual(errors,[]);
 });

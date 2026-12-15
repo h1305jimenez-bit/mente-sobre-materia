@@ -1,0 +1,446 @@
+// Dos variantes de La avenida. Comparten las manos, la calle y los cuerpos de Rapier.
+const PULSO = (() => {
+ const pitches = {
+  duelo: $('pitch').textContent,
+  mision: 'Alza un coche, cruza un árbol en la calle y desprende una fachada en cinco etapas.',
+  libre: 'Sin rivales ni reloj. Sostén un objeto un segundo para levantar varios a la vez.'
+ };
+ let selected = 'duelo', mode = null;
+ for (const id of Object.keys(pitches)) {
+  $(id).onclick = () => {
+   if (state !== 'menu') return;
+   selected = id;
+   for (const key of Object.keys(pitches)) $(key).setAttribute('aria-pressed', String(key === id));
+   $('pitch').textContent = pitches[id];
+  };
+ }
+
+ const BLUE = '#67deff', GOLD = '#ffc482', MAX_SHIELD = 10;
+ const RECORD = 'mente.duelo.record.v1';
+ const center = new V(), origin = new V(), tmp = new V();
+ const satellites = [], launches = new Map();
+ let nyra, orb, halo, light, duel, result, focus, charge, angle, total;
+ const active = () => mode === 'duelo' || mode === 'libre';
+
+ function createRival() {
+  nyra = makeRival(RIVALS.find(r=>r.n==='NYRA'));
+  nyra.g.scale.setScalar(1.24);
+  // Borde luminoso en ángulos rasantes, transparente delante del rostro.
+  nyra.shield.material.dispose();
+  nyra.shield.material=new THREE.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   uniforms:{glow:{value:.5}},
+   vertexShader:`
+    varying float rim;
+    void main(){
+     vec4 p=modelViewMatrix*vec4(position,1.);
+     rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));
+     gl_Position=projectionMatrix*p;
+    }`,
+   fragmentShader:`
+    varying float rim;
+    uniform float glow;
+    void main(){
+     gl_FragColor=vec4(.28,.79,1.,glow*(.022+pow(rim,2.6)));
+    }`
+  });
+  const m = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.165,24,16),
+   new THREE.MeshBasicMaterial({color:0xf4ffff}));
+  halo = glowSprite(BLUE,1.85,1);
+  const orbit = new THREE.TorusGeometry(.28,.009,6,48);
+  const edge = new THREE.MeshBasicMaterial({color:0xbaf3ff});
+  for(let i=0;i<3;i++) {
+   const band = new THREE.Mesh(orbit,edge);
+   band.rotation.set(i*.92,i*1.15,i*.7);
+   m.add(band);
+  }
+  m.add(halo,core);
+  orb = {m,kind:'esfera',name:'esfera',p:new V(),v:new V(),r:.28,mass:.3,alive:false};
+  light = new THREE.PointLight(col(BLUE),2.8,7,1.6);
+ }
+
+ function start() {
+  mode=selected;
+  document.body.classList.add(mode);
+  charge=angle=total=0;
+  $('againPause').textContent=mode==='duelo'?'Reiniciar duelo':'Restablecer calle';
+  if(mode==='libre'){
+   $('rnd').textContent='Juego libre';
+   big('SIN LÍMITES',1);
+   return;
+  }
+  // Reutilizar la figura, la esfera y su luz entre revanchas.
+  if(!nyra)createRival();
+  S.add(nyra.g,orb.m,light);
+  nyra.shield.scale.setScalar(1);
+  duel={shield:MAX_SHIELD,points:0,streak:0,catches:0,blocks:0,turn:0,perfect:false,
+   phase:'charge',clock:0,elapsed:0,hit:0,notice:'',noticeTime:0,side:1};
+  orb.alive=orb.m.visible=false;
+  orb.held=null;
+  $('rnd').textContent='Duelo';
+  $('br').style.visibility='visible';
+  $('rname').textContent='Nyra';
+  $('hpR').style.width='100%';
+  big('NYRA',.9);
+  animateRival(0);
+  hud();
+ }
+
+ function clear(){
+  for(const o of satellites){o.orbit=null;o.held=null}
+  satellites.length=0;
+  launches.clear();
+  focus=null;
+  if(mode==='duelo'&&nyra){
+   if(held===orb)held=null;
+   S.remove(nyra.g,orb.m,light);
+   orb.alive=false;
+   duel=null;
+  }
+  $('againPause').textContent='Reiniciar misión';
+  $('bp').querySelector('b').textContent='Tú';
+  document.body.classList.remove('duelo','libre');
+  mode=null;
+ }
+
+ function message(text){
+  duel.notice=text;
+  duel.noticeTime=1.2;
+ }
+
+ function score(points){
+  duel.streak++;
+  duel.points+=points*Math.min(duel.streak,4);
+ }
+
+ function strike(damage,points,label){
+  duel.shield=Math.max(0,duel.shield-damage);
+  duel.hit=.4;
+  score(points);
+  message(label+'  ·  −'+damage+' de escudo');
+  ring(center,BLUE,4,.36);
+  burst(center.clone(),GOLD,18,6);
+  tone(170,.28,'triangle',.09,0,60);
+  tone(510+duel.streak*27,.24,'sine',.045,.08);
+  slowFor(.36,.18);
+ }
+
+ // Los objetos pequeños siguen objetivos móviles mediante los resortes de la misión.
+ function circle(dt){
+  if(focus!==held){focus=held;charge=0}
+  if(!held || held.avPanel)return;
+  const previous=charge;
+  charge+=dt;
+  if(previous<1 && charge>=1){
+   const nearby=objs.filter(o=>o!==held && o.alive && o._av && !o.held && !o.fly
+    && !o.locked && o.mass<12 && !o.ttl && o.p.distanceTo(cam.position)<33);
+   nearby.sort((a,b)=>a.p.distanceToSquared(held.p)-b.p.distanceToSquared(held.p));
+   for(const o of nearby.slice(0,4)){
+    o.held='lev';o.own='p';o.orbit=o.p.clone();
+    satellites.push(o);
+   }
+   if(satellites.length){
+    tone(210,.45,'sine',.055,0,680);
+    ring(held.p,GOLD,2,.45);
+   }
+  }
+  angle+=dt*1.9;
+  const radius=Math.max(1.05,held.r+.7);
+  satellites.forEach((o,i)=>{
+   const a=angle+i*2*Math.PI/satellites.length;
+   o.orbit.set(held.p.x+Math.cos(a)*radius,
+    Math.max(.7,held.p.y+Math.sin(a)*radius*.84),
+    held.p.z+Math.sin(a)*radius*.42);
+  });
+ }
+
+ function release(o,fast,target){
+  if(!active())return false;
+  const charged=satellites.length>0;
+  for(const item of satellites){
+   item.held=null;
+   item.orbit=null;
+   item.fly=fast?1:0;
+   if(fast){
+    item.v.copy(target).sub(item.p).normalize().multiplyScalar(24);
+    item.spin.set(2,4,3);
+   }
+  }
+  if(fast)total+=satellites.length+1;
+  satellites.length=0;
+  focus=null;charge=0;
+  if(mode!=='duelo')return false;
+  if(o!==orb){
+   if(fast){
+    // Una salva representa un único impacto aunque contenga varios objetos.
+    launches.set(o,{time:0,damage:(o.mass>=60?2:1)+(charged?1:0)});
+   }
+   return false;
+  }
+  if(!fast){resetSphere();return true}
+  origin.copy(o.p);
+  duel.phase='return';
+  duel.clock=0;
+  duel.damage=charged?3:2;
+  tone(320,.38,'sine',.09,0,980);
+  ring(o.p,GOLD,2.1,.4);
+  ev('throw');
+  return true;
+ }
+
+ function resetSphere(){
+  orb.alive=orb.m.visible=false;
+  duel.phase='charge';
+  duel.turn++;
+  duel.side*=-1;
+  duel.clock=0;
+ }
+
+ function animateRival(sdt){
+  const d=duel, t=d.elapsed;
+  const charging=d.phase==='charge';
+  const power=charging?Math.min(1,d.clock/(d.turn===0?2:1.35)):0;
+  const castingArm=d.phase==='incoming'?Math.max(0,1-d.clock/.85):0;
+  const x=2.15*Math.sin(t*.69);
+  nyra.g.position.set(x,.38+.16*Math.sin(t*2.35),-8.8+.52*Math.sin(t*.8)-d.hit);
+  nyra.g.rotation.y=Math.atan2(-x,-nyra.g.position.z)+d.side*.19*(power-castingArm);
+  nyra.g.rotation.z=.07*Math.sin(t*.69);
+  nyra.head.rotation.y=-d.side*.14*(power-castingArm);
+  nyra.g.rotation.x=-d.hit*.42;
+  nyra.lL.rotation.z=-.16;
+  nyra.lR.rotation.z=.14;
+  nyra.lL.rotation.x=.31+Math.sin(t*1.8)*.18;
+  nyra.lR.rotation.x=-.2+Math.sin(t*2)*.12;
+  for(const [i,arm] of nyra.arms.entries()){
+   const casting=(i===0?-1:1)===d.side;
+   arm.rotation.x=casting?-.72-power*1.14-castingArm*.9:-.22-Math.sin(t*2.1)*.16;
+   arm.rotation.z=(i===0?-1:1)*(casting?.74:.38);
+  }
+  nyra.coat.rotation.x=Math.sin(t*2.4)*.09;
+  nyra.aura.material.opacity=.09+power*.08;
+  nyra.shield.material.uniforms.glow.value=.46+power*.24+d.hit*2.4;
+  nyra.orb.visible=charging;
+  nyra.orb.position.set(d.side*.81,1.52,.68);
+  nyra.orb.scale.setScalar(.6+power*1.65);
+  center.copy(nyra.g.position);
+  center.y+=1.25;
+  if(charging){
+   nyra.orb.getWorldPosition(origin);
+   light.position.copy(origin);
+   light.intensity=1+power*3;
+   if(power===1){
+    d.phase='incoming';d.clock=0;
+    d.duration=d.shield<=5?2.3:3.2;
+    Object.assign(orb,{alive:true,held:null,own:'r',fly:1});
+    orb.p.copy(origin);
+    orb.m.visible=true;
+    nyra.orb.visible=false;
+    halo.material.color.copy(col(BLUE));
+    tone(790,.52,'sine',.055,0,180);
+   }
+  }
+  orb.m.rotation.z+=sdt*2.7;
+ }
+
+ function pick(x,y){
+  if(!duel||duel.phase!=='incoming')return null;
+  const [sx,sy]=toScreen(orb.p);
+  const r=Math.max(42,Math.min(85,innerHeight*.09));
+  return Math.hypot(x-sx,y-sy)<r?orb:null;
+ }
+
+ function blocked(){
+  if(!held||held===orb||duel.clock<.32)return false;
+  const [x,y]=toScreen(held.p);
+  const [sx,sy]=toScreen(orb.p);
+  const size=held.r*innerHeight*cam.projectionMatrix.elements[5]/(2*held.p.distanceTo(cam.position));
+  return Math.hypot(x-sx,y-sy)<Math.max(26,Math.min(size,innerHeight*.23))+14;
+ }
+
+ function sphereStep(){
+  const d=duel;
+  if(d.phase==='incoming'){
+   if(held===orb){
+    d.catches++;
+    d.perfect=!stopOn && d.clock/d.duration>=.74;
+    if(d.perfect)message('¡En el último instante!');
+    d.phase='held';
+    halo.material.color.copy(col(GOLD));
+    P.st=Math.min(100,P.st+16);
+   }else{
+    const k=Math.min(1,d.clock/d.duration);
+    orb.p.copy(origin).lerp(cam.position,k*.85);
+    // Curvar el vuelo en coordenadas de pantalla mantiene la esfera al
+    // alcance de ambas manos también al girar el teléfono a vertical.
+    const lens=cam.projectionMatrix.elements[0];
+    const startX=THREE.MathUtils.clamp(origin.x*lens/-origin.z,-.7,.7);
+    const offset=startX*(1-k)+d.side*.28*Math.sin(k*Math.PI);
+    orb.p.x=offset*-orb.p.z/lens;
+    orb.p.y+=(d.turn%3===2?-1.2:.68)*Math.sin(k*Math.PI);
+    if(blocked()){
+     d.blocks++;
+     score(75);
+     message('Bloqueo  ·  +'+75*Math.min(d.streak,4));
+     burst(orb.p.clone(),BLUE,16,5);
+     tone(470,.32,'triangle',.08,0,750);
+     resetSphere();
+    }else if(k>=1){
+     d.streak=0;
+     message('Impacto  ·  −1');
+     resetSphere();
+     hitPlayer(25,orb.p);
+    }
+   }
+  }else if(d.phase==='return'){
+   const k=Math.min(1,d.clock/.52);
+   orb.p.copy(origin).lerp(center,k);
+   orb.p.y+=Math.sin(k*Math.PI)*.8;
+   if(k>=1){
+    strike(d.damage,d.perfect?250:150,d.perfect?'Devolución perfecta':'Devolución');
+    resetSphere();
+   }
+  }
+  if(orb.alive){
+   orb.m.position.copy(orb.p);
+   light.position.copy(orb.p);
+   light.intensity=2.4;
+  }
+ }
+
+ function guideLaunches(sdt){
+  for(const [o,salvo] of launches){
+   salvo.time+=sdt;
+   if(!o.alive||!o._av||o.held||salvo.time>2.4){launches.delete(o);continue}
+   // El escudo de Nyra atrae las salvas. Rapier sigue resolviendo los obstáculos.
+   if(sdt>0 && !o._av.wasHeld && !o._av.suspended){
+    const speed=o.mass>=60?14:21;
+    o.rb.setLinvel(tmp.copy(center).sub(o.p).normalize().multiplyScalar(speed),true);
+   }
+  }
+ }
+
+ function update(sdt,dt){
+  circle(dt);
+  if(!duel){P.st=100;return}
+  duel.clock+=sdt;
+  duel.elapsed+=sdt;
+  duel.hit=Math.max(0,duel.hit-sdt);
+  duel.noticeTime=Math.max(0,duel.noticeTime-dt);
+  animateRival(sdt);
+  sphereStep();
+  guideLaunches(sdt);
+ }
+
+ function afterPhysics(sdt){
+  if(duel && sdt>0 && state==='play'){
+   for(const [o,salvo] of launches){
+    if(o.p.distanceTo(center)>1.15+Math.min(2.4,o.r))continue;
+    launches.delete(o);
+    o.rb.setLinvel({x:0,y:2,z:-3},true);
+    strike(salvo.damage,100,salvo.damage>1?'Impacto potente':'Impacto');
+   }
+   if(duel.shield===0){
+    // Dejar que se vea el último impacto antes de presentar el resultado.
+    state='victory';
+    cancelArenaInput();
+    duel.clock=0;
+    duel.altitude=nyra.g.position.y;
+    nyra.orb.visible=orb.m.visible=false;
+    light.position.copy(center);
+    burst(center.clone(),BLUE,38,10);
+    flatRing(center.clone().setY(.15),GOLD,14,.85);
+    tone(392,.6,'sine',.08);
+    tone(494,.6,'sine',.075,.16);
+    tone(587,.8,'sine',.07,.33);
+   }
+  }
+  hud();
+ }
+
+ function victoryStep(dt){
+  duel.clock+=dt;
+  const k=Math.min(1,duel.clock/1.25);
+  nyra.shield.scale.setScalar(1+3*k);
+  nyra.shield.material.uniforms.glow.value=1.4*Math.pow(1-k,3);
+  nyra.g.position.y=duel.altitude*(1-k*k);
+  nyra.g.rotation.x=-.18*Math.sin(k*Math.PI);
+  light.intensity=6*(1-k);
+  if(k===1)finish(1);
+ }
+
+ function hud(){
+  const text=duel?(duel.noticeTime>0?duel.notice:
+   duel.points+' pts'+(duel.streak>1?'  ·  ×'+Math.min(4,duel.streak):'')):
+   satellites.length?'En órbita  ·  '+satellites.length:'Objetos lanzados  ·  '+total;
+  if($('objective').textContent!==text)$('objective').textContent=text;
+  if(!duel)return;
+  $('hpR').style.width=100*duel.shield/MAX_SHIELD+'%';
+  const health=$('bp').querySelector('b');
+  const hearts='Tú  ·  '+Math.ceil(P.hp/25);
+  if(health.textContent!==hearts)health.textContent=hearts;
+  const name='Nyra  ·  '+duel.shield;
+  const pace=duel.shield<=5?'Ráfaga':'Duelo';
+  if($('rname').textContent!==name)$('rname').textContent=name;
+  if($('rnd').textContent!==pace)$('rnd').textContent=pace;
+ }
+
+ function hint(){
+  if(held?.avPanel&&!held.avPanel.loose)return useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
+  if(held){
+   const launch=useCam?(mind.armed?'Cierra el otro puño para lanzar':'Abre y cierra la otra mano para lanzar'):IS_TOUCH?'Toca Lanzar con otro dedo':'Pulsa 2 para lanzar';
+   return (satellites.length?'En órbita · ':'')+launch;
+  }
+  if(P.st<5)return 'Recuperando energía…';
+  if(useCam&&H.pinch)return 'Abre la mano para apuntar';
+  if(duel?.phase==='incoming')return useCam?'Cierra la mano sobre la esfera':IS_TOUCH?'Mantén pulsada la esfera':'Mantén el clic sobre la esfera';
+  if(stopOn)return 'Tiempo detenido';
+  if(duel?.phase==='return')return 'Devolviendo la esfera';
+  if(duel)return duel.turn===0?'Atrapa su esfera o levanta un objeto para bloquearla':
+   useCam?'Muestra la otra palma para ganar tiempo':IS_TOUCH?'Mantén Alto para ganar tiempo':'Mantén Espacio para ganar tiempo';
+  return 'Sostén un objeto un segundo para levantar varios';
+ }
+
+ function draw(g,w,h){
+  if(!active())return;
+  g.save();
+  g.lineWidth=2.5;
+  g.shadowBlur=5;g.shadowColor='#000b';
+  // El anillo se vacía al acercarse la esfera y se congela con el tiempo.
+  if(duel?.phase==='incoming'){
+   const [x,y]=toScreen(orb.p);
+   const k=duel.clock/duel.duration;
+   const r=Math.min(w*.14,Math.max(26,h*.05)+k*k*32);
+   g.strokeStyle='#ffffff52';
+   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
+   g.strokeStyle=k>.74?'#ffc38c':BLUE;
+   g.beginPath();g.arc(x,y,r,-Math.PI*.5,Math.PI*(1.5-2*k));g.stroke();
+  }
+  if(held&&!held.avPanel&&charge<1){
+   g.strokeStyle=GOLD;
+   g.beginPath();g.arc(H.x,H.y,23,-Math.PI*.5,Math.PI*(2*charge-.5));g.stroke();
+  }
+  g.restore();
+ }
+
+ function end(win){
+  let record=0;
+  try{
+   record=Number(localStorage.getItem(RECORD))||0;
+   if(duel.points>record)localStorage.setItem(RECORD,String(duel.points));
+  }catch{}
+  const best=Math.max(record,duel.points);
+  result=[win?'Escudo roto':'Nyra ganó el duelo',
+   duel.points+' puntos · '+(duel.points>record?'Nuevo récord':'Récord de '+best)+
+   '\nEsferas atrapadas '+duel.catches+' · Bloqueos '+duel.blocks];
+ }
+
+ return {
+  get selected(){return selected},get active(){return active()},get free(){return mode==='libre'},
+  get duel(){return mode==='duelo'},get result(){return result},
+  target:()=>duel?center.clone():null,
+  start,clear,update,afterPhysics,draw,hint,release,pick,end,victoryStep,
+  state:()=>({mode,orbit:satellites.length,total,...duel,
+   sphere:orb?.alive?toScreen(orb.p).slice(0,2):null})
+ };
+})();

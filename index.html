@@ -87,7 +87,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css">
+<link rel="stylesheet" href="./enfoque.css?v=29">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -106,7 +106,12 @@ button.sec{background:#ffffff1f}
 <div class="ov" id="menu"><main class="card menu">
  <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="20" cy="20" r="4"/><path d="M7 27a15 15 0 0 1 26-14M33 13l-6-1m6 1 1-6M33 23a14 14 0 0 1-23 8M13 15a8 8 0 0 1 14 8"/></svg>Mente sobre materia</div>
  <h1>La avenida</h1>
- <p class="intro">Alza un coche. Detén la lluvia.<br>Todo con tus manos.</p>
+ <div id="partidas" role="group" aria-label="Elige cómo jugar">
+  <button type="button" id="duelo" aria-pressed="true">Duelo</button>
+  <button type="button" id="mision" aria-pressed="false">Misión</button>
+  <button type="button" id="libre" aria-pressed="false">Libre</button>
+ </div>
+ <p class="intro" id="pitch" aria-live="polite">Rompe el escudo de Nyra. Atrapa sus esferas y devuélveselas con la mente.</p>
  <div class="startActions">
   <button id="arenaCam" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/></svg><span id="camLabel">Jugar con cámara</span></button>
   <button id="m_avenida" class="sec" type="button">Sin cámara</button>
@@ -120,7 +125,8 @@ button.sec{background:#ffffff1f}
  </div>
  <details id="options"><summary>Ajustes y controles</summary>
   <p>Con cámara, mantén el cursor sobre un botón un segundo para elegirlo. Acerca la mano a la cámara para traer el objeto.</p>
-  <p>Sin cámara, arrastra para mover, usa la rueda para ajustar la distancia y pulsa 2 para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
+  <p>Sin cámara, arrastra para mover, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
+  <p>En Duelo y Libre, sostén un objeto durante un segundo para atraer otros a su alrededor. Lánzalos todos a la vez o abre la mano para soltarlos.</p>
   <label class="chk"><input type="checkbox" id="liteChk"> Modo ligero</label>
   <div id="camSel" hidden role="group" aria-label="Elegir cámara"></div>
   <div class="row"><button id="bScan" class="sec" type="button">Calibrar manos</button><button id="bTest" class="sec" type="button">Probar puntería</button>
@@ -134,7 +140,7 @@ button.sec{background:#ffffff1f}
  <p id="pauseHelp"></p>
  <div class="pauseActions">
   <button type="button" id="resume">Continuar</button>
-  <button type="button" id="againPause" class="sec">Reiniciar misión</button>
+  <button type="button" id="againPause" class="sec">Reiniciar partida</button>
   <button type="button" id="previewToggle" class="sec">Ocultar cámara</button>
   <button type="button" id="recalibrate" class="sec">Recalibrar manos</button>
   <button type="button" id="bMenu" class="sec">Volver al inicio</button>
@@ -289,8 +295,9 @@ function cancelArenaInput(){
 addEventListener('blur',cancelArenaInput);
 $('bMenu').addEventListener('click',cancelArenaInput);
 addEventListener('pointermove',e=>{if(useCam||!e.isPrimary)return;const t=performance.now()/1000,dtt=Math.max(.008,t-(H.lt||t-.016));H.vx=(e.clientX-H.x)/dtt;H.vy=(e.clientY-H.y)/dtt;H.lt=t;H.x=e.clientX;H.y=e.clientY;H.ok=1});
-cv.addEventListener('pointerdown',e=>{audio();if(useCam||!e.isPrimary)return;if(e.button===2){kb.s=1;return}H.x=e.clientX;H.y=e.clientY;H.vx=H.vy=H.vpk=0;H.lt=performance.now()/1000;mouseDown=1;H.ok=1});
-addEventListener('pointerup',e=>{if(useCam||!e.isPrimary)return;if(e.button===2){kb.s=0;return}mouseDown=0});
+cv.addEventListener('pointerdown',e=>{audio();if(useCam||!e.isPrimary)return;if(e.button===2)return;H.x=e.clientX;H.y=e.clientY;H.vx=H.vy=H.vpk=0;H.lt=performance.now()/1000;mouseDown=1;H.ok=1});
+cv.addEventListener('mousedown',e=>{if(e.button===2&&held)tapKey('2')});
+addEventListener('pointerup',e=>{if(useCam||!e.isPrimary)return;mouseDown=0});
 addEventListener('pointercancel',e=>{if(!useCam&&e.isPrimary)cancelArenaInput()});cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(held&&state==='play'){holdD=Math.max(1.8,Math.min(BIG?32:14,holdD+e.deltaY*.01));holdD0=holdD;ev('depth')}},{passive:true});
 function tapKey(k){
@@ -503,6 +510,8 @@ function needSt(n){if(P.st<n){say('Sin energía');return 0}P.st-=n;return 1}
 // Solo amortiguar el temblor de la cámara. Un clic usa siempre la posición actual.
 let lastHandTarget=null;
 function grabTarget(){
+ const sphere=PULSO.pick(H.x,H.y);
+ if(sphere)return sphere;
  const target=underCursor(useCam?Math.max(34,Math.min(80,innerHeight*.085)):60);
  if(useCam&&lastHandTarget&&target&&lastHandTarget!==target){
   const old=lastHandTarget;
@@ -518,7 +527,12 @@ function grabTarget(){
 function tryGrab(){if(isFight()&&riv){const[rx,ry,rz]=toScreen(riv.p.clone().add(new V(0,1.1,0)));if(rz<1&&Math.hypot(rx-H.x,ry-H.y)<70){pullStart(null);return}}
  const o=grabTarget();if(!o)return;if(BIG&&o.kind==='piso'&&o.tower&&o.asleep){megaStart(o.tower,o);return}if(o.mass>60&&!BIG){pullStart(o);return}if(!needSt(5))return;const caught=o.own==='r'&&o.fly;held=o;o.held='p';o.own='p';o.fly=0;o.frozen=0;o.asleep=0;o.v.set(0,0,0);holdD=BIG?Math.max(4+o.r*1.6,Math.min(24,o.p.distanceTo(cam.position))):Math.max(2.5,Math.min(9,o.p.distanceTo(cam.position)));holdS0=H.dz||H.sz;holdD0=holdD;if(o.kind==='espada'||o.kind==='pistola'){holdD=holdD0=o.kind==='espada'?2.6:2.2;o.m.scale.setScalar(o.kind==='pistola'?1.8:1.2);if(o.ammo===undefined)o.ammo=12;say(o.kind==='espada'?'¡Espada en mano!':'¡Pistola en mano! Apunta')}holdMax=BIG?32:14;
  ring(o.p,'#5dff9a',2,.4);tone(520,.25,'sine',.05,0,900);ev('grab');if(caught){ev('catch');say('¡ATRAPADO!');big('¡ATRAPADO!',.8);slowFor(.25,.35);P.sp=Math.min(1,P.sp+.25)}else say('Agarrar')}
-function throwHeld(fast){const o=held,tgt0=fast?aimPoint():null;held=null;o.held=null;H.relAgo=0;if(!fast){o.fly=0;say('Soltar');return}
+function throwHeld(fast){
+ const o=held;
+ const tgt0=fast?(PULSO.target()||aimPoint()):null;
+ held=null;o.held=null;H.relAgo=0;
+ if(PULSO.release(o,fast,tgt0))return;
+ if(!fast){o.fly=0;say('Soltar');return}
  const tgt=tgt0,dir=tgt.sub(o.p).normalize();
  o.thrown=1;o.v.copy(dir.multiplyScalar(isFight()?19:Math.min(24,14+Math.hypot(H.vx,H.vy)/300)));o.fly=1;o.own='p';o.spin.set(Math.random()*8,Math.random()*8,0);if(BLADES.includes(o.kind)){o.v.normalize().multiplyScalar(34);o.v.y+=1;o.spin.set(0,0,0);o.blade=1;tone(2200,.15,'triangle',.03,0,900)}stats.thrown++;noise(.3,.15,1800);tone(300,.3,'sawtooth',.03,0,120);say('¡Lanzar!');ring(o.p,'#5dff9a',2.5,.4);ev('throw')}
 function crushHeld(){if(!held)return;if(held.indestructible){say('La estructura resiste');return}if(!needSt(8))return;const o=held;held=null;o.held=null;shatter(o);shake=.25;say('¡Aplastar!')}
@@ -544,7 +558,7 @@ function beamLogic(dt){beamOn=0;beamHit=null;if(!H.point||!H.ok||P.st<=1||held||
   if(beamHit&&Math.random()<dt*20)burst(beamHit.clone(),'#b8e6ff',2,4)}
  if(Math.random()<dt*14)tone(1400+Math.random()*900,.05,'sawtooth',.015)}
 let stopOn=0,stopK=1,stopGrace=0;
-function stopLogic(dt){if(AVENIDA.finale)return;const want=state==='play'&&P.st>1&&!mega&&((!useCam&&H.open&&!held&&!pull)||mind.freeze);
+function stopLogic(dt){if(AVENIDA.finale)return;const want=state==='play'&&P.st>1&&!mega&&((!useCam&&H.open&&(!held||PULSO.active)&&!pull)||mind.freeze);
  if(want&&!stopOn){stopOn=1;tone(70,.9,'sine',.08,0,35);noise(.6,.15,250);ring(camRayPoint(H.x,H.y,2),'#cfe8ff',5,.6);say('Tiempo detenido');ev('timestop')}
  else if(!want&&stopOn){stopOn=0;stopGrace=.45;tone(50,.5,'sine',.06,0,140)}
  if(stopGrace>0)stopGrace-=dt;const RR=BIG?28:12;
@@ -826,7 +840,7 @@ function buildFree(){resetWorld();launcher.visible=true;
 function buildTut(){resetWorld();launcher.visible=true;['caja','caja','cajon','bloque','barril','extintor','caja','pelota','pelota'].forEach((k,i)=>addObj(k,-3+i*.8,undefined,-5-(i%3)*1.2));addObj('grande',-6,undefined,-12);addTarget(0,1.8,-16);addTarget(-4,1.6,-15);addTarget(4,1.6,-15)}
 function buildDuel(){resetWorld();riv=Object.assign({},RL()[round]);riv.hpMax=riv.hp;riv.p=new V(0,0,-15);riv.state='idle';riv.t=1.5;riv.tx=0;riv.stun=0;riv.shield=0;riv.carry=null;rv=makeRival(riv);
  for(let i=0;i<10;i++)addObj(['caja','barril','bloque','tubo','extintor','cajon'][i%6],(Math.random()-.5)*16,undefined,-3-Math.random()*16);armory(0,-4)}
-function startMode(m){cancelArenaInput();resetArenaMenu();MODE=m;BIG=(m==='max'||m==='city');setArena(BIG);roofG.visible=!BIG&&m!=='bank';bankG.visible=m==='bank';CIN.applyArenaMood(m);$('menu').hidden=true;$('end').hidden=true;P.hp=100;P.st=100;P.sp=0;P.charge=0;stats.targets=stats.broken=stats.thrown=0;tut=null;
+function startMode(m){cancelArenaInput();resetArenaMenu();MODE=m;BIG=(m==='max'||m==='city');setArena(BIG);roofG.visible=!BIG&&m!=='bank';bankG.visible=m==='bank';CIN.applyArenaMood(m);$('menu').hidden=true;$('end').hidden=true;P.hp=100;P.st=100;P.sp=0;P.charge=0;P.hitT=0;P.hitAgo=0;stats.targets=stats.broken=stats.thrown=0;tut=null;
  const F=m==='duel'||m==='max'||m==='bank';$('br').style.visibility=F?'visible':'hidden';$('side').hidden=false;$('bReset').hidden=F;$('score').hidden=F;$('tut').hidden=m!=='tut';$('bLaunch').hidden=m!=='free'&&m!=='city';
  if(!useCam&&matchMedia('(pointer:coarse)').matches)$('tb').classList.add('on');else $('tb').classList.remove('on');
  setLaunch(0);extRun(EXT.start,m);
@@ -883,13 +897,13 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,
  if(state==='menu'||state==='paused'||state==='end')return;
  if(hitSlowT>0){hitSlowT-=dt;if(hitSlowT<=0)hitSlow=1}stopK+=((stopOn?.06:1)-stopK)*Math.min(1,dt*(stopOn?10:5));slow=Math.min(hitSlow,stopK);const sdt=dt*slow;time+=sdt;
  if(!useCam){H.pinch=mouseDown;H.open=!!kb[' ']||!!kb.f;H.vx*=.85;H.vy*=.85}
- H.openT=H.open?(H.openT||0)+dt:0;H.relAgo=(H.relAgo||0)+dt;H.vpk=Math.max(Math.hypot(H.vx,H.vy),H.vpk-dt*5000);P.hitAgo+=dt;if(state==='play'&&P.hitAgo>3&&P.hp>0)P.hp=Math.min(100,P.hp+5*dt);
+ H.openT=H.open?(H.openT||0)+dt:0;H.relAgo=(H.relAgo||0)+dt;H.vpk=Math.max(Math.hypot(H.vx,H.vy),H.vpk-dt*5000);P.hitAgo+=dt;if(state==='play'&&!PULSO.duel&&P.hitAgo>3&&P.hp>0)P.hp=Math.min(100,P.hp+5*dt);
  P.st=Math.min(100,P.st+13*dt);P.shieldT=Math.max(0,(P.shieldT||0)-dt);P.shield=P.shieldT>0?1:0;
  if(state==='play'){
   if(H.ok){
    if(H.pinch&&!prevPinch)H.heldT=0;H.heldT=(H.heldT||0)+dt;if(H.pinch&&!prevPinch&&!arenaMenu.over&&!held&&!pull&&!mega)tryGrab();
-   if(held&&held.alive&&H.pinch){if(useCam&&holdS0){let r=holdS0/Math.max(.01,H.dz||H.sz);if(Math.abs(r-1)<.07)r=1;else r=r>1?r-.07:r+.07;holdD=Math.max(1.8,Math.min(holdMax,holdD0*Math.pow(r,3)));if(Math.abs(holdD-holdD0)>2)ev('depth')}const EQ=held.kind==='espada'||held.kind==='pistola';const t=camRayPoint(H.x,H.y,holdD);if(!held._av)held.p.lerp(t,Math.min(1,dt*(EQ?22:12)/Math.max(1,Math.sqrt(held.mass/15))));if(!EQ&&!held._av)held.m.rotation.y+=dt;if(!EQ&&!useCam&&Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
-  if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&H.ok&&H.vpk>650);else held=null}
+   if(held&&held.alive&&H.pinch){if(useCam&&holdS0){let r=holdS0/Math.max(.01,H.dz||H.sz);if(Math.abs(r-1)<.07)r=1;else r=r>1?r-.07:r+.07;holdD=Math.max(1.8,Math.min(holdMax,holdD0*Math.pow(r,3)));if(Math.abs(holdD-holdD0)>2)ev('depth')}const EQ=held.kind==='espada'||held.kind==='pistola';const t=camRayPoint(H.x,H.y,holdD);if(!held._av)held.p.lerp(t,Math.min(1,dt*(EQ?22:12)/Math.max(1,Math.sqrt(held.mass/15))));if(!EQ&&!held._av)held.m.rotation.y+=dt;if(!EQ&&!useCam&&!PULSO.active&&Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
+  if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&!PULSO.active&&H.ok&&H.vpk>650);else held=null}
   prevPinch=H.pinch;
   offLogic(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);equipLogic(sdt);extRun(EXT.update,sdt,dt);if(EXT.modes[MODE]&&EXT.modes[MODE].update)extRun([EXT.modes[MODE].update],sdt,dt);tutLogic(dt);policeLogic(stopOn?0:sdt);clutterLogic(stopOn?0:sdt);
   if(isFight())rivalAI(sdt);
@@ -899,6 +913,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,
  else if(state==='ko'){stT-=dt;rv.g.rotation.x=Math.min(Math.PI/2,rv.g.rotation.x+dt*2);rv.g.position.y=Math.max(0,rv.g.position.y-dt);if(stT<=0){round++;if(round>=(MODE==='max'?4:RIVALS.length))finish(1);else startRound()}}
  else if(state==='clear'){stT-=dt;if(stT<=0){round++;startRound()}}
 
+ else if(state==='victory')PULSO.victoryStep(dt);
  else if(state==='lose'){stT-=dt;if(stT<=0)finish(0)}
  if(gestT>0){gestT-=dt;if(gestT<=0)gestTxt=''}
  updateGuide();
@@ -943,7 +958,7 @@ function drawOverlay(){const w=ovc.width,h=ovc.height;og.clearRect(0,0,w,h);if(s
  if(P.hitT>0){P.hitT-=.016;og.fillStyle='rgba(255,40,40,'+Math.max(0,P.hitT)*.9+')';og.fillRect(0,0,w,h)}
  if(flash>0){og.fillStyle='rgba(220,235,255,'+flash+')';og.fillRect(0,0,w,h);flash-=.03}
  if(P.shield){const g=og.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'rgba(122,208,255,0)');g.addColorStop(1,'rgba(122,208,255,.4)');og.fillStyle=g;og.fillRect(0,0,w,h)}
- if(state==='play')drawFocus(og,w,h);
+ if(state==='play'){PULSO.draw(og,w,h);drawFocus(og,w,h)}
 }
 const liteChk=$('liteChk');liteChk.checked=IS_TOUCH&&Math.min(screen.width,screen.height)<500;
 $('grain').style.backgroundImage='url('+ctex(128,128,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)}).image.toDataURL()+')';
@@ -952,9 +967,10 @@ liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
 <script src="./rainy-avenue.js?v=28"></script>
-<script src="./enfoque.js"></script>
+<script src="./enfoque.js?v=29"></script>
 <script src="./environment-art.js"></script>
-<script src="./avenida.js?v=28"></script>
+<script src="./pulso.js"></script>
+<script src="./avenida.js?v=29"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

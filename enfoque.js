@@ -148,6 +148,7 @@ function updateGuide(){
  let text='';
  if(state==='play'){
   if(useCam&&!H.leadPresent)text='Muestra tu mano de juego';
+  else if(PULSO.active)text=PULSO.hint();
   else if(held?.avPanel&&!held.avPanel.loose)text=useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
   else if(held&&useCam&&!mind.armed)text='Abre la otra mano y ciérrala para lanzar';
   else if(held)text=useCam?'Abre para soltar · Otro puño para lanzar':IS_TOUCH?'Toca Lanzar con otro dedo':'Rueda para acercar · 2 para lanzar';
@@ -195,7 +196,7 @@ function drawFocus(g,w,h){
 // Las farolas y su reflejo permanecen en la calle entre intentos.
 let wetRoad=null;
 function renderStreet(now,dt){
- if(state!=='play'||!streetG.userData.road)return;
+ if((state!=='play'&&state!=='victory')||!streetG.userData.road)return;
  if(!wetRoad){
   const post=mat('#31383a',{metalness:.7,roughness:.36});
   const bulb=mat('#ffe7bd',{emissive:col('#ffc178'),emissiveIntensity:3});
