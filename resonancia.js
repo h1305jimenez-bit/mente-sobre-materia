@@ -178,5 +178,41 @@ const RESONANCIA=(()=>{
    due+=step;
   }
  }
- return {lift,fly,hit,thunder,refresh,music};
+ const harmonics=[1,1.51,2.005];
+ let hum=null;
+ function channel(power){
+  if(!AC)return;
+  const now=AC.currentTime;
+  if(!power){
+   if(hum){
+    hum.gain.gain.setTargetAtTime(0,now,.025);
+    for(const osc of hum.voices)osc.stop(now+.16);
+    hum=null;
+   }
+   return;
+  }
+  if(!hum){
+   const gain=AC.createGain();
+   gain.gain.value=0;
+   gain.connect(AC.destination);
+   const voices=harmonics.map(()=>{
+    const osc=AC.createOscillator();
+    osc.connect(gain);osc.start();
+    return osc;
+   });
+   hum={voices,gain,level:-1};
+  }
+  if(hum.level===power)return;
+  hum.level=power;
+  hum.gain.gain.setTargetAtTime(.008+.026*power,now,.07);
+  hum.voices.forEach((osc,i)=>osc.frequency.setTargetAtTime((92+130*power)*harmonics[i],now,.09));
+ }
+ function wave(point,power){
+  const v=source(point,1.45,false);
+  if(!v)return;
+  v.pitch(240,42,.096,.01,.83);
+  v.pitch(123,33,.11*power,.04,1.35);
+  v.air(2600,210,.3,.005,.91,.06);
+ }
+ return {lift,fly,hit,thunder,refresh,music,channel,wave};
 })();

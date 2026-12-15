@@ -27,6 +27,9 @@ const PULSO = (() => {
  const BLUE = '#67deff', GOLD = '#ffc482', MAX_SHIELD = 10;
  const RECORD = 'mente.duelo.record.v1';
  const center = new V(), origin = new V(), tmp = new V();
+ // El escudo de Nyra es un blanco agarrable. El movimiento del personaje se
+ // resuelve abajo, el resto del control comparte el agarre de los objetos.
+ const link={kind:'vinculo',name:'Nyra',r:.87,mass:14,p:center,v:new V(),alive:true};
  const satellites = [], launches = new Map();
  let nyra, orb, halo, light, duel, result, focus, charge, angle, total, counter;
  const storm = () => mode === 'tormenta';
@@ -41,7 +44,7 @@ const PULSO = (() => {
   nyra.shield.material.dispose();
   nyra.shield.material=new THREE.ShaderMaterial({
    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-   uniforms:{glow:{value:.5}},
+   uniforms:{glow:{value:.5},bound:{value:0}},
    vertexShader:`
     varying float rim;
     void main(){
@@ -51,9 +54,9 @@ const PULSO = (() => {
     }`,
    fragmentShader:`
     varying float rim;
-    uniform float glow;
+    uniform float glow,bound;
     void main(){
-     gl_FragColor=vec4(.28,.79,1.,glow*(.022+pow(rim,2.6)));
+     gl_FragColor=vec4(mix(vec3(.28,.79,1.),vec3(1.,.58,.19),bound),glow*(.022+pow(rim,2.6)));
     }`
   });
   const m = new THREE.Group();
@@ -88,6 +91,7 @@ const PULSO = (() => {
   S.add(nyra.g,orb.m,light);
   nyra.shield.scale.setScalar(1);
   duel={shield:MAX_SHIELD,points:0,streak:0,catches:0,blocks:0,turn:0,perfect:false,
+   range:9.6,speed:0,x:0,lift:0,grip:0,recover:0,stagger:0,pulses:0,
    phase:'charge',clock:0,elapsed:0,hit:0,quick:0,dodge:0,direction:1,parry:0,notice:'',noticeTime:0,side:1};
   orb.alive=orb.m.visible=false;
   orb.held=null;
@@ -104,10 +108,12 @@ const PULSO = (() => {
   for(const o of satellites){o.orbit=null;o.held=null}
   satellites.length=0;
   launches.clear();
+  ONDA.reset();
   focus=counter=null;
   if(storm())TORMENTA.clear();
   if(mode==='duelo'&&nyra){
-   if(held===orb)held=null;
+   if(held===orb||held===link)held=null;
+   link.held=null;
    S.remove(nyra.g,orb.m,light);
    orb.alive=false;
    duel=null;
@@ -143,7 +149,7 @@ const PULSO = (() => {
  // Los objetos pequeños siguen objetivos móviles mediante los resortes de la misión.
  function circle(dt){
   if(focus!==held){focus=held;charge=0}
-  if(!held || held.avPanel)return;
+  if(!held || held.avPanel||held===link)return;
   const previous=charge;
   charge+=dt;
   if(previous<1 && charge>=1){
@@ -186,6 +192,18 @@ const PULSO = (() => {
   focus=null;charge=0;
   if(storm())return TORMENTA.release(o,fast,charged);
   if(mode!=='duelo')return false;
+  if(o===link){
+   duel.grip=0;
+   duel.recover=fast?2.6:1.15;
+   if(fast){
+    const near=duel.range<6.3;
+    repel(17);
+    strike(near?2:1,near?160:90,near?'Impulso cercano':'Impulso');
+    RESONANCIA.fly(center);
+    ev('throw');
+   }
+   return true;
+  }
   if(o!==orb){
    if(fast){
     // Una salva representa un único impacto aunque contenga varios objetos.
@@ -228,9 +246,58 @@ const PULSO = (() => {
   duel.clock=0;
  }
 
+ function repel(speed){
+  duel.speed=speed;
+  duel.stagger=.88;
+  duel.quick=0;
+  flatRing(new V(center.x,.12,center.z),GOLD,6,.52);
+ }
+
+ // Se anticipa el avance al cargar y el repliegue al soltar la esfera.
+ // Al sujetarla, la distancia de la mano toma el control incluso en el alto.
+ function moveRival(sdt,dt){
+  const d=duel;
+  const locked=held===link;
+  const step=locked?dt:sdt;
+  d.stagger=Math.max(0,d.stagger-sdt);
+  d.recover=Math.max(0,d.recover-sdt);
+  let targetX=2.15*Math.sin(d.elapsed*.69),height=0;
+  const assault=THREE.MathUtils.smoothstep(d.clock,0,d.turn?1.24:1.92);
+  const approach=d.shield<=5?4.7:5.9;
+  let distance=d.phase==='charge'?11+(approach-11)*assault:11.8;
+  if(locked){
+   d.grip+=dt;
+   const aim=camRayPoint(H.x,H.y,holdD);
+   distance=THREE.MathUtils.clamp(-aim.z,3.9,16);
+   targetX=aim.x;
+   height=THREE.MathUtils.clamp(aim.y-1.45,.08,2.8);
+  }
+  if(!step)return;
+  const drift=d.stagger>0&&!locked;
+  const k=locked?8:4.5;
+  // Solución exacta del resorte con amortiguación crítica. Mientras retrocede
+  // conserva el impulso del golpe antes de volver a perseguir al jugador.
+  if(drift){
+   d.range+=d.speed*(1-Math.exp(-2.2*step))/2.2;
+   d.speed*=Math.exp(-step*2.2);
+  }else{
+   const error=d.range-distance, v=d.speed+k*error, decay=Math.exp(-k*step);
+   d.range=distance+(error+v*step)*decay;
+   d.speed=(d.speed-k*v*step)*decay;
+  }
+  d.range=THREE.MathUtils.clamp(d.range,3.9,18);
+  d.x+=(targetX-d.x)*(1-Math.exp(-step*(locked?10:6)));
+  d.lift+=(height-d.lift)*(1-Math.exp(-step*7));
+  if(locked&&d.grip>=2.8){
+   throwHeld(false);
+   message('Nyra se libera');
+  }
+ }
+
  function animateRival(sdt){
   const d=duel, t=d.elapsed;
-  const charging=d.phase==='charge';
+  const locked=held===link;
+  const charging=d.phase==='charge'&&!locked&&d.stagger<=0;
   const power=charging?Math.min(1,d.clock/(d.turn===0?2:1.35)):0;
   // La mano recoge la esfera y se extiende justo antes de soltarla.
   // Todos los movimientos comparten el reloj que se detiene con la palma.
@@ -239,11 +306,12 @@ const PULSO = (() => {
   const gather=THREE.MathUtils.smoothstep(power,0,.75)*(1-reach);
   const drift=Math.sin(t*.69), breath=Math.sin(t*2.35);
   const sidestep=d.direction*Math.sin(d.dodge/.86*Math.PI);
-  const x=2.15*drift+1.65*sidestep;
+  const limit=Math.min(7,.68*d.range/cam.projectionMatrix.elements[0]);
+  const x=THREE.MathUtils.clamp(d.x+1.65*sidestep,-limit,limit);
   const guard=.5+.5*Math.sin(t*1.6);
   const twist=.28*Math.cos(t*1.25)+d.side*(.37*gather-.43*reach);
-  nyra.g.position.set(x,.38+.16*breath,-8.8+.52*Math.sin(t*.8)-d.hit);
-  nyra.g.rotation.set(-d.hit*.42,Math.atan2(-x,-nyra.g.position.z),.06*drift-.23*sidestep);
+  nyra.g.position.set(x,Math.max(.04,.34+.14*breath+d.lift-d.hit*.65),-d.range);
+  nyra.g.rotation.set(-d.hit*.42+THREE.MathUtils.clamp(-d.speed*.014,-.26,.14),Math.atan2(-x,-nyra.g.position.z),.06*drift-.23*sidestep);
   nyra.spine.rotation.set(.05+.13*reach-.09*gather,twist,-.07*Math.cos(t*.69));
   nyra.head.rotation.set(.11+.035*breath,-twist*.87,.04*Math.cos(t*.69));
   for(const [i,arm] of nyra.arms.entries()){
@@ -260,6 +328,14 @@ const PULSO = (() => {
    leg.rotation.set(-.26+.44*stride,side*.26,side*(.19+.04*breath));
    leg.userData.knee.rotation.x=.49-.23*stride;
   }
+  if(locked||d.stagger>0){
+   const brace=locked?1:Math.min(1,d.stagger*2.6);
+   for(const [i,arm] of nyra.arms.entries()){
+    arm.rotation.z+=(i?1:-1)*.82*brace;
+    arm.rotation.x-=.34*brace;
+    nyra.legs[i].userData.knee.rotation.x+=.35*brace;
+   }
+  }
   if(d.parry>0){
    const arm=d.side>0?nyra.aL:nyra.aR;
    const raise=Math.sin(d.parry/.8*Math.PI);
@@ -269,6 +345,7 @@ const PULSO = (() => {
   nyra.coat.rotation.set(.12+.09*Math.sin(t*2.35-.7),-.13*Math.cos(t*1.38),.1*Math.cos(t*.69));
   nyra.aura.material.opacity=.09+power*.08;
   nyra.shield.material.uniforms.glow.value=.46+power*.24+d.hit*2.4+d.parry;
+  nyra.shield.material.uniforms.bound.value=locked?1:0;
   nyra.orb.visible=charging;
   center.copy(nyra.g.position);
   center.y+=1.25;
@@ -304,8 +381,16 @@ const PULSO = (() => {
   return Math.hypot(x-sx,y-sy)<r?target:null;
  }
 
+ function rivalAt(x,y){
+  if(!duel||duel.recover>0||duel.stagger>0||duel.shield===0)return null;
+  const [sx,sy]=toScreen(center);
+  const pixels=innerHeight*cam.projectionMatrix.elements[5]/(2*duel.range);
+  const rx=Math.max(23,pixels*.6),ry=Math.max(36,pixels*1.07);
+  return ((x-sx)/rx)**2+((y-sy)/ry)**2<=1?link:null;
+ }
+
  function blocked(point){
-  if(!held||held===orb||duel.clock<.32)return false;
+  if(!held||held===link||held===orb||duel.clock<.32)return false;
   const [x,y]=toScreen(held.p);
   const [sx,sy]=toScreen(point);
   const size=held.r*innerHeight*cam.projectionMatrix.elements[5]/(2*held.p.distanceTo(cam.position));
@@ -436,8 +521,21 @@ const PULSO = (() => {
  function update(sdt,dt){
   circle(dt);
   if(storm()){TORMENTA.update(sdt,dt);return}
+  const impact=ONDA.step(sdt,dt,duel?center:null);
   if(!duel){P.st=100;return}
-  duel.clock+=sdt;
+  if(impact){
+   if(held===link)throwHeld(false);
+   if(duel.phase==='incoming'){
+    burst(orb.p,BLUE,18,5);
+    duel.blocks++;
+    resetSphere();
+   }
+   repel(10+impact*11);
+   duel.pulses++;
+   strike(impact>=.94?2:1,130,'Onda de energía');
+  }
+  moveRival(sdt,dt);
+  if(duel.phase!=='charge'||(held!==link&&duel.stagger<=0))duel.clock+=sdt;
   duel.elapsed+=sdt;
   duel.hit=Math.max(0,duel.hit-sdt);
   duel.dodge=Math.max(0,duel.dodge-sdt);
@@ -445,6 +543,7 @@ const PULSO = (() => {
   duel.noticeTime=Math.max(0,duel.noticeTime-dt);
   animateRival(sdt);
   if(counter)counterStep(sdt);else sphereStep();
+  if(state==='lose')ONDA.reset();
   guideLaunches(sdt);
  }
 
@@ -464,6 +563,7 @@ const PULSO = (() => {
    if(duel.shield===0){
     // Dejar que se vea el último impacto antes de presentar el resultado.
     state='victory';
+    ONDA.reset();
     cancelArenaInput();
     duel.clock=0;
     duel.altitude=nyra.g.position.y;
@@ -508,6 +608,12 @@ const PULSO = (() => {
 
  function hint(){
   if(storm())return TORMENTA.hint();
+  const waveHint=ONDA.hint();
+  if(waveHint)return waveHint;
+  if(held===link){
+   if(duel.grip>1.95)return '¡Nyra se libera! Lánzala ya';
+   return useCam?'Acerca o aleja el puño · Lanza con la otra mano':IS_TOUCH?'Ajusta la distancia o toca Lanzar':'Rueda para mover a Nyra · Pulsa 2 para empujar';
+  }
   if(held?.avPanel&&!held.avPanel.loose)return useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
   if(held){
    const launch=useCam?(mind.armed?'Cierra el otro puño para lanzar':'Abre y cierra la otra mano para lanzar'):IS_TOUCH?'Toca Lanzar con otro dedo':'Pulsa 2 para lanzar';
@@ -519,6 +625,8 @@ const PULSO = (() => {
   if(duel?.phase==='incoming')return useCam?'Cierra la mano sobre la esfera':IS_TOUCH?'Mantén pulsada la esfera':'Mantén el clic sobre la esfera';
   if(stopOn)return 'Tiempo detenido';
   if(duel?.phase==='return')return 'Devolviendo la esfera';
+  if(duel&&rivalAt(H.x,H.y))return useCam?'Cierra la mano sobre Nyra':IS_TOUCH?'Mantén pulsada a Nyra':'Mantén el clic sobre Nyra';
+  if((!duel||duel.turn===0)&&!ONDA.cooldown)return useCam?'Acerca las dos palmas abiertas para cargar':IS_TOUCH?'Mantén Onda y suelta para empujar':'Mantén Q y suelta para lanzar una onda';
   if(duel)return duel.turn===0?'Atrapa su esfera o levanta un objeto para bloquearla':
    useCam?'Muestra la otra palma para ganar tiempo':IS_TOUCH?'Mantén Alto para ganar tiempo':'Mantén Espacio para ganar tiempo';
   return 'Sostén un objeto un segundo para levantar varios';
@@ -540,7 +648,10 @@ const PULSO = (() => {
    g.strokeStyle=k>.74?'#ffc38c':BLUE;
    g.beginPath();g.arc(x,y,r,-Math.PI*.5,Math.PI*(1.5-2*k));g.stroke();
   }
-  if(held&&!held.avPanel&&charge<1){
+  if(held===link){
+   g.strokeStyle=duel.grip>1.95?'#ff805c':GOLD;
+   g.beginPath();g.arc(H.x,H.y,24,-Math.PI/2,Math.PI*(1.5-2*duel.grip/2.8));g.stroke();
+  }else if(held&&!held.avPanel&&charge<1){
    g.strokeStyle=GOLD;
    g.beginPath();g.arc(H.x,H.y,23,-Math.PI*.5,Math.PI*(2*charge-.5));g.stroke();
   }
@@ -565,9 +676,9 @@ const PULSO = (() => {
   get duel(){return mode==='duelo'},get result(){return result},
   get storm(){return storm()},
   target:()=>storm()?TORMENTA.target():duel?center.clone():null,
-  start,clear,update,afterPhysics,draw,hint,release,pick,end,victoryStep,
+  start,clear,update,afterPhysics,draw,hint,release,pick,rivalAt,end,victoryStep,
   state:()=>({mode,orbit:satellites.length,total,...duel,...(storm()?TORMENTA.state():{}),
-   counter:counter?.kind||null,
+   rival:duel?toScreen(center).slice(0,2):null,counter:counter?.kind||null,
    sphere:orb?.alive?toScreen(orb.p).slice(0,2):null})
  };
 })();

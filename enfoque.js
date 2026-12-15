@@ -130,7 +130,7 @@ function updateArenaMenu(now,dt){
  if(state==='menu')scope=$('menu');
  if(state==='end')scope=$('end');
  if(state==='paused')scope=$('pause');
- if(state==='play'&&!held&&!H.pinch)scope=$('side');
+ if(state==='play'&&!held&&!H.pinch&&!ONDA.amount)scope=$('side');
  if(state==='cal'&&cal.i===4)scope=$('calRes');
  if(state==='cal'&&cal.i<3&&H.open)scope=$('cal');
  const item=document.elementFromPoint(x,y)?.closest('button,summary,label.chk,a[href]');
@@ -157,6 +157,9 @@ function updateArenaMenu(now,dt){
 }
 
 function updateGuide(){
+ const showDepth=IS_TOUCH&&!useCam&&state==='play'&&!!held;
+ if($('depthPad').hidden===showDepth)$('depthPad').hidden=!showDepth;
+ if(!showDepth)kb.depth=0;
  let text='';
  if(state==='play'){
   if(useCam&&!H.leadPresent)text='Muestra tu mano de juego';
@@ -176,7 +179,7 @@ function updateGuide(){
 
 // Un solo retículo. La marca sobre el objeto sigue su posición física, no el cursor.
 function drawFocus(g,w,h){
- if(!H.ok||arenaMenu.over||(useCam&&!H.leadPresent))return;
+ if(!H.ok||arenaMenu.over||(useCam&&!H.leadPresent)||ONDA.amount||ONDA.cast)return;
  const obj=held||grabTarget();
  const color=stopOn?'#b6e1ff':held?'#ffd098':'#e6fff8';
  g.save();

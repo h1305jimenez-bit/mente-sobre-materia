@@ -123,6 +123,9 @@ const ACTORES = (() => {
   const blend=group.visible?1-Math.exp(-dt*18):1;
   group.visible=!!visible;
   if(!visible)return;
+  const gathering=ONDA.amount;
+  const focus=THREE.MathUtils.smoothstep(gathering,0,.37);
+  const thrust=ONDA.cast;
   const down=main?!!H.pinch:useCam?H.offG==='fist':false;
   const open=main?!!held:!!stopOn;
   const lm=info?.a;
@@ -135,27 +138,33 @@ const ACTORES = (() => {
   const depth=info&&main&&held?clamp(holdD0/holdD,.75,1.3):1;
   const scale=(1.55+.25*(depth-1))*size/h;
   const x=side*(.34-reach)+(aimX-.5)*.21;
+  // Acompañar el núcleo con las dos palmas, también en vertical.
+  const align=Math.max(focus,thrust);
+  const cup=(.258+.034*gathering-.07*thrust)*size/h;
   const preview=useCam&&!$('cam').hidden;
   const base=h>w?Math.min(.41,.5-84/h):preview?.405:.456;
   const y=base-(.57-aimY)*.12-reach+(main?-.012:.014)+.006*Math.sin(time*2+side);
   const yaw=-side*(main?.29:.49);
-  group.position.x+=(x*w/h-group.position.x)*blend;
-  group.position.y+=(-y-group.position.y)*blend;
+  group.position.x+=(THREE.MathUtils.lerp(x*w/h,side*cup,align)-group.position.x)*blend;
+  const wrist=.205+(.133+.04*gathering-.136*thrust)*size/h;
+  group.position.y+=(THREE.MathUtils.lerp(-y,-wrist,align)-group.position.y)*blend;
   group.rotation.x+=((down?-.12:-.29)-group.rotation.x)*blend;
-  group.rotation.y+=(yaw-group.rotation.y)*blend;
-  group.rotation.z+=(side*(main?.43:.56)+(.5-aimX)*.34+roll*.43-group.rotation.z)*blend;
+  group.rotation.y+=(yaw+side*(.97*focus-.47*thrust)-group.rotation.y)*blend;
+  const idleRoll=side*(main?.43:.56)+(.5-aimX)*.34+roll*.43;
+  group.rotation.z+=(THREE.MathUtils.lerp(idleRoll,side*(1.04-.52*thrust),align)-group.rotation.z)*blend;
   group.scale.set(side*scale,scale,scale);
   const color=main?0xffc071:0x79deff;
   lamp.color.setHex(color);
-  lamp.intensity+=((open?1.9:.1)-lamp.intensity)*blend;
+  lamp.intensity+=((open?1.9:.1)+align*3.2-lamp.intensity)*blend;
   glow.emissive.setHex(color);
-  glow.emissiveIntensity=open?1.8:.32;
+  glow.emissiveIntensity=open?1.8:.32+align*2;
   for(let f=0;f<5;f++){
    const idle=down?1:stopOn&&!main?0:.04+f*.019;
    for(let k=0;k<3;k++){
     const bone=joints[f][k];
     const bend=lm?curl(lm,f,k,aspect,down?1:0):idle;
-    const angle=f===0?-.42*bend:.36*(k===0?1:.25)-bend*[1.29,1.43,.98][k];
+    const curlAmount=Math.max(bend,focus*(k===0?.2:.31));
+    const angle=f===0?-.42*curlAmount:.36*(k===0?1:.25)-curlAmount*[1.29,1.43,.98][k];
     bone.rotation.x+=(angle-bone.rotation.x)*blend;
     if(k===0){
      const spread=f===0?-.76*bend:(2.5-f)*(.05-.1*bend);

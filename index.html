@@ -91,7 +91,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=32">
+<link rel="stylesheet" href="./enfoque.css?v=33">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -106,7 +106,8 @@ button.sec{background:#ffffff1f}
 <div id="tut" hidden><div class="ic" id="tutI"></div><h3 id="tutH"></h3><p id="tutP"></p><small id="tutK"></small></div>
 <div id="cam" hidden><video id="vid" playsinline muted autoplay></video></div><div id="camst" hidden></div>
 <div id="cmds" hidden><button id="bLaunch"></button><button id="bReset"></button></div>
-<div class="tb" id="tb"><button data-k="f">Alto</button><button data-t="2">Lanzar</button></div>
+<div class="tb" id="tb"><button data-k="f">Alto</button><button data-t="2">Lanzar</button><button data-k="q" id="waveButton">Onda</button></div>
+<div id="depthPad" hidden><button type="button" data-step="-1">Acercar</button><button type="button" data-step="1">Alejar</button></div>
 <div class="ov" id="menu"><main class="card menu">
  <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="20" cy="20" r="4"/><path d="M7 27a15 15 0 0 1 26-14M33 13l-6-1m6 1 1-6M33 23a14 14 0 0 1-23 8M13 15a8 8 0 0 1 14 8"/></svg>Mente sobre materia</div>
  <h1>La avenida</h1>
@@ -116,7 +117,7 @@ button.sec{background:#ffffff1f}
   <button type="button" id="mision" aria-pressed="false">Misión</button>
   <button type="button" id="libre" aria-pressed="false">Libre</button>
  </div>
- <p class="intro" id="pitch" aria-live="polite">Rompe el escudo de Nyra. Atrapa sus esferas y devuélveselas con la mente.</p>
+ <p class="intro" id="pitch" aria-live="polite">Atrae a Nyra, devuélvele sus esferas o carga una onda entre las dos palmas para romper su escudo.</p>
  <div class="startActions">
   <button id="arenaCam" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/></svg><span id="camLabel">Jugar con cámara</span></button>
   <button id="m_avenida" class="sec" type="button">Sin cámara</button>
@@ -129,8 +130,9 @@ button.sec{background:#ffffff1f}
   <div><b>Lanzar</b><span>Sujeta el objeto. Abre y cierra la otra mano.</span></div>
  </div>
  <details id="options"><summary>Ajustes y controles</summary>
-  <p>Con cámara, mantén el cursor sobre un botón un segundo para elegirlo. Acerca la mano a la cámara para traer el objeto.</p>
-  <p>Sin cámara, arrastra para mover, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
+  <p>Con cámara, mantén el cursor sobre un botón un segundo para elegirlo. Acerca el puño a la cámara para atraer un objeto y retíralo para alejarlo. En Duelo también puedes sujetar a Nyra durante unos segundos.</p>
+  <p>En Duelo y Libre, acerca las dos palmas abiertas sin que se tapen. Cuando veas la esfera de energía y oigas el tono, separa las manos para lanzar la onda. Una carga completa es más potente.</p>
+  <p>Sin cámara, mantén Q o el botón Onda y suéltalo al cargar. Arrastra el objeto, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
   <p>En Duelo, Nyra aprende si repites lanzamientos ligeros. Puedes atrapar lo que te devuelve o cargar una órbita para romper su defensa.</p>
   <p>En Tormenta, lanza los núcleos contra otros o al cielo. Un coche o una órbita permiten el doble impacto. El anillo naranja indica una captura al límite.</p>
   <p>En Duelo, Tormenta y Libre, sostén un objeto durante un segundo para atraer otros a su alrededor. Lánzalos todos a la vez o abre la mano para soltarlos.</p>
@@ -300,6 +302,7 @@ let gestTxt='',gestT=0;const say=t=>{gestTxt=t;gestT=1.4};
 const H={vpk:0,ok:0,leadPresent:0,offOk:0,offPresent:0,offG:'',offRaw:null,raw:null,raws:[],x:innerWidth/2,y:innerHeight/2,vx:0,vy:0,pinch:0,fist:0,open:0,two:0,point:0,peace:0,thumb:0,grow:1,lm:null,lm2:null,sz:0,dz:0,hist:[]};
 let kb={},mouseDown=0;
 function cancelArenaInput(){
+ ONDA.cancel();
  kb={};mouseDown=0;prevPinch=0;lastHandTarget=null;
  clearLead();clearSup();
  if(held)throwHeld(false);
@@ -323,8 +326,16 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape'&&!e.r
   return;
  }if(state==='play'&&k===' ')e.preventDefault();if(kb[k])return;kb[k]=1;audio();tapKey(k)});
 addEventListener('keyup',e=>{kb[e.key.toLowerCase()]=0});
+for(const button of document.querySelectorAll('#depthPad button')){
+ button.onpointerdown=e=>{
+  e.stopPropagation();
+  button.setPointerCapture(e.pointerId);
+  kb.depth=Number(button.dataset.step);
+ };
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>{kb.depth=0};
+}
 document.querySelectorAll('#tb button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.stopPropagation();audio();if(b.dataset.t)tapKey(b.dataset.t);if(b.dataset.k)kb[b.dataset.k]=1});
- ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>{if(b.dataset.k&&kb[b.dataset.k]){kb[b.dataset.k]=0;if(b.dataset.k===' ')blast()}}))});
+ ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>{if(b.dataset.k==='q'&&kb.q&&n!=='pointerup')ONDA.cancel();if(b.dataset.k&&kb[b.dataset.k]){kb[b.dataset.k]=0;if(b.dataset.k===' ')blast()}}))});
 // camera + mediapipe
 let HL=null,vid=$('vid'),cameraRequest=0;
 function stopArenaCam(){
@@ -560,7 +571,14 @@ let lastHandTarget=null;
 function grabTarget(){
  const sphere=PULSO.pick(H.x,H.y);
  if(sphere)return sphere;
+ const rival=PULSO.rivalAt(H.x,H.y);
  const target=underCursor(useCam?Math.max(34,Math.min(80,innerHeight*.085)):60);
+ if(rival){
+  // Un objeto de la calle justo bajo el cursor conserva la prioridad.
+  if(!target)return rival;
+  const [x,y]=toScreen(target.p);
+  if(Math.hypot(x-H.x,y-H.y)>13)return rival;
+ }
  if(useCam&&lastHandTarget&&target&&lastHandTarget!==target){
   const old=lastHandTarget;
   if(old.alive&&!old.held&&!old.fly&&!old.locked){
@@ -965,11 +983,21 @@ function loop(now){requestAnimationFrame(loop);
  P.st=Math.min(100,P.st+13*dt);P.shieldT=Math.max(0,(P.shieldT||0)-dt);P.shield=P.shieldT>0?1:0;
  if(state==='play'){
   if(H.ok){
-   if(H.pinch&&!prevPinch)H.heldT=0;H.heldT=(H.heldT||0)+dt;if(H.pinch&&!prevPinch&&!arenaMenu.over&&!held&&!pull&&!mega)tryGrab();
-   if(held&&held.alive&&H.pinch){if(useCam&&holdS0)updateHandDepth(dt);const EQ=held.kind==='espada'||held.kind==='pistola';const t=camRayPoint(H.x,H.y,holdD);if(!held._av)held.p.lerp(t,Math.min(1,dt*(EQ?22:12)/Math.max(1,Math.sqrt(held.mass/15))));if(!EQ&&!held._av)held.m.rotation.y+=dt;if(!EQ&&!useCam&&!PULSO.active&&Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
+   const gripping=H.pinch&&!prevPinch;
+   if(gripping){
+    H.heldT=0;
+    // Al cerrar la mano, el agarre tiene prioridad sobre la carga de las palmas.
+    if(useCam&&ONDA.amount)ONDA.cancel();
+   }
+   H.heldT=(H.heldT||0)+dt;
+   if(gripping&&!arenaMenu.over&&!ONDA.amount&&!held&&!pull&&!mega)tryGrab();
+   if(held&&held.alive&&H.pinch){
+    if(useCam&&holdS0)updateHandDepth(dt);
+    if(!useCam&&kb.depth)holdD=holdD0=THREE.MathUtils.clamp(holdD+kb.depth*dt*10,Math.max(1.8,held.r*1.6),holdMax);
+    const EQ=held.kind==='espada'||held.kind==='pistola';const t=camRayPoint(H.x,H.y,holdD);if(!held._av&&held.kind!=='vinculo')held.p.lerp(t,Math.min(1,dt*(EQ?22:12)/Math.max(1,Math.sqrt(held.mass/15))));if(!EQ&&!held._av&&held.kind!=='vinculo')held.m.rotation.y+=dt;if(!EQ&&!useCam&&!PULSO.active&&Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
   if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&!PULSO.active&&H.ok&&H.vpk>650);else held=null}
   prevPinch=H.pinch;
-  offLogic(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);equipLogic(sdt);extRun(EXT.update,sdt,dt);if(EXT.modes[MODE]&&EXT.modes[MODE].update)extRun([EXT.modes[MODE].update],sdt,dt);tutLogic(dt);policeLogic(stopOn?0:sdt);clutterLogic(stopOn?0:sdt);
+  offLogic(dt);ONDA.input(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);equipLogic(sdt);extRun(EXT.update,sdt,dt);if(EXT.modes[MODE]&&EXT.modes[MODE].update)extRun([EXT.modes[MODE].update],sdt,dt);tutLogic(dt);policeLogic(stopOn?0:sdt);clutterLogic(stopOn?0:sdt);
   if(isFight())rivalAI(sdt);
   if(launchOn&&MODE==='city'){launchT-=sdt;if(launchT<=0){launchT=7;if(objs.filter(o=>o.alive&&(o.drive||(o.cop&&!o.cop.down))).length<5){spawnPatrol(-98);siren()}}}
   if(launchOn&&MODE==='free'){launchT-=sdt;if(launchT<=0){launchT=3+Math.random()*2;launchBall(Math.random()<.5?'obj':'shot')}}}
@@ -984,7 +1012,8 @@ function loop(now){requestAnimationFrame(loop);
  if(shake>0)shake=Math.max(0,shake-dt);
  {const n2=performance.now()/1000;fans.forEach(f=>f.rotation.y+=dt*14);blinkers.forEach((b,i)=>b.material.opacity=((n2+i*.37)%1.8)<.25?1:.08);
   if(dust.visible){const a=dust.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*.08;if(y>8)y=0;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(n2*.3+i)*dt*.05)}a.needsUpdate=true}
-  const tp=held&&held.alive?held.p:levs.length?levs[0].p:null;if(tp){tkLight.position.copy(tp);tkLight.intensity+=(2.2-tkLight.intensity)*.2}else tkLight.intensity*=.85}
+  const tp=ONDA.point||(held&&held.alive?held.p:levs.length?levs[0].p:null);
+  tkLight.color.setHex(ONDA.point?0x65caff:0xffcf91);if(tp){tkLight.position.copy(tp);tkLight.intensity+=(2.2-tkLight.intensity)*.2}else tkLight.intensity*=.85}
  physics(sdt,dt);
  fxUpdate(stopOn&&MODE==='avenida'?0:sdt,dt);
  for(const T of targets){if(T.hit>0){T.hit-=dt;T.face.material.emissive.setRGB(Math.max(0,T.hit)*1.2,Math.max(0,T.hit)*.9,0);T.g.rotation.z=Math.sin(T.hit*30)*.15*T.hit}}
@@ -1055,14 +1084,15 @@ liteChk.addEventListener('change',applyQ);applyQ();
 <!--EXT-->
 <script src="./rainy-avenue.js?v=30"></script>
 <script src="./camara.js?v=32"></script>
-<script src="./enfoque.js?v=32"></script>
+<script src="./enfoque.js?v=33"></script>
 <script src="./environment-art.js"></script>
-<script src="./resonancia.js?v=32"></script>
-<script src="./actores.js"></script>
+<script src="./resonancia.js?v=33"></script>
+<script src="./actores.js?v=33"></script>
 <script src="./tormenta.js?v=32"></script>
-<script src="./pulso.js?v=32"></script>
-<script src="./avenida.js?v=32"></script>
-<script src="./sin-red.js?v=32"></script>
+<script src="./onda.js?v=33"></script>
+<script src="./pulso.js?v=33"></script>
+<script src="./avenida.js?v=33"></script>
+<script src="./sin-red.js?v=33"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

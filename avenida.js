@@ -1329,6 +1329,7 @@
   for (const object of managed) {
    if (!object.alive || !object._av || object._av.type !== 'dynamic') continue;
    if (object.held === 'p' || object.held === 'lev') springFor(object, object._av);
+   else if (!stopOn && (PULSO.duel || PULSO.free)) ONDA.affect(object, STEP);
   }
  }
 

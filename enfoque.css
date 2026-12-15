@@ -125,3 +125,14 @@ body:not(.avenida) #side{display:none}
  #menu main.card.menu{padding-inline:14px}
  #partidas button{font-size:12px}
 }
+
+#tb #waveButton{display:none}
+body:is(.duelo,.libre) #tb #waveButton{display:block;background:#17364c;color:#aff1ff;border:1px solid #75cded7d}
+#depthPad{position:fixed;z-index:7;right:12px;bottom:128px;display:grid;gap:6px}
+#depthPad button{background:#0b1823d9;border:1px solid #a4d1de77;font-size:13px;margin:0;min-height:44px;color:#fff;padding:0 12px}
+body:has(#pause:not([hidden])) #depthPad,body:not(.avenida) #depthPad{display:none}
+@media(max-width:600px){
+ body:is(.duelo,.libre) .tb.on{max-width:none;width:calc(100vw - 24px);flex-wrap:nowrap}
+ body:is(.duelo,.libre) .tb button{flex:1;min-width:0;padding:0}
+ body:is(.duelo,.libre):has(.tb.on) #gest{left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;bottom:67px;right:auto}
+}

@@ -4,13 +4,13 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-async function openGame(t,{brokenModels=false}={}) {
+async function openGame(t,{brokenModels=false,touch=false}={}) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader']
   });
   t.after(() => browser.close());
-  const page = await browser.newPage({viewport:{width:1024,height:670}});
+  const page = await browser.newPage({viewport:{width:1024,height:670},hasTouch:touch});
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -759,5 +759,172 @@ test('La resolución baja con pocos FPS y vuelve a subir sin mover la puntería'
   assert.ok(result.low<result.before,JSON.stringify(result));
   assert.ok(result.same);
   assert.ok(Math.abs(result.after-result.before)<.01,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('Dos palmas cargan una sola onda y el escudo retrocede al impacto',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    const near=[444,310],far=[775,310];
+    pose(19,near,'open','open');
+    const charging=ONDA.amount>0&&!stopOn;
+    pose(6,far,'open','open');
+    const early=charging&&PULSO.state().pulses===0&&!ONDA.amount;
+    pose(90,near,'open','open');
+    const full=ONDA.amount===1&&ONDA.ready&&!stopOn;
+    pose(1,far,'open','open');
+    advance(4);
+    const pending=ONDA.amount===1&&!ONDA.cast;
+    const start=PULSO.state().range;
+    pose(55,far,'open','open');
+    return {early,full,pending,start,end:PULSO.state(),stopped:!!stopOn};
+  });
+  assert.ok(result.early&&result.full&&result.pending&&!result.stopped,JSON.stringify(result));
+  assert.equal(result.end.pulses,1);
+  assert.equal(result.end.shield,8);
+  assert.ok(result.end.range>result.start+1.5);
+  assert.deepEqual(errors,[]);
+});
+
+test('El puño atrae y aleja a Nyra y un segundo puño la repele sin crear satélites',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('arenaCam');
+  });
+  const status=await page.evaluate(()=>{
+    pose(24,[520,320]);
+    const point=PULSO.state().rival;
+    pose(12,point);
+    pose(8,point,'fist');
+    if(held?.kind!=='vinculo')throw Error('Agarre incorrecto '+held?.kind);
+    const scale=n=>points=>points.map(p=>({
+      x:points[9].x+(p.x-points[9].x)*n,y:points[9].y+(p.y-points[9].y)*n,z:(p.z||0)*n
+    }));
+    const start=PULSO.state();
+    pose(42,point,'fist','relaxed',scale(1.55));
+    const close=PULSO.state();
+    pose(56,point,'fist','open',scale(.79));
+    const far=PULSO.state();
+    pose(14,point,'fist','fist',scale(.79));
+    pose(43,point);
+    return {start,close,far,end:PULSO.state(),released:!held};
+  });
+  assert.ok(status.close.range<status.start.range-2);
+  assert.ok(status.far.range>status.close.range+3);
+  assert.equal(status.far.orbit,0);
+  assert.ok(status.released&&status.end.shield===9&&status.end.range>status.far.range);
+  assert.deepEqual(errors,[]);
+});
+
+test('La carga reúne objetos en Libre, los impulsa y se cancela al pausar',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>{$('libre').click();$('m_avenida').click()});
+  const result=await page.evaluate(()=>{
+    advance(5);
+    const can=objs.find(o=>o.kind==='avLata');
+    const start=can.p.clone();
+    kb.q=1;advance(92);
+    const near=can.p.clone();
+    kb.q=0;advance(34);
+    const launched=can.p.clone();
+    advance(155);
+    kb.q=1;advance(72);
+    const charging=ONDA.ready;
+    pauseGame();
+    resumeGame();advance(12);
+    return {start,near,launched,charging,cancelled:!ONDA.amount&&!ONDA.cast&&!ONDA.point};
+  });
+  assert.ok(result.near.z>result.start.z+.4&&result.near.y>result.start.y+.45,JSON.stringify(result));
+  assert.ok(result.launched.z<result.start.z-1);
+  assert.ok(result.charging&&result.cancelled);
+  assert.deepEqual(errors,[]);
+});
+
+test('Carga táctil, cancelación y resistencia de Nyra a los agarres prolongados',async t=>{
+  const {page,errors}=await openGame(t,{touch:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{resize();$('m_avenida').click()});
+  const result=await page.evaluate(()=>{
+    const touch=name=>$('waveButton').dispatchEvent(new PointerEvent(name,{pointerType:'touch',bubbles:true}));
+    touch('pointerdown');advance(55);touch('pointercancel');advance(2);
+    const safe=!ONDA.amount&&!ONDA.cast;
+    touch('pointerdown');advance(80);
+    touch('pointerup');touch('pointerleave');advance(58);
+    const pulse=PULSO.state().pulses;
+    pauseGame();$('againPause').click();
+    return {pulse,safe};
+  });
+  assert.deepEqual(result,{pulse:1,safe:true});
+  assert.ok(await page.isVisible('#waveButton'));
+  const escaped=await page.evaluate(()=>{
+    advance(8);
+    [H.x,H.y]=PULSO.state().rival;H.ok=mouseDown=1;advance(4);
+    const bound=held?.kind==='vinculo'&&!$('depthPad').hidden;
+    advance(182);
+    return bound&&!held&&$('depthPad').hidden&&PULSO.state().shield===10;
+  });
+  assert.ok(escaped);
+  assert.deepEqual(errors,[]);
+});
+
+test('Perder una mano durante la carga no lanza la onda al recuperarla',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('arenaCam');
+  });
+  const safe=await page.evaluate(()=>{
+    for(const hand of ['lead','support']){
+      pose(54,[444,310],'open','open');
+      if(!ONDA.ready)throw Error('No se cargó la onda antes de perder '+hand);
+      pose(4,[444,310],hand==='lead'?null:'open',hand==='support'?null:'open');
+      pose(6,[775,310],'open','open');
+      if(ONDA.amount||ONDA.point||ONDA.cooldown)return false;
+    }
+    return PULSO.state().pulses===0;
+  });
+  assert.ok(safe);
+  assert.deepEqual(errors,[]);
+});
+
+test('Dos dedos pueden acercar a Nyra y repelerla con el doble de fuerza',async t=>{
+  const {page,errors}=await openGame(t,{touch:true});
+  await page.setViewportSize({width:390,height:844});
+  const [x,y]=await page.evaluate(async()=>{
+    resize();$('m_avenida').click();await Promise.resolve();advance(5);
+    return PULSO.state().rival;
+  });
+  const client=await page.context().newCDPSession(page);
+  const send=(type,touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const primary={id:1,x,y};
+  const press=async selector=>{
+    const rect=await page.locator(selector).boundingBox();
+    assert.ok(rect,selector);
+    const secondary={id:2,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+    await send('touchStart',[primary,secondary]);
+    return secondary;
+  };
+  await send('touchStart',[primary]);
+  await page.evaluate(()=>advance(5));
+  const secondary=await press('#depthPad button[data-step="-1"]');
+  await page.evaluate(()=>advance(60));
+  await send('touchEnd',[secondary]);
+  const close=await page.evaluate(()=>[held?.kind,PULSO.state().range,kb.depth]);
+  assert.equal(close[0],'vinculo');
+  assert.ok(close[1]<6.3,JSON.stringify(close));
+  assert.equal(close[2],0);
+  await press('#tb button[data-t="2"]');
+  await send('touchEnd',[]);
+  const end=await page.evaluate(()=>{advance(50);return PULSO.state()});
+  assert.equal(end.shield,8);
+  assert.ok(end.range>close[1]+2);
   assert.deepEqual(errors,[]);
 });

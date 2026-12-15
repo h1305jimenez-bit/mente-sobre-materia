@@ -1,6 +1,6 @@
 # Mente sobre materia
 
-**La avenida** es un juego de telequinesis en primera persona. Elige una partida y usa las dos manos frente a la cámara para mover objetos, detener el tiempo y lanzar.
+**La avenida** es un juego de telequinesis en primera persona. Usa las dos manos frente a la cámara para mover objetos, atraer a tu rival, detener el tiempo y concentrar energía entre las palmas.
 
 ## Formas de jugar
 
@@ -20,9 +20,19 @@ Entra en [Tormenta](http://localhost:3000/#tormenta). Abre una palma para detene
 - Encadena aciertos para llegar al multiplicador ×5. Recibir un impacto reinicia la racha. Una partida perfecta requiere neutralizar los 18 núcleos.
 - El día local de inicio determina las seis formaciones. El récord diario se guarda en el navegador y cambia al comenzar un reto en una fecha nueva.
 
+### Cómo cargar una onda
+
+Practica en [Libre](http://localhost:3000/#libre). Con las manos vacías, muestra las dos palmas abiertas a la cámara. Acércalas a la misma altura, una junto a la otra, sin que se tapen. Las latas se levantarán y verás crecer una esfera entre los guantes.
+
+Separa las palmas cuando oigas el tono o veas **Separa las palmas**. Puedes lanzar desde los 0,57 segundos. La carga llega al 100 % en 1,28 segundos. Si cierras una mano o la cámara deja de verla, se cancela la carga. Después de lanzar, relaja la mano de apoyo antes de volver a usarla.
+
+En **Libre**, la onda empuja los objetos calle abajo. Los coches se desplazan menos que las latas. En [Duelo](http://localhost:3000/#duelo), la onda apunta a Nyra y también disipa su esfera si sigue en vuelo cuando la onda alcanza el escudo. Cada lanzamiento gasta 32 puntos de energía en Duelo. La onda tarda 2,6 segundos en volver a estar disponible.
+
 ### Cómo vencer a Nyra
 
-Mira la mano de Nyra. Cuando recoge el brazo, carga una esfera azul. Cuando lo extiende, la lanza. Atrápala antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la otra palma y sigue moviendo la mano de juego. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
+Nyra se acerca al cargar una esfera azul y retrocede al lanzarla. Atrapa la esfera antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la otra palma con las manos separadas y sigue moviendo la mano de juego. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
+
+Para sujetar a Nyra, apunta al centro de su cuerpo y cierra la mano de juego. El escudo se vuelve dorado. Acerca ese puño a la cámara para atraerla o retíralo para alejarla. Abre y cierra la otra mano para repelerla antes de que se agote el anillo de 2,8 segundos. Si sueltas a Nyra o se libera, su escudo queda intacto.
 
 Si lanzas varios objetos ligeros seguidos sin órbita, Nyra esquiva el segundo y puede devolverte el tercero. Detén el tiempo y atrápalo en el aire. Para romper su defensa puedes devolver una esfera, lanzar un coche o esperar a que otros objetos giren alrededor del que sujetas.
 
@@ -32,6 +42,9 @@ Si lanzas varios objetos ligeros seguidos sin órbita, Nyra esquiva el segundo y
 | Atrapar el objeto que devuelve Nyra | 0 | 100 |
 | Lanzar un objeto ligero | 1 | 100 |
 | Lanzar un objeto pesado | 2 | 100 |
+| Repeler a Nyra | 1 | 90 |
+| Repeler a Nyra a menos de 6,3 m | 2 | 160 |
+| Lanzar una onda | 1 desde el tono, 2 desde el 94 % | 130 |
 | Devolver una esfera | 2 | 150 |
 | Atrapar la esfera en movimiento con el anillo naranja y devolverla | 2 | 250 |
 
@@ -62,8 +75,9 @@ La copia se limita a La avenida. La versión clásica necesita su propia conexi�
 | Acción | Cómo hacerla |
 | --- | --- |
 | Mover y soltar | Apunta con la mano de juego abierta. Ciérrala cuando veas el nombre del objeto y muévela. Acércala a la cámara para atraerlo. Ábrela para soltarlo. |
-| Detener el tiempo | Muestra la palma de la otra mano hasta 3,5 segundos. Aún puedes mover el objeto sujeto. Relaja la mano para reanudar el tiempo. |
+| Detener el tiempo | Mantén separadas las manos y muestra la palma de la otra mano hasta 3,5 segundos. Aún puedes mover el objeto sujeto. Relaja la mano para reanudar el tiempo. |
 | Lanzar | Mantén el agarre con la mano de juego. Abre la otra mano y ciérrala en un puño. |
+| Onda en Duelo y Libre | Acerca las dos palmas abiertas y vacías, espera el tono y sepáralas. |
 
 Para ajustar la distancia, acerca o aleja la mano de juego sin abrirla. El juego usa el tamaño de la palma en tres dimensiones para distinguir ese movimiento de un giro de muñeca. Prueba a levantar una lata y después un coche en **Libre**. El coche tarda más en seguirte, se inclina al acelerar y se estabiliza cuando mantienes quieta la mano.
 
@@ -79,10 +93,11 @@ En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera per
 
 | Acción | Ratón y teclado | Pantalla táctil |
 | --- | --- | --- |
-| Mover | Mantén el clic y arrastra. Ajusta la distancia con la rueda. | Mantén pulsado y arrastra. |
+| Mover | Mantén el clic y arrastra. Ajusta la distancia con la rueda. | Mantén pulsado y arrastra. Con otro dedo pulsa **Acercar** o **Alejar**. |
 | Soltar | Suelta el clic. | Levanta el dedo. |
 | Lanzar | Con el objeto sujeto, pulsa **2** o haz clic derecho. | Toca **Lanzar** con el otro dedo. |
 | Detener el tiempo | Mantén **Espacio**. | Mantén **Alto**. |
+| Onda en Duelo y Libre | Mantén **Q** y suéltala después del tono. | Mantén **Onda** y suelta después del tono. |
 | Mover la fachada | Sujeta un panel y mantén **F**. | Sujeta un panel y mantén **Alto**. |
 
 La [ciudad y la escuela](http://localhost:3000/ciudad.html) conservan su versión clásica, con controles y opciones de voz propios. Los enlaces anteriores a `duelo.html` y `poderes.html` llevan a La avenida.
@@ -103,7 +118,7 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los cuatro modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los cuatro modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Modelos y animación
 
@@ -122,6 +137,7 @@ Para usar una captura propia, añade `--reposo /ruta/a/captura.fbx` al final del
 - `tormenta.js` genera las oleadas diarias y gestiona los núcleos, los impactos en cadena y las marcas personales.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
 - `pulso.js` controla la rival, el escudo, las esferas, la puntuación y los objetos en órbita.
+- `onda.js` detecta la carga entre las palmas, dibuja la esfera de energía y aplica el impulso a los cuerpos de Rapier.
 - `actores.js` anima las manos y a Nyra. Si falla la carga del modelo de Nyra, se usa la figura de `humans.js`.
 - `resonancia.js` genera la música y el sonido espacial de agarres, lanzamientos e impactos con Web Audio.
 - `avenida.js` controla la misión y la simulación. `rainy-avenue.js` y `environment-art.js` comparten recursos entre ambas versiones.
