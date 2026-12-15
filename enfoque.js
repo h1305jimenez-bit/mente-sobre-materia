@@ -1,0 +1,245 @@
+// La mano de juego guía los objetos. La otra mano controla el tiempo y el lanzamiento.
+const mind = {pose:'', since:0, freeze:false, armed:false, grip:false, missing:0};
+const arenaMenu = {target:null, since:0, anchor:null, over:false};
+const MAX_STOP = 3.5;
+function resetOffState(){
+ Object.assign(mind,{pose:'',since:0,freeze:false,armed:false,grip:false,missing:0});
+}
+function offLogic(dt){
+ if(!useCam)return;
+ if(!H.leadPresent || !H.offPresent || arenaMenu.over){
+  mind.freeze=mind.grip=mind.armed=false;
+  mind.pose='';mind.since=0;
+  return;
+ }
+ const pose=H.offG;
+ if(pose!==mind.pose){
+  mind.pose=pose;mind.since=0;
+  mind.freeze=mind.grip=false;
+ }
+ mind.since+=dt;
+ // Hay que ver la mano relajada antes de aceptar un puño nuevo.
+ if(pose!=='fist' && mind.since>=.12)mind.armed=true;
+ if(pose==='open' && mind.since>=.28){
+  mind.freeze=mind.since<MAX_STOP+.28;
+ }else if(pose==='fist' && mind.since>=.16){
+  mind.grip=true;
+  if(mind.armed && held && !held.avPanel && H.pinch && H.heldT>.12){
+   throwHeld(true);
+  }
+  mind.armed=false;
+ }
+}
+
+function resetArenaMenu(){
+ arenaMenu.target?.classList.remove('arena-hover');
+ arenaMenu.target=null;
+ arenaMenu.over=false;
+ $('arenaCursor').hidden=true;
+}
+function pauseGame(reason=''){
+ if(state!=='play')return;
+ state='paused';
+ cancelArenaInput();
+ $('pauseTitle').textContent=reason||'Pausa';
+ $('pauseHelp').textContent=useCam
+  ? 'Apunta con la mano de juego y mantén el cursor un segundo para elegir.'
+  : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
+ $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
+ $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
+ $('pause').hidden=false;
+}
+function resumeGame(){
+ if(state!=='paused'&&state!=='cal')return;
+ $('pause').hidden=true;
+ cancelArenaInput();
+ state='play';
+}
+function lostCamera(){
+ stopArenaCam();
+ if(state==='cal'){
+  if(calNext!=='resume')calNext=null;
+  calFinish(0);
+ }
+ pauseGame('Se desconectó la cámara');
+ $('msg').textContent='Vuelve a conectar la cámara para continuar con gestos.';
+ if(state==='paused'){
+  $('pauseTitle').textContent='Se desconectó la cámara';
+  $('pauseHelp').textContent='Puedes seguir sin cámara o volver al inicio para conectarla.';
+  $('previewToggle').hidden=$('recalibrate').hidden=true;
+  $('tb').classList.toggle('on',IS_TOUCH);
+ }
+}
+$('pauseButton').onclick=()=>pauseGame();
+$('resume').onclick=resumeGame;
+$('againPause').onclick=()=>{$('pause').hidden=true;startMode('avenida')};
+$('bMenu').addEventListener('click',()=>{$('pause').hidden=true;resetArenaMenu()});
+$('previewToggle').onclick=()=>{
+ $('cam').hidden=!$('cam').hidden;
+ $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
+};
+$('recalibrate').onclick=()=>{$('pause').hidden=true;startCal('resume')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();updateRainSound()}});
+
+function setCameraBusy(busy){
+ for(const id of ['arenaCam','bScan','bTest'])$(id).disabled=busy;
+ $('camLabel').textContent=busy?'Conectando…':'Jugar con cámara';
+}
+async function withCamera(next){
+ if($('arenaCam').disabled)return;
+ audio();
+ if(!useCam){
+  setCameraBusy(true);
+  if(!await startCam())return;
+  setCameraBusy(false);
+ }
+ if(state!=='menu'||next==='connect')return;
+ if(next==='scan')startCal(null);
+ else if(next==='test')startCal(null,true);
+ else if(!CAL.done)startCal('avenida');
+ else startMode('avenida');
+}
+$('arenaCam').onclick=()=>withCamera('play');
+$('bScan').onclick=()=>withCamera('scan');
+$('bTest').onclick=()=>withCamera('test');
+$('camOff').onclick=()=>{stopArenaCam();$('msg').textContent='Cámara apagada.'};
+$('m_avenida').onclick=()=>{stopArenaCam();$('msg').textContent='';go('avenida')};
+
+function updateArenaMenu(now,dt){
+ if(state==='play'&&useCam){
+  mind.missing=H.leadPresent?0:mind.missing+dt;
+  if(mind.missing>=1.6)pauseGame('Perdí de vista tu mano');
+ }
+ if(!useCam||!H.leadPresent||document.hidden){resetArenaMenu();return}
+ const cursor=$('arenaCursor'), a=arenaMenu;
+ const x=Math.min(innerWidth-1,Math.max(0,H.x)),y=Math.min(innerHeight-1,Math.max(0,H.y));
+ if(a.anchor&&Math.hypot(x-a.anchor.x,y-a.anchor.y)>32)a.anchor=null;
+ let scope=null;
+ if(state==='menu')scope=$('menu');
+ if(state==='end')scope=$('end');
+ if(state==='paused')scope=$('pause');
+ if(state==='play'&&!held&&!H.pinch)scope=$('side');
+ if(state==='cal'&&cal.i===4)scope=$('calRes');
+ if(state==='cal'&&cal.i<3&&H.open)scope=$('cal');
+ const item=document.elementFromPoint(x,y)?.closest('button,summary,label.chk,a[href]');
+ let hit=item&&scope?.contains(item)&&!item.disabled?item:null;
+ if(state==='menu'&&!hit){
+  const card=$('menu').querySelector('main');
+  if(y<32)card.scrollTop-=dt*390;
+  if(y>innerHeight-32)card.scrollTop+=dt*390;
+ }
+ a.over=!!hit;
+ if(a.target!==hit){
+  a.target?.classList.remove('arena-hover');
+  a.target=hit;a.since=now;hit?.classList.add('arena-hover');
+ }
+ cursor.hidden=!(scope&&(state!=='play'||hit));
+ const dwell=hit===$('calSkip')?2000:1000;
+ if(!cursor.hidden){
+  cursor.style.left=x+'px';cursor.style.top=y+'px';
+  cursor.style.setProperty('--dwell',(hit&&!a.anchor?Math.min(360,(now-a.since)*360/dwell):0)+'deg');
+ }
+ if(hit&&!a.anchor&&now-a.since>=dwell){
+  a.anchor={x,y};resetArenaMenu();hit.click();
+ }
+}
+
+function updateGuide(){
+ let text='';
+ if(state==='play'){
+  if(useCam&&!H.leadPresent)text='Muestra tu mano de juego';
+  else if(held?.avPanel&&!held.avPanel.loose)text=useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
+  else if(held&&useCam&&!mind.armed)text='Abre la otra mano y ciérrala para lanzar';
+  else if(held)text=useCam?'Abre para soltar · Otro puño para lanzar':IS_TOUCH?'Toca Lanzar con otro dedo':'Rueda para acercar · 2 para lanzar';
+  else if(stopOn)text='Tiempo detenido';
+  else if(gestT>0)text=gestTxt;
+  else if(useCam)text=H.pinch?'Abre la mano para apuntar':'Cierra la mano sobre un objeto';
+  else text=IS_TOUCH?'Mantén pulsado un objeto':'Mantén el clic sobre un objeto';
+ }
+ if($('gest').textContent!==text)$('gest').textContent=text;
+ const status=H.leadPresent?(H.offPresent?'Dos manos':'Mano de juego'):'Buscando tu mano';
+ if(useCam&&$('camst').textContent!==status)$('camst').textContent=status;
+}
+
+// Un solo retículo. La marca sobre el objeto sigue su posición física, no el cursor.
+function drawFocus(g,w,h){
+ if(!H.ok||arenaMenu.over||(useCam&&!H.leadPresent))return;
+ const obj=held||grabTarget();
+ const color=stopOn?'#b6e1ff':held?'#ffd098':'#e6fff8';
+ g.save();
+ g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=5;
+ g.lineWidth=1.6;g.strokeStyle=color;g.fillStyle=color;
+ if(obj){
+  const [x,y]=toScreen(obj.p);
+  const r=Math.min(54,Math.max(15,obj.r*h*cam.projectionMatrix.elements[5]/(2*obj.p.distanceTo(cam.position))));
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2;
+   g.beginPath();g.arc(x,y,r,a-.36,a+.36);g.stroke();
+  }
+  const title=obj.name.replace(/^(un|una) /,'')+(held?'  ·  '+obj.p.distanceTo(cam.position).toFixed(1)+' m':'');
+  g.font='600 14px system-ui';g.textAlign='center';
+  const edge=g.measureText(title).width/2+8;
+  g.fillText(title,Math.min(w-edge,Math.max(edge,x)),Math.max(24,y-r-10));
+ }
+ g.beginPath();g.arc(H.x,H.y,3,0,Math.PI*2);g.fill();
+ if(useCam){
+  g.beginPath();g.arc(H.x,H.y,10,0,Math.PI*2);g.stroke();
+  if(mind.freeze){
+   const remaining=1-(mind.since-.28)/MAX_STOP;
+   g.beginPath();g.arc(H.x,H.y,17,-Math.PI/2,Math.PI*(2*remaining-.5));g.stroke();
+  }
+ }
+ g.restore();
+}
+
+// Las farolas y su reflejo permanecen en la calle entre intentos.
+let wetRoad=null;
+function renderStreet(now,dt){
+ if(state!=='play'||!streetG.userData.road)return;
+ if(!wetRoad){
+  const post=mat('#31383a',{metalness:.7,roughness:.36});
+  const bulb=mat('#ffe7bd',{emissive:col('#ffc178'),emissiveIntensity:3});
+  const lamps=[];
+  for(const side of [-1,1])for(const z of [-10,-28,-48,-72]){
+   const g=new THREE.Group();
+   g.position.set(side*8.45,3.45,z+(side===1?0:3));
+   if(side===1)g.rotation.y=Math.PI;
+   g.add(cyl(.056,.093,6,post,0,-.45,0),box(1.48,.08,.1,post,.72,2.65,0),
+     box(.74,.09,.31,bulb,1.15,2.54,0),cyl(.15,.2,.7,post,0,-2.96,0));
+   streetG.add(g);lamps.push({g});
+  }
+  wetRoad=createRainyAvenue({scene:S,renderer:R,camera:cam,lamps,asphalt:streetG.userData.road,alongZ:true});
+ }
+ wetRoad.render(now,stopOn?0:dt*slow,liteChk.checked);
+}
+
+// Un fondo suave de lluvia. Al detener el tiempo se apagan las gotas.
+let rainTrack=null;
+function updateRainSound(){
+ if(!AC)return;
+ const audible=state==='play'&&!document.hidden&&!stopOn;
+ if(!rainTrack){
+  if(!audible)return;
+  const buffer=AC.createBuffer(2,AC.sampleRate*3,AC.sampleRate);
+  for(let channel=0;channel<2;channel++){
+   const samples=buffer.getChannelData(channel);
+   let low=0,drop=0;
+   for(let i=0;i<samples.length;i++){
+    const noise=Math.random()*2-1;
+    low=low*.93+noise*.07;
+    drop=Math.random()<.001?Math.random():drop*.988;
+    samples[i]=low+noise*(.07+drop*.26);
+   }
+  }
+  const source=AC.createBufferSource(), volume=AC.createGain();
+  source.buffer=buffer;
+  source.loop=true;
+  volume.gain.value=0;
+  source.connect(volume).connect(AC.destination);
+  source.start();
+  rainTrack={volume,audible:false};
+ }
+ if(rainTrack.audible===audible)return;
+ rainTrack.audible=audible;
+ rainTrack.volume.gain.setTargetAtTime(audible?.12:0,AC.currentTime,audible?.25:.055);
+}

@@ -1,11 +1,11 @@
 /* The road reflects the world pass. First-person hands and the HUD render separately. */
-window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt}) {
+window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ=false}) {
   const T=THREE, small=matchMedia('(pointer:coarse)').matches;
   const target=new T.WebGLRenderTarget(small?320:640,small?180:360,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
   target.texture.encoding=T.sRGBEncoding;
   const mirror=camera.clone(), direction=new T.Vector3(), up=new T.Vector3();
   const matrix=new T.Matrix4(), plane=new T.Plane(), clip=new T.Vector4(), corner=new T.Vector4();
-  const water=new T.Mesh(new T.PlaneGeometry(240,8),new T.ShaderMaterial({
+  const water=new T.Mesh(alongZ?new T.PlaneGeometry(16,104):new T.PlaneGeometry(240,8),new T.ShaderMaterial({
     uniforms:{reflection:{value:target.texture},projection:{value:matrix},grain:{value:asphalt.normalMap},time:{value:0},litPosts:{value:[new T.Vector3(),new T.Vector3(),new T.Vector3()]},beacon:{value:new T.Vector3()},beaconColor:{value:new T.Color(0,0,0)}},
     transparent:true,depthWrite:false,
     vertexShader:`uniform mat4 projection;
@@ -31,7 +31,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt}) {
         float grazing=1.-abs(eye.y);
         gl_FragColor=vec4(c,(.11+.59*pool)*grazing);}`
   }));
-  water.rotation.x=-Math.PI/2;water.position.set(0,.0049,-21.5);water.userData.effect=true;scene.add(water);
+  water.rotation.x=-Math.PI/2;water.position.set(0,alongZ?.018:.0049,alongZ?-48:-21.5);water.userData.effect=true;scene.add(water);
   const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;
   const ctx=glowCanvas.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(255,249,220,1)');g.addColorStop(.12,'rgba(255,216,147,.85)');
@@ -58,21 +58,22 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt}) {
   for(let i=0;i<count;i++){const v=[Math.random()*18,Math.random()*9,Math.random()*18];coords.set(v,i*6);coords.set(v,i*6+3);ends[i*2+1]=1;}
   geom.setAttribute('end',new T.BufferAttribute(ends,1));rain.frustumCulled=false;rain.userData.effect=true;scene.add(rain);
   let lastReflection=-Infinity;
-  function render(now,dt){
+  function render(now,dt,lite=false){
+    water.material.uniforms.grain.value=asphalt.normalMap||asphalt.map;
     for(const b of bulbs){b.sprite.visible=!b.lamp.dead;b.sprite.getWorldPosition(b.pos);b.distance=b.lamp.dead?Infinity:b.pos.distanceToSquared(camera.position);}
     bulbs.sort((a,b)=>a.distance-b.distance);
     lights.forEach((l,i)=>{const b=bulbs[i];l.visible=b.distance<28*28;if(l.visible)l.position.copy(b.pos);water.material.uniforms.litPosts.value[i].copy(b.pos);});
     rain.material.uniforms.origin.value.copy(camera.position);rain.material.uniforms.clock.value+=dt;
     water.material.uniforms.time.value+=dt;
     rain.visible=camera.position.z < -13;
-    if(Math.abs(camera.position.z+21.5)>44||now-lastReflection<(small?130:75)||camera.position.y<.06)return;
+    if(Math.abs(camera.position.z+21.5)>44||now-lastReflection<(lite?350:small?150:90)||camera.position.y<.06)return;
     lastReflection=now;
-    mirror.position.copy(camera.position);mirror.position.y=.0098-camera.position.y;
+    mirror.position.copy(camera.position);mirror.position.y=2*water.position.y-camera.position.y;
     camera.getWorldDirection(direction);direction.y*=-1;
     up.set(0,1,0).applyQuaternion(camera.quaternion);up.y*=-1;
     mirror.up.copy(up);mirror.lookAt(direction.add(mirror.position));mirror.updateMatrixWorld();
     mirror.projectionMatrix.copy(camera.projectionMatrix);
-    plane.normal.set(0,1,0);plane.constant=-.015;plane.applyMatrix4(mirror.matrixWorldInverse);
+    plane.normal.set(0,1,0);plane.constant=-(water.position.y+.01);plane.applyMatrix4(mirror.matrixWorldInverse);
     clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
     const p=mirror.projectionMatrix.elements;
     corner.set((Math.sign(clip.x)+p[8])/p[0],(Math.sign(clip.y)+p[9])/p[5],-1,(1+p[10])/p[14]);

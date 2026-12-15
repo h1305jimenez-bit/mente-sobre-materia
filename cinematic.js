@@ -1354,6 +1354,7 @@ function createCinematic(ctx){
    return A(p);
   };
   flat(16, 154, asph, 0, 0, -50);
+  streetG.userData.road = asph;
 
   // Road markings: double yellow centerlines, lane dividers, crosswalk, storm drains & manholes
   const lineM = mat('#e4dfd2', { roughness: 0.65 });

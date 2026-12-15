@@ -1,40 +1,56 @@
 # Mente sobre materia
 
-Juego de telequinesis en primera persona. Abre la portada en `index.html` para jugar en la ciudad o en la escuela. El enlace **Jugar La avenida** lleva a la misión con lluvia y física Rapier.
+**La avenida** es una misión de telequinesis en primera persona. Mueve objetos bajo la lluvia, detén el tiempo y abre paso en la calle. Las cinco etapas se pueden completar usando las dos manos frente a la cámara.
 
-## Jugar en tu equipo
+## Jugar
 
-Desde la carpeta del juego, inicia un servidor local con Python 3.
+Sirve la carpeta del juego con Python 3 y abre [La avenida](http://localhost:3000/) en un navegador con WebGL.
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-Abre [la portada](http://localhost:3000/) o [La avenida](http://localhost:3000/duelo.html). La física se carga como módulo de JavaScript y necesita que sirvas los archivos por HTTP o HTTPS.
+Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las manos necesitas HTTPS o localhost y conexión para descargar MediaPipe y su modelo de detección. La avenida solicita vídeo sin audio y procesa los fotogramas en el dispositivo. La calibración y la elección de cámara se guardan en el navegador si permite el almacenamiento local.
 
-## Controles de La avenida
+1. Con luz de frente, muestra las dos manos abiertas hasta que avance la barra.
+2. Cierra solo la mano con la que quieres mover objetos. Mantén las dos manos quietas.
+3. Recorre con esa mano el espacio en que puedas moverte cómodamente. La partida empezará al terminar.
 
-| Acción | Ratón y teclado | Pantalla táctil | Cámara |
-| --- | --- | --- | --- |
-| Mover un objeto | Mantén el clic y arrastra | Mantén pulsado y arrastra | Cierra la mano sobre el objeto y muévela |
-| Soltar | Suelta el clic | Levanta el dedo | Abre la mano |
-| Lanzar | Pulsa **2** mientras sostienes el objeto | Toca **Lanzar** con el otro dedo | Mueve rápido la mano cerrada |
-| Detener el tiempo | Mantén **Espacio** | Mantén **Alto** | Abre la otra palma |
-| Mover la fachada | Sujeta un panel y mantén **F** | Sujeta un panel y mantén **Alto** | Sujeta un panel y cierra el otro puño |
+## Gestos
 
-Para superar la primera etapa, agarra tres objetos distintos y lanza al menos uno. **Poderes** abre el resto de acciones. **Menú** termina el intento actual.
+| Acción | Cómo hacerla |
+| --- | --- |
+| Mover y soltar | Apunta con la mano de juego abierta. Ciérrala cuando veas el nombre del objeto y muévela. Acércala a la cámara para atraerlo. Ábrela para soltarlo. |
+| Detener el tiempo | Muestra la palma de la otra mano hasta 3,5 segundos. Aún puedes mover el objeto sujeto. Relaja la mano para reanudar el tiempo. |
+| Lanzar | Mantén el agarre con la mano de juego. Abre la otra mano y ciérrala en un puño. |
 
-La cámara y el micrófono son opcionales. Para los gestos, usa un navegador con acceso a la cámara en HTTPS o localhost y conexión para descargar MediaPipe y el modelo de manos. El reconocimiento de voz depende del navegador y puede requerir conexión. En la portada, cada modo tiene sus propias indicaciones de control.
+En los menús y para pausar, apunta con la mano de juego a un botón durante un segundo. La cámara se mantiene activa al volver al inicio para navegar con gestos. Puedes apagarla ahí mismo. Si la mano de juego sale de cuadro durante 1,6 segundos, la partida se pausa. Al volver, abre la mano antes de recoger algo.
+
+En la primera etapa, mueve tres objetos distintos y lanza uno. Para cruzar un árbol, llévalo al centro de la calle y suéltalo cuando se incline. Para desprender la fachada, agarra un panel de la derecha y cierra también el otro puño.
+
+**Pausa** permite recalibrar, ocultar el vídeo, reiniciar o volver al inicio. **Ajustes y controles** incluye la prueba de puntería, el modo ligero y la selección de cámara si hay varias disponibles.
+
+## Sin cámara
+
+| Acción | Ratón y teclado | Pantalla táctil |
+| --- | --- | --- |
+| Mover | Mantén el clic y arrastra. Ajusta la distancia con la rueda. | Mantén pulsado y arrastra. |
+| Soltar | Suelta el clic. | Levanta el dedo. |
+| Lanzar | Pulsa **2** con el objeto sujeto. | Toca **Lanzar** con el otro dedo. |
+| Detener el tiempo | Mantén **Espacio**. | Mantén **Alto**. |
+| Mover la fachada | Sujeta un panel y mantén **F**. | Sujeta un panel y mantén **Alto**. |
+
+La [ciudad y la escuela](http://localhost:3000/ciudad.html) conservan su versión clásica, con controles y opciones de voz propios. Los enlaces anteriores a `duelo.html` y `poderes.html` llevan a La avenida.
 
 ## Pruebas
 
-Con Node.js 20 o posterior, ejecuta las pruebas de manos y voz.
+Con Node.js 20 o posterior, ejecuta las pruebas de manos y voz de la versión clásica.
 
 ```sh
 node --test tests/*.test.cjs
 ```
 
-Para probar La avenida con Chromium, instala Playwright en el entorno de desarrollo. Si ya tienes Chromium, puedes indicar su ruta en `CHROMIUM_PATH` y omitir la descarga del navegador.
+Para las pruebas de La avenida instala Playwright. Si ya tienes Chromium, puedes indicar su ruta en `CHROMIUM_PATH` y omitir la descarga del navegador.
 
 ```sh
 npm install --no-save --package-lock=false playwright
@@ -42,11 +58,12 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-La prueba usa la física real de Rapier y avanza la simulación sin renderizar cada fotograma. Fija el estado de los agentes y la postura del árbol para comprobar las transiciones de etapa, el final y el reinicio de forma reproducible.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren la misión completa con y sin gestos, la pausa por pérdida de seguimiento, el reinicio, el permiso denegado y la cancelación de la cámara. Inyectan las coordenadas de 21 puntos por mano en el controlador. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Archivos y licencias
 
-- `duelo.html` y `poderes.html` ofrecen la misma misión en las dos direcciones existentes. Mantén ambos archivos sincronizados.
-- `avenida.js` controla la misión y los cuerpos físicos. `cinematic.css` contiene los estilos de la misión.
+- `index.html` inicia La avenida y gestiona MediaPipe y la calibración.
+- `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
+- `avenida.js` controla la misión y la simulación. `rainy-avenue.js` y `environment-art.js` comparten recursos entre ambas versiones.
 - [Three.js r128](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js) se sirve desde `vendor/` con [licencia MIT](vendor/THREE-LICENSE.txt). Rapier se distribuye con [licencia Apache 2.0](vendor/RAPIER-LICENSE.txt).
 - [Créditos de materiales y texturas](assets/CREDITS.md).

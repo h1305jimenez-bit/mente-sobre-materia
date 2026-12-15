@@ -1,0 +1,85 @@
+/* La portada y la pausa comparten la misma jerarquía de controles. */
+:root{--warm:#ffc38c;--pale:#eef5f4}
+#menu{
+ display:flex;justify-content:flex-start;align-items:center;padding:0;
+ background:linear-gradient(90deg,rgba(3,10,14,.97),rgba(3,10,14,.81) 33%,rgba(3,10,14,.1) 69%),url(assets/avenida.webp) 65% center/cover;
+}
+#menu::before,#menu::after{display:none}
+#menu main.card.menu{
+ width:min(660px,100%);max-width:none;max-height:100dvh;overflow:auto;
+ border:0;background:none;box-shadow:none;border-radius:0;backdrop-filter:none;
+ padding:clamp(20px,6vh,74px) 26px clamp(20px,6vh,74px) clamp(26px,6vw,108px);
+}
+.brand{display:flex;align-items:center;gap:13px;color:var(--warm);text-transform:uppercase;letter-spacing:.22em;font-size:12px;font-weight:700}
+.brand svg{width:38px;height:38px}
+#menu h1{
+ margin:clamp(24px,7vh,84px) 0 20px;letter-spacing:-.067em;line-height:.98;
+ color:var(--pale);background:none;font:700 clamp(54px,7.5vw,105px)/.98 system-ui;
+}
+#menu .intro{font-size:clamp(18px,1.6vw,25px);line-height:1.4;color:#d1dfdf;letter-spacing:-.02em}
+.startActions,.pauseActions{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0 12px}
+.startActions button,.pauseActions button,#end button,#cal button{min-height:54px;margin:0;padding:0 21px;border-radius:9px}
+#end button{margin:4px}
+#arenaCam,#resume,#again,#calOk{background:var(--warm);color:#161915}
+#arenaCam{display:inline-flex;align-items:center;gap:12px}
+#arenaCam svg{width:23px;height:23px}
+#menu .sec,#pause .sec,#end .sec{background:#101c23d9;color:#f7faff}
+#msg{max-width:460px;color:#ffdec1}
+#menu .guide{display:grid;grid-template-columns:1fr 1.14fr 1fr;gap:16px;margin:clamp(22px,5vh,52px) 0 26px}
+.guide div{border-top:1px solid #ffffff42;padding-top:13px}
+.guide b,.guide span{display:block}
+.guide b{font-size:15px;color:#fff2df;margin-bottom:6px}
+.guide span,#options p{font-size:14px;color:#bccbcc;line-height:1.48}
+#options{border:0;padding:0;background:none}
+#options summary,#menu .backToCity{font-size:14px;color:#d7e7e5;min-height:36px;padding:8px 0}
+#menu .backToCity{margin-top:2px;color:#acbcbf}
+#camSel button{max-width:100%;overflow-wrap:anywhere}
+#camSel [aria-pressed=true]{border:1px solid var(--warm);color:var(--warm)}
+#options button{margin:4px 0}
+#pause .card,#end .card{
+ width:min(440px,95vw);background:#091218f5;padding:clamp(16px,4vw,32px);
+ max-height:94dvh;
+}
+#pause h1,#end h1{font-size:clamp(22px,5vw,36px);letter-spacing:-.045em;line-height:1.12;margin:15px 0}
+.pauseActions{flex-direction:column;gap:8px;margin:20px 0 0}
+.pauseActions button{min-height:46px}
+#pauseButton{padding:0 19px;min-height:46px;display:flex;align-items:center;gap:9px;color:white}
+#pauseButton span{height:13px;width:9px;border-inline:3px solid var(--warm)}
+#side #pauseButton{min-height:44px;padding:0 15px}
+#menu #m_avenida{padding:0 19px}
+#gest:empty,#camst:empty,body:has(#cal:not([hidden])) #cam{display:none}
+#arenaCursor{width:38px;height:38px;background:conic-gradient(var(--warm) var(--dwell,0deg),#f7ffff88 0)}
+.arena-hover,button:focus-visible{outline:3px solid var(--warm)!important;outline-offset:2px}
+#bars #bp i{background:#efcba6;box-shadow:none}
+#bars #bp .mini i{background:#9bd9e0!important;box-shadow:none}
+#bars #bp .t{height:7px}
+#bars #bp .mini{height:5px}
+#cam{width:144px;height:96px;border:1px solid #fffa;border-radius:12px}
+#camst{bottom:115px}
+body:has(#cam[hidden]) #camst{bottom:14px}
+#objective{background:#0b141acc;border-color:#ffffff38;color:var(--pale)}
+#gest{background:#09121bc9;border-color:#ffffff25;max-width:calc(100vw - 350px)}
+body:not(.avenida) #side{display:none}
+.avenida .tb [data-t="2"]{background:var(--warm)}
+@media(max-width:760px){
+ #menu{background-image:linear-gradient(90deg,#040b10f5,#071218a1),url(assets/avenida.webp)}
+ #menu main.card.menu{padding:30px 24px}
+ #menu h1{font-size:clamp(48px,12vw,72px);margin:24px 0 15px}
+ #menu .guide{grid-template-columns:1fr;gap:11px}
+ .guide div{display:grid;grid-template-columns:100px 1fr;gap:8px;padding-top:10px}
+ .guide b,.guide span{font-size:13px}
+ .startActions{margin-top:18px}
+ .startActions button{font-size:14px;min-height:49px;padding:0 13px}
+ #pauseButton{min-height:43px}
+ #cam{width:90px;height:70px}
+ #camst{bottom:90px;font-size:10px}
+ .avenida:has(#cam:not([hidden])) #gest,.avenida:has(#camst:not([hidden])) #gest{left:10px;transform:none;max-width:calc(100vw - 155px)}
+}
+@media(max-height:550px){
+ #menu main.card.menu{padding-top:22px;padding-bottom:22px}
+ #menu h1{font-size:46px;margin:15px 0}
+ #menu .intro{font-size:17px}
+ .startActions{margin-top:12px}
+ .pauseActions{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}
+ .pauseActions button{font-size:13px;min-height:44px;padding:0 7px}
+}

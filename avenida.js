@@ -80,10 +80,6 @@
   orange: new THREE.MeshStandardMaterial({ color: col('#c65f1d'), roughness: 0.75 }),
   sign: new THREE.MeshStandardMaterial({ color: col('#697176'), roughness: 0.42, metalness: 0.52 }),
   paper: new THREE.MeshStandardMaterial({ color: col('#59646b'), roughness: 0.68, metalness: 0.2 }),
-  bark0: new THREE.MeshStandardMaterial({ color: col('#4a382a'), roughness: 0.98 }),
-  bark1: new THREE.MeshStandardMaterial({ color: col('#5a4430'), roughness: 0.96 }),
-  bark2: new THREE.MeshStandardMaterial({ color: col('#392d24'), roughness: 1 }),
-  leaf0: new THREE.MeshStandardMaterial({ color: col('#3f5b3c'), roughness: 0.94 }),
   soil: new THREE.MeshStandardMaterial({ color: col('#43352a'), roughness: 1 }),
   root: new THREE.MeshStandardMaterial({ color: col('#39291f'), roughness: 1 }),
   concrete: new THREE.MeshStandardMaterial({ color: col('#777a79'), roughness: 0.94 }),
@@ -102,12 +98,14 @@
   bottleNeck: new THREE.CylinderGeometry(0.027, 0.052, 0.12, 10),
   bag: new THREE.SphereGeometry(0.32, 10, 8),
   cone: new THREE.ConeGeometry(0.19, 0.5, 12),
+  stripe: new THREE.CylinderGeometry(.061, .092, .08, 12, 1, true),
+  label: new THREE.CylinderGeometry(.081, .081, .195, 16, 1, true),
+  cap: new THREE.CylinderGeometry(.032, .032, .032, 12),
   coneBase: new THREE.BoxGeometry(0.42, 0.045, 0.42),
   pole: new THREE.CylinderGeometry(0.025, 0.03, 1.35, 8),
   signPlate: new THREE.BoxGeometry(0.58, 0.45, 0.045),
   newsBox: new THREE.BoxGeometry(0.58, 0.94, 0.48),
   branch: new THREE.CylinderGeometry(0.72, 1, 1, 8),
-  leaf: new THREE.IcosahedronGeometry(1, 1),
   rootBall: new THREE.SphereGeometry(0.58, 10, 7),
   panel: new THREE.BoxGeometry(PANEL_W, PANEL_H, PANEL_D),
   soilChunk: new THREE.DodecahedronGeometry(0.16, 0),
@@ -143,13 +141,24 @@
 
  function canGroup() {
   const group = new THREE.Group();
-  group.add(mesh(AVGEO.can, AVMAT.aluminium), mesh(AVGEO.canTop, AVMAT.plastic, 0, 0.144, 0), mesh(AVGEO.canTop, AVMAT.plastic, 0, -0.144, 0));
+  const label = tmat('avEtiqueta', (g,w,h)=>{
+   g.fillStyle='#863427';g.fillRect(0,0,w,h);
+   g.fillStyle='#f9e6bb';
+   for(let i=0;i<3;i++){
+    const x=w*(i+.5)/3;
+    g.beginPath();g.arc(x,h*.49,w*.125,0,2*Math.PI);g.fill();
+   }
+   g.fillRect(0,h*.08,w,h*.023);g.fillRect(0,h*.89,w,h*.023);
+   speck(g,w,h,260,['#79352d','#ffc386'],1);
+  }, {roughness:.32,metalness:.25});
+  group.add(mesh(AVGEO.can, AVMAT.aluminium), mesh(AVGEO.label, label),
+   mesh(AVGEO.canTop, AVMAT.aluminium, 0, 0.144, 0), mesh(AVGEO.canTop, AVMAT.aluminium, 0, -0.144, 0));
   return group;
  }
 
  function bottleGroup() {
   const group = new THREE.Group();
-  group.add(mesh(AVGEO.bottle, AVMAT.glass, 0, -0.04, 0), mesh(AVGEO.bottleNeck, AVMAT.glass, 0, 0.175, 0));
+  group.add(mesh(AVGEO.cap, AVMAT.plastic, 0, .234, 0), mesh(AVGEO.bottle, AVMAT.glass, 0, -0.04, 0), mesh(AVGEO.bottleNeck, AVMAT.glass, 0, 0.175, 0));
   return group;
  }
 
@@ -165,7 +174,7 @@
 
  function coneGroup() {
   const group = new THREE.Group();
-  group.add(mesh(AVGEO.coneBase, AVMAT.orange, 0, -0.227, 0), mesh(AVGEO.cone, AVMAT.orange, 0, 0.04, 0));
+  group.add(mesh(AVGEO.stripe, mat('#f4edd6'), 0, .09, 0), mesh(AVGEO.coneBase, AVMAT.plastic, 0, -0.227, 0), mesh(AVGEO.cone, AVMAT.orange, 0, 0.04, 0));
   return group;
  }
 
@@ -175,41 +184,23 @@
   return group;
  }
 
- let leafMats = null;
- function leafMaterials() {
-  if (leafMats) return leafMats;
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d');
-  for (let i = 0; i < 140; i++) {
-   const x = 20 + Math.random() * 216, y = 20 + Math.random() * 216, a = Math.random() * Math.PI, l = 10 + Math.random() * 14;
-   const k = 150 + Math.random() * 90 | 0;
-   g.save(); g.translate(x, y); g.rotate(a);
-   g.fillStyle = 'rgb(' + (k * .55 | 0) + ',' + k + ',' + (k * .45 | 0) + ')';
-   g.beginPath(); g.ellipse(0, 0, l, l * .42, 0, 0, Math.PI * 2); g.fill();
-   g.strokeStyle = 'rgba(40,60,30,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke();
-   g.restore();
-  }
-  const t = new THREE.CanvasTexture(c); if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
-  leafMats = {
-   card: new THREE.PlaneGeometry(1.25, 1.25),
-   leaf: new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, color: col('#ffffff') }),
-   depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 }),
-   core: new THREE.MeshStandardMaterial({ color: col('#26361f'), roughness: 1 })
-  };
-  return leafMats;
- }
+ // La ciudad y la misión comparten los mismos modelos y texturas de árboles.
+ const loader = new THREE.TextureLoader();
+ const bark = loader.load('./assets/corteza.webp');
+ bark.wrapS = bark.wrapT = THREE.RepeatWrapping;
+ bark.repeat.set(2, 3);
+ const leaves = loader.load('./assets/ramaje.webp');
+ bark.encoding = leaves.encoding = THREE.sRGBEncoding;
+ const streetTree = createStreetTrees(THREE,
+  new THREE.MeshStandardMaterial({map: bark, roughness: .94}),
+  new THREE.MeshStandardMaterial({map: leaves, roughness: .86})
+ );
  function treeGroup() {
   const group = new THREE.Group();
-  addStick(group, 0, -3.75, 0, 0.05, 1.28, 0.02, 0.34, AVMAT.bark0);
-  const branches = [
-   [0, 0.25, 0, -1.1, 2.2, 0.35, 0.16, AVMAT.bark1],
-   [0, 0.55, 0, 1.2, 2.5, -0.15, 0.17, AVMAT.bark2],
-   [0, 0.9, 0, -0.45, 3.05, -0.8, 0.14, AVMAT.bark0],
-   [0.1, 1.15, 0, 0.55, 3.3, 0.8, 0.13, AVMAT.bark1],
-   [-0.7, 1.55, 0.22, -1.65, 2.85, 0.55, 0.09, AVMAT.bark2],
-   [0.75, 1.75, -0.12, 1.65, 3.1, -0.5, 0.09, AVMAT.bark1]
-  ];
-  branches.forEach(function (branch) { addStick(group, ...branch); });
+  const trunk = streetTree(0);
+  trunk.position.y = -3.75;
+  trunk.scale.set(1.46, 1.71, 1.46);
+  group.add(trunk);
   for (let index = 0; index < 6; index++) {
    const angle = index / 6 * Math.PI * 2;
    addStick(group, Math.cos(angle) * 0.16, -3.58, Math.sin(angle) * 0.16, Math.cos(angle) * 1.0, -3.78, Math.sin(angle) * 0.9, 0.09, AVMAT.root);
@@ -217,33 +208,6 @@
   const ball = mesh(AVGEO.rootBall, AVMAT.soil, 0, -3.55, 0);
   ball.scale.set(1.2, 0.76, 1.15);
   group.add(ball);
-  const L = leafMaterials();
-  const core = new THREE.InstancedMesh(AVGEO.leaf, L.core, 9);
-  const cards = new THREE.InstancedMesh(L.card, L.leaf, 120);
-  const dummy = new THREE.Object3D();
-  const tint = new THREE.Color();
-  for (let index = 0; index < 9; index++) {
-   const angle = index * 2.39996, radius = 0.25 + (index % 3) * 0.45;
-   dummy.position.set(Math.cos(angle) * radius, 2.3 + (index % 3) * 0.45, Math.sin(angle) * radius * 0.8);
-   dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.75 + (index % 2) * 0.2); dummy.updateMatrix();
-   core.setMatrixAt(index, dummy.matrix);
-  }
-  for (let index = 0; index < 120; index++) {
-   const u = Math.random(), v = Math.random(), th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
-   const r = 1.15 + Math.random() * 0.85;
-   dummy.position.set(Math.sin(ph) * Math.cos(th) * r * 1.15, 2.75 + Math.cos(ph) * r * 0.85, Math.sin(ph) * Math.sin(th) * r);
-   dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-   dummy.scale.setScalar(0.75 + Math.random() * 0.6);
-   dummy.updateMatrix();
-   cards.setMatrixAt(index, dummy.matrix);
-   tint.setHSL(0.24 + Math.random() * 0.06, 0.32 + Math.random() * 0.18, 0.26 + Math.random() * 0.14);
-   cards.setColorAt(index, tint);
-  }
-  if (cards.instanceColor) cards.instanceColor.needsUpdate = true;
-  core.castShadow = cards.castShadow = true;
-  core.receiveShadow = cards.receiveShadow = true;
-  cards.customDepthMaterial = L.depth;
-  group.add(core, cards);
   return group;
  }
 
@@ -523,16 +487,16 @@
  function applyOvercast() {
   hideFarSkyline();
   CIN.applyArenaMood(ID);
-  S.fog.color.copy(col('#8e9698'));
-  S.fog.near = 24;
-  S.fog.far = 118;
-  R.toneMappingExposure = 0.78;
+  S.fog.color.copy(col('#687780'));
+  S.fog.near = 14;
+  S.fog.far = 103;
+  R.toneMappingExposure = 0.72;
   hemi.color.copy(col('#c4ccd0'));
   hemi.groundColor.copy(col('#4b5050'));
-  hemi.intensity = 1.08;
-  amb.intensity = 0.24;
+  hemi.intensity = 0.72;
+  amb.intensity = 0.15;
   sun.color.copy(col('#d4d9d9'));
-  sun.intensity = 0.78;
+  sun.intensity = 0.56;
   sun.position.set(-18, 28, -46);
   sun.target.position.set(0, 0, -32);
   sun.shadow.radius = 3;
@@ -553,7 +517,7 @@
       'float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}' +
       'float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}' +
       'void main(){vec3 d=normalize(vDir);float h=d.y;' +
-      'vec3 top=vec3(.40,.43,.45),hor=vec3(.60,.62,.62);' +
+      'vec3 top=vec3(.16,.23,.29),hor=vec3(.43,.5,.54);' +
       'vec3 c=mix(hor,top,smoothstep(0.,.55,h));' +
       'if(h>0.){vec2 uv=d.xz/(h+.18)*.9+vec2(uTime*.004,uTime*.002);float n=fb(uv);c=mix(c,c*.78,smoothstep(.35,.85,n)*smoothstep(.0,.25,h));c+=vec3(.05)*smoothstep(.55,.9,fb(uv*1.7+3.1));}' +
       'if(h<0.)c=hor*.85;' +
@@ -576,15 +540,17 @@
   rain = new THREE.LineSegments(geometry, material);
   rain.frustumCulled = false;
   rain.renderOrder = 2;
+  rain.userData.frozen = false;
   S.add(rain);
  }
 
  function resetDrop(array, index, initial) {
   const offset = index * 6;
-  const x = (Math.random() - 0.5) * 38;
+  const near = index % 5 === 0;
+  const x = (Math.random() - 0.5) * (near ? 14 : 38);
   const y = initial ? Math.random() * 15 : 12 + Math.random() * 4;
-  const z = 4 - Math.random() * 76;
-  const length = 0.18 + Math.random() * 0.34;
+  const z = near ? -2 - Math.random() * 11 : 4 - Math.random() * 76;
+  const length = near ? .045 + Math.random() * .09 : .18 + Math.random() * .32;
   array[offset] = x;
   array[offset + 1] = y;
   array[offset + 2] = z;
@@ -595,9 +561,19 @@
 
  function updateRain(sdt) {
   if (!rain) return;
-  const frozen = !!stopOn || stopK < 0.98 || mission.stage === 5;
-  rain.material.opacity = frozen ? 0.5 : 0.26;
+  const frozen = !!stopOn || stopK < 0.82 || mission.stage === 5;
+  rain.material.opacity = frozen ? 0.72 : 0.29;
   rain.material.color.copy(frozen ? RAIN_FROZEN : RAIN_NORMAL);
+  if (frozen!==rain.userData.frozen) {
+   // Al frenar el tiempo desaparece la estela y se distingue cada gota.
+   const attr=rain.geometry.attributes.position;
+   const scale=frozen ? 0.12 : 1/0.12;
+   for(let i=0;i<attr.array.length;i+=6){
+    for(let j=i;j<i+3;j++)attr.array[j+3]=attr.array[j]+(attr.array[j+3]-attr.array[j])*scale;
+   }
+   attr.needsUpdate=true;
+   rain.userData.frozen=frozen;
+  }
   if (frozen) return;
   const attribute = rain.geometry.attributes.position;
   const array = attribute.array;
@@ -860,7 +836,7 @@
     text = 'Objetos distintos ' + Math.min(3, mission.grabs) + '/3 · Lanzamientos ' + Math.min(1, mission.throws) + '/1';
     break;
    case 2:
-    text = mission.carThrown ? 'Detén a los dos agentes o desármalos' : 'Levanta y lanza la patrulla';
+    text = mission.carThrown ? 'Levanta a los dos agentes' : 'Levanta y lanza la patrulla';
     break;
    case 3:
     text = (mission.treeBlocked ? 'Calle bloqueada' : 'Cruza un árbol en la calle') + ' · Patrullas ' + mission.patrolsStopped + '/2';
@@ -886,7 +862,7 @@
    big('DESPERTAR', 1.1);
    say(useCam ? 'Cierra la mano para agarrar' : 'Mantén pulsado para agarrar');
    setTimeout(function () {
-    if (token === startToken && active && mission.stage === 1) say(useCam ? 'Mueve rápido la mano para lanzar' : IS_TOUCH ? 'Toca Lanzar con otro dedo' : 'Pulsa 2 para lanzar');
+    if (token === startToken && active && mission.stage === 1) say(useCam ? 'Cierra el otro puño para lanzar' : IS_TOUCH ? 'Toca Lanzar con otro dedo' : 'Pulsa 2 para lanzar');
    }, 3200);
   } else if (number === 2) {
    big('EL COCHE', 1.1);
@@ -894,10 +870,10 @@
    spawnLeadPatrol();
   } else if (number === 3) {
    big('EL ÁRBOL', 1.1);
-   say('Arranca un árbol y déjalo cruzado en la calle');
+   say('Lleva un árbol al centro y suéltalo');
    spawnBlockingPatrols();
    setTimeout(function () {
-    if (token === startToken && active && mission.stage === 3) say('Deja el árbol tumbado entre los carriles');
+    if (token === startToken && active && mission.stage === 3) say('Suelta el árbol cuando esté horizontal');
    }, 3000);
   } else if (number === 4) {
    for (const panel of panels) panel.locked = false;
@@ -980,7 +956,7 @@
  }
 
  function bothHandsForFacade() {
-  return (useCam && H.offPresent && H.offG === 'fist') || (!useCam && !!kb.f);
+  return (useCam && mind.grip) || (!useCam && !!kb.f);
  }
 
  function breakPanel(panel, selected) {
@@ -1008,8 +984,6 @@
  function beginFacade(selected) {
   if (mission.facadeStarted) return;
   mission.facadeStarted = true;
-  offFired = 1;
-  offCd = Math.max(offCd, 2);
   const row = selected.avPanel.row;
   const column = selected.avPanel.column;
   mission.facadeQueue = panels.filter(function (panel) { return panel.alive && panel !== selected; }).sort(function (a, b) {
@@ -1122,6 +1096,15 @@
    data.torque.z = -Math.sin(phase) * mass * 0.22;
    body.addTorque(data.torque, true);
   }
+  // Alinear el tronco con los carriles al arrastrarlo al centro. La mano
+  // controla su posición y Rapier sigue resolviendo el peso y los contactos.
+  if (object.avTree && Math.abs(data.target.x) < 6) {
+   const q = body.rotation();
+   const upY = 1 - 2 * (q.x * q.x + q.z * q.z);
+   const upZ = 2 * (q.y * q.z + q.w * q.x);
+   const direction = TREE_POS[object.avTree.index][0] < 0 ? 1 : -1;
+   body.setAngvel({ x: 0, y: direction * upZ * 2.6, z: -direction * upY * 2.6 }, true);
+  }
   data.force.x = ax * mass;
   data.force.y = ay * mass;
   data.force.z = az * mass;
@@ -1146,7 +1129,25 @@
   }
  }
 
- function prepareBodies(dt) {
+ // Durante el alto solo el cuerpo sujeto responde al tiempo real. Los demás
+ // conservan su velocidad para continuar la trayectoria al retirar la palma.
+ function suspendBody(data, suspend) {
+  const body = data.rb;
+  if (suspend && !data.suspended) {
+   data.suspended = { linear: body.linvel(), angular: body.angvel(), sleeping: body.isSleeping() };
+   body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
+  } else if (!suspend && data.suspended) {
+   const saved = data.suspended;
+   body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+   body.recomputeMassPropertiesFromColliders();
+   body.setLinvel(saved.linear, true);
+   body.setAngvel(saved.angular, true);
+   if (saved.sleeping) body.sleep();
+   data.suspended = null;
+  }
+ }
+
+ function prepareBodies(dt, freeze) {
   for (let index = managed.length - 1; index >= 0; index--) {
    const object = managed[index];
    if (!object.alive || !object._av || !object._av.rb.isValid()) {
@@ -1156,6 +1157,7 @@
    }
    const data = object._av;
    const playerHeld = object.held === 'p' || object.held === 'lev';
+   if (data.suspended && (!freeze || playerHeld)) suspendBody(data, false);
    if (data.type === 'dynamic') {
     const lv = data.rb.linvel(), sp = Math.hypot(lv.x, lv.y, lv.z);
     if (sp > 48) data.rb.setLinvel({ x: lv.x * 48 / sp, y: lv.y * 48 / sp, z: lv.z * 48 / sp }, true);
@@ -1230,6 +1232,7 @@
      if (Math.hypot(lv.x, lv.y, lv.z) > 3 || upY < 0.55) object.v.set(0, 4, 0);
     }
    }
+   if (data.type === 'dynamic' && freeze && !playerHeld) suspendBody(data, true);
    data.wasHeld = playerHeld;
    data.wasFrozen = !!object.frozen;
    object.asleep = 1;
@@ -1300,15 +1303,15 @@
    if (!object.alive || !data || !data.rb.isValid()) continue;
    const position = data.rb.translation(data.pos);
    const rotation = data.rb.rotation(data.rot);
-   const velocity = data.rb.linvel(data.vel);
-   const angular = data.rb.angvel(data.ang);
+   const velocity = data.suspended ? data.suspended.linear : data.rb.linvel(data.vel);
+   const angular = data.suspended ? data.suspended.angular : data.rb.angvel(data.ang);
    object.p.set(position.x, position.y, position.z);
    object.m.position.copy(object.p);
    object.m.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
    object.v.set(velocity.x, velocity.y, velocity.z);
    object.spin.set(angular.x, angular.y, angular.z);
    // La física clásica omite estos cuerpos. Rapier debe devolverlos al selector.
-   if (object.fly && !object.held && (data.type === 'fixed' || data.rb.isSleeping() || object.v.lengthSq() < 0.25)) {
+   if (object.fly && !object.held && !data.suspended && (data.type === 'fixed' || data.rb.isSleeping() || object.v.lengthSq() < 0.25)) {
     object.fly = 0;
    }
    object.asleep = 1;
@@ -1317,11 +1320,12 @@
 
  function stepPhysics(sdt, dt) {
   if (!world) return;
-  prepareBodies(dt);
-  accumulator = Math.min(STEP * MAX_STEPS, accumulator + Math.max(0, sdt));
+  const freeze = stopOn && mission.stage !== 5;
+  prepareBodies(dt, freeze);
+  accumulator = Math.min(STEP * MAX_STEPS, accumulator + Math.max(0, freeze ? dt : sdt));
   let steps = 0;
   while (accumulator >= STEP && steps < MAX_STEPS) {
-   updateDrivers(STEP);
+   if (!freeze) updateDrivers(STEP);
    applyHeldSprings();
    world.step(eventQueue);
    drainImpacts();
@@ -1339,7 +1343,8 @@
  }
 
  function updateMission(sdt, dt) {
-  mission.stageT += dt;
+  if (stopOn && mission.stage !== 5) sdt = 0;
+  mission.stageT += sdt;
   updateFacade(sdt);
   stepPhysics(sdt, dt);
   updateRain(sdt);
@@ -1382,7 +1387,6 @@
    if (mission.facadeStarted && mission.panelsFallen >= 16) setStage(5);
   } else if (mission.stage === 5) {
    mission.finalT += dt;
-   stopOn = 1;
    slowFor(0.06, 0.4);
    if (mission.finalT > 2.8 && !mission.finished) {
     mission.finished = true;
@@ -1473,7 +1477,7 @@
   };
  }
 
- window.AVENIDA = { ready, state: publicState, _stage: function (n) { setStage(n); } };
+ window.AVENIDA = { ready, state: publicState, _stage: setStage, get finale() { return active && mission.stage === 5; } };
 
  EXT.events.push(function (name) {
   if (MODE !== ID || !active || state !== 'play') return;
