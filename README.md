@@ -2,6 +2,8 @@
 
 **La avenida** es un juego de telequinesis en primera persona. Usa las dos manos frente a la cámara para mover objetos, atraer a tu rival, detener el tiempo y concentrar energía entre las palmas.
 
+**[Jugar en GitHub Pages](https://h1305jimenez-bit.github.io/mente-sobre-materia/)** · [Duelo](https://h1305jimenez-bit.github.io/mente-sobre-materia/#duelo) · [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta) · [Misión](https://h1305jimenez-bit.github.io/mente-sobre-materia/#mision) · [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre) · [Ciudad y escuela](https://h1305jimenez-bit.github.io/mente-sobre-materia/ciudad.html)
+
 ## Formas de jugar
 
 - **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
@@ -13,7 +15,7 @@ En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta c
 
 ### Cómo levitar
 
-En [Libre](http://localhost:3000/#libre) y [Duelo](http://localhost:3000/#duelo) puedes subir cuatro metros, mantenerte en el aire y seguir usando las manos. Para probarlo con la cámara, marca **Levitar con la mirada** en el inicio antes de elegir **Jugar con cámara**.
+En [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre) y [Duelo](https://h1305jimenez-bit.github.io/mente-sobre-materia/#duelo) puedes subir cuatro metros, mantenerte en el aire y seguir usando las manos. Para probarlo con la cámara, marca **Levitar con la mirada** en el inicio antes de elegir **Jugar con cámara**.
 
 1. Cuando aparezca **Mira al frente**, mira al centro de la pantalla durante un segundo. Mantén la mano de juego a la vista.
 2. Levanta la mirada o inclina ligeramente la cabeza hacia arriba durante medio segundo. Al despegar, vuelve a mirar al frente. La altura aparece junto a **Aterrizar**.
@@ -27,7 +29,7 @@ En Duelo, espera a que Nyra suelte la esfera y cambia de altura. Una diferencia 
 
 ### Cómo superar Tormenta
 
-Entra en [Tormenta](http://localhost:3000/#tormenta). Abre una palma para detener los núcleos, cierra la mano de juego sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Cierra el otro puño para lanzar. Cuando quede uno, lánzalo al cielo. Al abrir la mano de juego, el núcleo suelto vuelve a su trayectoria.
+Entra en [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta). Abre una palma para detener los núcleos, cierra la mano de juego sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Cierra el otro puño para lanzar. Cuando quede uno, lánzalo al cielo. Al abrir la mano de juego, el núcleo suelto vuelve a su trayectoria.
 
 - Prueba a lanzar una lata a un núcleo. Con un coche o una órbita cargada puedes neutralizar dos de un golpe.
 - Si esperas a que el anillo se ponga naranja y lo atrapas en movimiento, lanzar ese núcleo vale 250 puntos en vez de 100. Cada intercepción da 150 puntos y un bloqueo con un objeto da 75.
@@ -36,11 +38,11 @@ Entra en [Tormenta](http://localhost:3000/#tormenta). Abre una palma para detene
 
 ### Cómo cargar una onda
 
-Practica en [Libre](http://localhost:3000/#libre). Con las manos vacías, muestra las dos palmas abiertas a la cámara. Acércalas a la misma altura, una junto a la otra, sin que se tapen. Las latas se levantarán y verás crecer una esfera entre los guantes.
+Practica en [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre). Con las manos vacías, muestra las dos palmas abiertas a la cámara. Acércalas a la misma altura, una junto a la otra, sin que se tapen. Las latas se levantarán y verás crecer una esfera entre los guantes.
 
 Separa las palmas cuando oigas el tono o veas **Separa las palmas**. Puedes lanzar desde los 0,57 segundos. La carga llega al 100 % en 1,28 segundos. Si cierras una mano o la cámara deja de verla, se cancela la carga. Después de lanzar, relaja la mano de apoyo antes de volver a usarla.
 
-En **Libre**, la onda empuja los objetos calle abajo. Los coches se desplazan menos que las latas. En [Duelo](http://localhost:3000/#duelo), la onda apunta a Nyra y también disipa su esfera si sigue en vuelo cuando la onda alcanza el escudo. Cada lanzamiento gasta 32 puntos de energía en Duelo. La onda tarda 2,6 segundos en volver a estar disponible.
+En **Libre**, la onda empuja los objetos calle abajo. Los coches se desplazan menos que las latas. En [Duelo](https://h1305jimenez-bit.github.io/mente-sobre-materia/#duelo), la onda apunta a Nyra y también disipa su esfera si sigue en vuelo cuando la onda alcanza el escudo. Cada lanzamiento gasta 32 puntos de energía en Duelo. La onda tarda 2,6 segundos en volver a estar disponible.
 
 ### Cómo vencer a Nyra
 
@@ -67,7 +69,7 @@ Lanzar con objetos en órbita quita un punto adicional de escudo. Encadena acier
 
 ## Jugar
 
-Sirve la carpeta del juego con Python 3 y abre [La avenida](http://localhost:3000/) en un navegador con WebGL.
+Abre [La avenida en GitHub Pages](https://h1305jimenez-bit.github.io/mente-sobre-materia/) en un navegador con WebGL. Para usar una copia local, sirve la carpeta del juego con Python 3 y abre [La avenida en tu equipo](http://localhost:3000/).
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1
@@ -119,7 +121,7 @@ En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera per
 | Levitar en Duelo y Libre | Pulsa **L** para subir o aterrizar. | Toca **Levitar** o **Aterrizar**. |
 | Mover la fachada | Sujeta un panel y mantén **F**. | Sujeta un panel y mantén **Alto**. |
 
-La [ciudad y la escuela](http://localhost:3000/ciudad.html) conservan su versión clásica, con controles y opciones de voz propios. Los enlaces anteriores a `duelo.html` y `poderes.html` llevan a La avenida.
+La [ciudad y la escuela](https://h1305jimenez-bit.github.io/mente-sobre-materia/ciudad.html) conservan su versión clásica, con controles y opciones de voz propios. Los enlaces anteriores a `duelo.html` y `poderes.html` llevan a La avenida.
 
 ## Pruebas
 
