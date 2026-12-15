@@ -594,3 +594,170 @@ test('El audio local sigue la posición del objeto en estéreo',async t=>{
   assert.ok(samples[1][1]>samples[0][1]*2);
   assert.deepEqual(errors,[]);
 });
+
+test('Tormenta permite encadenar dos impactos y terminar las tres oleadas',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.goto('http://localhost/index.html#tormenta');
+  await page.waitForFunction(()=>PULSO.selected==='tormenta',null,{polling:50,timeout:5000});
+  assert.equal(await page.evaluate(()=>state==='menu'&&!useCam&&!vid.srcObject),true);
+  await page.evaluate(()=>$('m_avenida').click());
+  const data=await page.evaluate(()=>{
+    advance(2);
+    const initial=PULSO.state();
+    let double=false;
+    for(let n=0;n<24&&state==='play';n++){
+      const before=PULSO.state();
+      if(!before.cores.length){advance(85);continue}
+      const core=before.cores.find(o=>o.phase==='in');
+      if(!core)throw Error('Sin núcleo para apuntar');
+      [H.x,H.y]=core.xy;
+      H.ok=mouseDown=1;
+      advance(4);
+      if(held?.kind!=='nucleo')throw Error('No se atrapó el núcleo');
+      const multiple=before.cores.length>=3;
+      if(multiple)advance(65);
+      tapKey('2');
+      release();
+      advance(32);
+      if(multiple&&PULSO.state().cleared===before.cleared+3)double=true;
+    }
+    return {initial,double,state,summary:$('endP').textContent,title:$('endT').textContent,
+      best:JSON.parse(localStorage.getItem('mente.tormenta.v1')),bodies:AVENIDA.state().rapierBodyCount};
+  });
+  assert.ok(data.double);
+  assert.equal(data.state,'end');
+  assert.match(data.summary,/18\/18/);
+  assert.equal(data.title,'Tormenta perfecta');
+  assert.ok(data.best.points>=4000&&data.best.day===data.initial.day);
+  assert.equal(data.bodies,0);
+  await page.evaluate(()=>$('again').click());
+  const replay=await page.evaluate(()=>{advance(2);return PULSO.state().cores});
+  assert.equal(replay.length,data.initial.cores.length);
+  replay.forEach((o,i)=>{
+    const first=data.initial.cores[i];
+    assert.equal(o.limit,first.limit);
+    assert.ok(Math.hypot(o.xy[0]-first.xy[0],o.xy[1]-first.xy[1])<.01);
+  });
+  await page.evaluate(()=>advance(2300));
+  assert.equal(await page.textContent('#endT'),'La tormenta te alcanzó');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mente.tormenta.v1')).points),data.best.points);
+  assert.deepEqual(errors,[]);
+});
+
+test('Tormenta en vertical con dos manos, suspensión, lanzamiento y salida',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.setViewportSize({width:390,height:844});
+  await installHands(page);
+  await page.evaluate(()=>{
+    resize();
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('tormenta');
+    hover('arenaCam');
+  });
+  const status=await page.evaluate(()=>{
+    const middle=[200,300];
+    pose(30,middle,'open','open');
+    const frozen=PULSO.state();
+    const [a,b]=frozen.cores;
+    pose(40,a.xy,'open','open');
+    const still=stopOn&&PULSO.state().cores.every((o,i)=>o.time===frozen.cores[i].time);
+    pose(12,a.xy,'fist','open');
+    const caught=held?.kind==='nucleo';
+    pose(26,b.xy,'fist','open');
+    pose(22,b.xy,'fist','fist');
+    pose(60,middle);
+    return {still,caught,cleared:PULSO.state().cleared,throws:AVENIDA.state().throws};
+  });
+  assert.deepEqual(status,{still:true,caught:true,cleared:2,throws:1});
+  await page.evaluate(()=>{hover('pauseButton');hover('bMenu')});
+  assert.ok(await page.evaluate(()=>state==='menu'&&!S.getObjectByName('Tormenta')&&!PULSO.active));
+  assert.deepEqual(errors,[]);
+});
+
+test('Tormenta admite objetos de la calle y solo ilumina los núcleos activos',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>{$('tormenta').click();$('m_avenida').click()});
+  const result=await page.evaluate(()=>{
+    advance(6);
+    const group=S.getObjectByName('Tormenta');
+    const arcs=group.children.filter(o=>o.isLineSegments&&o.visible).length;
+    const first=PULSO.state().cores[0];
+    grip(objs.find(o=>o.kind==='avLata'));
+    [H.x,H.y]=first.xy;
+    advance(24);
+    tapKey('2');
+    release();
+    advance(95);
+    return {arcs,cleared:PULSO.state().cleared,points:PULSO.state().points};
+  });
+  assert.deepEqual(result,{arcs:2,cleared:1,points:150});
+  assert.deepEqual(errors,[]);
+});
+
+test('El detector mantiene un solo fotograma en curso e ignora respuestas tras el cierre',async t=>{
+  const {page,errors}=await openGame(t);
+  const result=await page.evaluate(async()=>{
+    let count=0,delivered=0,worker=null;
+    window.Worker=class {
+      constructor(){worker=this}
+      postMessage({frame}){
+        if(!frame)queueMicrotask(()=>this.onmessage({data:{ready:true}}));
+        else count++;
+      }
+      terminate(){this.closed=true}
+    };
+    window.createImageBitmap=async()=>({close(){}});
+    const handle=CAMARA.open();
+    await handle.started;
+    const send=()=>handle.read(vid,performance.now(),()=>delivered++);
+    send();send();send();
+    await Promise.resolve();
+    worker.onmessage({data:{landmarks:[]}});
+    send();
+    await Promise.resolve();
+    handle.close();
+    worker.onmessage({data:{landmarks:[]}});
+    return {count,delivered,closed:worker.closed};
+  });
+  assert.deepEqual(result,{count:2,delivered:1,closed:true});
+  assert.deepEqual(errors,[]);
+});
+
+test('Un solo fotograma con el puño cerrado no dispara al repetir el dibujo',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('libre');
+    hover('arenaCam');
+  });
+  const launch=await page.evaluate(()=>{
+    const can=objs.find(o=>o.kind==='avLata'),xy=toScreen(can.p);
+    pose(32,xy);
+    pose(16,xy,'fist','open');
+    pose(1,xy,'fist','fist');
+    advance(13);
+    const safe=held===can&&AVENIDA.state().throws===0;
+    pose(6,xy,'fist','fist');
+    return {safe,throws:AVENIDA.state().throws};
+  });
+  assert.deepEqual(launch,{safe:true,throws:1});
+  assert.deepEqual(errors,[]);
+});
+
+test('La resolución baja con pocos FPS y vuelve a subir sin mover la puntería',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>{$('libre').click();$('m_avenida').click()});
+  const result=await page.evaluate(()=>{
+    advance(2);
+    const before=R.getPixelRatio(),p=new V(2,3,-8),xy=toScreen(p);
+    advance(42,20);
+    const low=R.getPixelRatio(),same=toScreen(p).every((n,i)=>n===xy[i]);
+    advance(900,60);
+    return {before,low,same,after:R.getPixelRatio()};
+  });
+  assert.ok(result.low<result.before,JSON.stringify(result));
+  assert.ok(result.same);
+  assert.ok(Math.abs(result.after-result.before)<.01,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});

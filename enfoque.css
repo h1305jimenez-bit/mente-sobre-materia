@@ -86,7 +86,7 @@ body:not(.avenida) #side{display:none}
 
 /* Selector de partida y marcador del duelo. */
 #menu h1{margin:clamp(14px,3vh,36px) 0 22px}
-#partidas{display:flex;gap:4px;background:#061218c9;border:1px solid #adc8d13d;border-radius:12px;padding:4px;width:min(100%,370px);margin-bottom:17px}
+#partidas{display:flex;gap:4px;background:#061218c9;border:1px solid #adc8d13d;border-radius:12px;padding:4px;width:min(100%,428px);margin-bottom:17px}
 #partidas button{font-size:15px;flex:1;min-height:42px;border-radius:8px;padding:0 6px;margin:0;min-width:0;background:none;color:#b3c5cc}
 #partidas button[aria-pressed=true]{background:#24353c;color:#ffcd9e;box-shadow:0 1px 3px #0005}
 #partidas button:hover{color:white;background:#334851}
@@ -94,22 +94,34 @@ body:not(.avenida) #side{display:none}
 #menu .guide{margin:clamp(16px,3vh,45px) 0 16px}
 .startActions{margin:21px 0 8px}
 #msg:empty{display:none}
-.avenida.duelo #br{display:block}
-.duelo #br .t{height:7px}
-.duelo #br .t i{background:#83e4ff;box-shadow:0 0 10px #6bdcfd88;float:right}
-.duelo #objective,.libre #objective{top:70px;right:max(3vw,calc(50vw - 440px));font-size:13px;color:#ffe3c1}
+.avenida:is(.duelo,.tormenta) #br{display:block}
+:is(.duelo,.tormenta) #br .t{height:7px}
+:is(.duelo,.tormenta) #br .t i{background:#83e4ff;box-shadow:0 0 10px #6bdcfd88;float:right}
+:is(.duelo,.tormenta) #objective,.libre #objective{top:70px;right:max(3vw,calc(50vw - 440px));font-size:13px;color:#ffe3c1}
 .libre #bp>.t:not(.mini),.libre #br{display:none}
 .libre #bp{visibility:hidden}
 .libre .bars{justify-content:center}
 .libre #rnd{position:absolute;left:50%;transform:translateX(-50%);top:0;white-space:nowrap}
-.duelo #rnd{color:#ffdebb}
+:is(.duelo,.tormenta) #rnd{color:#ffdebb}
 @media(max-width:800px){
- .duelo #bars{gap:9px}
- .duelo #rnd{min-width:82px;font-size:10px}
- .duelo #objective,.libre #objective{top:60px;max-width:calc(94vw - 112px)}
+ :is(.duelo,.tormenta) #bars{gap:9px}
+ :is(.duelo,.tormenta) #rnd{min-width:82px;font-size:10px}
+ :is(.duelo,.tormenta) #objective,.libre #objective{top:60px;max-width:calc(94vw - 112px)}
  #menu .intro{font-size:16px}
  #partidas{margin-bottom:15px}
 }
 #endP{white-space:pre-line;line-height:1.8}
 
-.duelo #big,.libre #big{top:22%;font-size:clamp(24px,5.5vw,58px);letter-spacing:.05em}
+:is(.duelo,.tormenta) #big,.libre #big{top:22%;font-size:clamp(24px,5.5vw,58px);letter-spacing:.05em}
+.tormenta #rnd{white-space:nowrap}
+.tormenta #br .t i{background:#78e5dd;transition:none}
+.tormenta #objective{font-variant-numeric:tabular-nums}
+@media(max-width:460px){
+ #partidas button{padding:0 3px;font-size:13px}
+ #partidas #tormenta{flex:1.42}
+ .tormenta .bar b{font-size:10px;letter-spacing:0}
+}
+@media(max-width:360px){
+ #menu main.card.menu{padding-inline:14px}
+ #partidas button{font-size:12px}
+}

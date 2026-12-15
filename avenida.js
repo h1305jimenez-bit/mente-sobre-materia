@@ -510,7 +510,8 @@
   S.fog.color.copy(col('#aab7c1'));
   S.fog.near = 6;
   S.fog.far = 159;
-  R.toneMappingExposure = 0.72;
+  const storm=PULSO.selected==='tormenta';
+  R.toneMappingExposure = storm ? 0.58 : 0.72;
   hemi.color.copy(col('#acc9e4'));
   hemi.groundColor.copy(col('#3b4655'));
   hemi.intensity = 0.72;
@@ -523,6 +524,15 @@
   sun.shadow.bias = -0.00025;
   fill.color.copy(col('#bfd7ef'));
   fill.intensity = 0.38;
+  if(storm){
+   S.fog.color.copy(col('#587092'));
+   S.fog.far=120;
+   sun.color.copy(col('#a3c6ef'));
+   sun.intensity=.28;
+   hemi.color.copy(col('#759ac4'));
+   hemi.groundColor.copy(col('#32415b'));
+   fill.color.copy(col('#a9d2ff'));
+  }
   S.traverse(function (object) {
    const uniforms = object.material && object.material.uniforms;
    if (!uniforms || !uniforms.uTop || !uniforms.uMid || !uniforms.uLow || !uniforms.uHaze) return;
@@ -530,9 +540,9 @@
    if (!object.userData.avOvercastMat) {
     object.userData.avOvercastMat = new THREE.ShaderMaterial({
      side: object.material.side, depthWrite: false, fog: false,
-     uniforms: { uTime: { value: 0 }, uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) } },
+     uniforms: { uStorm:{value:0},uTime: { value: 0 }, uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) } },
      vertexShader: 'varying vec3 vDir;void main(){vDir=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-     fragmentShader: 'varying vec3 vDir;uniform float uTime;' +
+     fragmentShader: 'varying vec3 vDir;uniform float uTime,uStorm;' +
       'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}' +
       'float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}' +
       'float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}' +
@@ -546,10 +556,15 @@
       'c*=1.-cloud*.38;' +
       'c+=vec3(.33,.17,.054)*light*(1.-cloud);' +
       'if(h<0.)c=hor*.85;' +
+      'if(uStorm>.5){'+
+      ' float halo=pow(max(0.,dot(d,normalize(vec3(.05,.28,-1.)))),12.);'+
+      ' c=c*vec3(.32,.47,.67)+halo*vec3(.16,.29,.52)*(1.-cloud)*(.83+.17*sin(uTime*1.8));'+
+      '}'+
       'gl_FragColor=vec4(c,1.);}'
     });
    }
    object.material = object.userData.avOvercastMat;
+   object.material.uniforms.uStorm.value=storm?1:0;
   });
   document.body.classList.remove('mode-rooftop', 'mode-duel', 'mode-bank');
   document.body.classList.add('mode-streets');
@@ -1595,7 +1610,7 @@
 
  EXT.finish.push(function (win, mode) {
   if (mode === ID) {
-   if (PULSO.duel) PULSO.end(win);
+   if (PULSO.duel || PULSO.storm) PULSO.end(win);
    cleanupPhysics();
   }
  });
@@ -1617,7 +1632,7 @@
    try { updateMission(sdt, dt); } catch (error) { console.error('Avenida: fotograma omitido', error); }
   },
   finish: function (win) {
-   if (PULSO.selected === 'duelo') return PULSO.result;
+   if (['duelo','tormenta'].includes(PULSO.selected)) return PULSO.result;
    return win
     ? ['La avenida quedó en silencio', 'La lluvia se detuvo sobre una calle que ya responde a tu voluntad.']
     : ['La avenida te venció', 'Vuelve a intentarlo: detén el tiempo y usa el peso de la calle a tu favor.'];

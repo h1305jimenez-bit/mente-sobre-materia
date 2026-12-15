@@ -109,5 +109,74 @@ const RESONANCIA=(()=>{
   v.air(glass?4300:910,glass?1850:110,.1+strength*.35,0,.12+strength*.28,.006);
  }
 
- return {lift,fly,hit,refresh};
+ function thunder(point){
+  const v=source(point,3.8,false);
+  if(!v)return;
+  v.air(340,57,.4,.06,2,.23);
+  v.air(190,42,.3,1.13,1.87,.6);
+  v.pitch(62,31,.18,.26,2.94,.23);
+  v.pitch(96,44,.08,.48,2.18,.4);
+ }
+ // Partitura original en re menor. Programar por el reloj de audio evita
+ // alterar el pulso al cambiar la frecuencia de dibujo de la escena.
+ const enabled=$('music');
+ try{enabled.checked=localStorage.getItem('avenida.musica')!=='0'}catch{}
+ enabled.onchange=()=>{
+  try{localStorage.setItem('avenida.musica',enabled.checked?'1':'0')}catch{}
+  music();
+ };
+ let mix=null,filter=null,beat=0,due=0,audible=false,pausedTime=false;
+ function note(midi,at,volume,attack,length,type='sine'){
+  const osc=AC.createOscillator(),gain=AC.createGain();
+  osc.type=type;
+  osc.frequency.value=440*2**((midi-69)/12);
+  gain.gain.setValueAtTime(0,at);
+  gain.gain.linearRampToValueAtTime(volume,at+attack);
+  gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+  osc.connect(gain).connect(filter);
+  osc.start(at);osc.stop(at+length);
+ }
+ function music(){
+  if(!AC)return;
+  const active=enabled.checked&&!document.hidden&&state==='play'&&MODE==='avenida';
+  const now=AC.currentTime;
+  if(!mix){
+   if(!active)return;
+   mix=AC.createGain();mix.gain.value=0;
+   filter=AC.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1100;
+   filter.connect(mix).connect(AC.destination);
+  }
+  if(audible!==active){
+   audible=active;
+   mix.gain.setTargetAtTime(active?.78:0,now,active?.31:.025);
+   if(active){beat=0;due=now+.04}
+  }
+  if(!audible)return;
+  if(pausedTime!==!!stopOn){
+   pausedTime=!!stopOn;
+   filter.frequency.setTargetAtTime(stopOn?120:1100,now,.085);
+   if(!stopOn)due=now+.035;
+  }
+  if(pausedTime)return;
+  const intensity=PULSO.storm?TORMENTA.intensity:PULSO.duel?.55:.12;
+  const step=30/(64+32*intensity);
+  if(due<now)due=now+.01;
+  while(due<now+.12){
+   const root=[38,34,41,36][Math.floor(beat/8)%4];
+   const i=beat%8;
+   if(!i){
+    note(root,due,.046,.25,step*10);
+    note(root+19,due,.015,.5,step*11,'triangle');
+    note(root+24,due,.018,.37,step*9);
+   }
+   if(i%4===0||intensity>.6&&i%2===0)note(root-12,due,.036,.02,.34,'triangle');
+   if(i===3||i===6||held&&i%2===0){
+    const motif=[69,65,62,64,69,72,67,64];
+    note(motif[Math.floor(beat/4)%8],due,held?.024:.014,.038,.95);
+   }
+   beat=(beat+1)%32;
+   due+=step;
+  }
+ }
+ return {lift,fly,hit,thunder,refresh,music};
 })();

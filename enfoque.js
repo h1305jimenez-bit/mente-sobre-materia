@@ -1,23 +1,27 @@
 // La mano de juego guía los objetos. La otra mano controla el tiempo y el lanzamiento.
-const mind = {pose:'', since:0, freeze:false, armed:false, grip:false, missing:0};
+const mind = {pose:'', since:0, sample:null, frames:0, freeze:false, armed:false, grip:false, missing:0};
 const arenaMenu = {target:null, since:0, anchor:null, over:false};
 const MAX_STOP = 3.5;
 function resetOffState(){
- Object.assign(mind,{pose:'',since:0,freeze:false,armed:false,grip:false,missing:0});
+ Object.assign(mind,{pose:'',since:0,sample:null,frames:0,freeze:false,armed:false,grip:false,missing:0});
 }
 function offLogic(dt){
  if(!useCam)return;
  if(!H.leadPresent || !H.offPresent || arenaMenu.over){
   mind.freeze=mind.grip=mind.armed=false;
-  mind.pose='';mind.since=0;
+  mind.pose='';mind.since=0;mind.sample=null;mind.frames=0;
   return;
  }
  const pose=H.offG;
  if(pose!==mind.pose){
-  mind.pose=pose;mind.since=0;
+  mind.pose=pose;mind.since=0;mind.frames=0;
   mind.freeze=mind.grip=false;
  }
  mind.since+=dt;
+ // Varias imágenes del juego pueden mostrar una sola lectura de la cámara.
+ // Un puño fugaz o una imagen duplicada nunca deben lanzar un objeto.
+ if(mind.sample!==H.offRaw){mind.sample=H.offRaw;mind.frames++}
+ if(mind.frames<2)return;
  // Hay que ver la mano relajada antes de aceptar un puño nuevo.
  if(pose!=='fist' && mind.since>=.12)mind.armed=true;
  if(pose==='open' && mind.since>=.28){
@@ -52,7 +56,7 @@ function pauseGame(reason=''){
  if(!info.hidden){
   const fps=Math.round(camTiming.frames*1000/camTiming.frameMs);
   const ms=Math.round(camTiming.detectMs/camTiming.detected);
-  info.textContent=fps+' FPS · Detección de manos en '+ms+' ms de media';
+  info.textContent=fps+' FPS · Detección de manos en '+ms+' ms de media'+(HL?.threaded?' en segundo plano':'');
  }
  $('pause').hidden=false;
 }
@@ -87,7 +91,7 @@ $('previewToggle').onclick=()=>{
  $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
 };
 $('recalibrate').onclick=()=>{$('pause').hidden=true;startCal('resume')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();updateRainSound();RESONANCIA.refresh()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();updateRainSound();RESONANCIA.refresh();RESONANCIA.music()}});
 
 function setCameraBusy(busy){
  for(const id of ['arenaCam','bScan','bTest'])$(id).disabled=busy;
@@ -219,7 +223,8 @@ function renderStreet(now,dt){
   }
   wetRoad=createRainyAvenue({scene:S,renderer:R,camera:cam,lamps,asphalt:streetG.userData.road,alongZ:true});
  }
- wetRoad.render(now,stopOn?0:dt*slow,liteChk.checked);
+ drawField(dt);
+ wetRoad.render(now,stopOn?0:dt*slow,liteChk.checked||R.getPixelRatio()<.98);
 }
 
 // Un fondo suave de lluvia. Al detener el tiempo se apagan las gotas.
@@ -252,3 +257,39 @@ function updateRainSound(){
  rainTrack.audible=audible;
  rainTrack.volume.gain.setTargetAtTime(audible?.12:0,AC.currentTime,audible?.25:.055);
 }
+
+// El campo rodea el objeto en el espacio del juego y también se refleja en el
+// asfalto. Se actualiza un único búfer de puntos al mover la mano.
+const drawField=(()=>{
+ const count=72;
+ const geo=new THREE.BufferGeometry();
+ const coords=new THREE.BufferAttribute(new Float32Array(count*3),3);
+ geo.setAttribute('position',coords);
+ const material=new THREE.PointsMaterial({
+  size:.037,color:0xffc481,transparent:true,opacity:.85,depthWrite:false,
+  blending:THREE.AdditiveBlending
+ });
+ const field=new THREE.Points(geo,material);
+ field.visible=field.frustumCulled=false;
+ field.name='Campo de telequinesis';
+ S.add(field);
+ let spin=0;
+ return dt=>{
+  field.visible=!!held&&state==='play';
+  if(!field.visible)return;
+  spin+=dt*(held.mass>60?.8:1.85);
+  const radius=Math.max(.48,held.r*1.22);
+  const charge=Math.min(1,H.heldT||0);
+  field.position.copy(held.p);
+  material.size=Math.max(.023,Math.min(.063,radius*.038));
+  material.color.setHex(stopOn?0xa7e5ff:0xffc481);
+  geo.setDrawRange(0,liteChk.checked?36:count);
+  for(let i=0;i<count;i++){
+   const angle=i*2.4+spin*(1+i%5*.21);
+   const wave=Math.sin(i*37+spin*1.6);
+   const r=radius*(1.3+.24*wave-charge*.17);
+   coords.setXYZ(i,r*Math.cos(angle),radius*(.59*Math.sin(angle+2*(i%3))+.23*wave),r*Math.sin(angle));
+  }
+  coords.needsUpdate=true;
+ };
+})();

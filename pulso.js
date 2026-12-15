@@ -1,7 +1,8 @@
-// Dos variantes de La avenida. Comparten las manos, la calle y los cuerpos de Rapier.
+// Variantes de La avenida. Comparten las manos, la calle y los cuerpos de Rapier.
 const PULSO = (() => {
  const pitches = {
   duelo: $('pitch').textContent,
+  tormenta: TORMENTA.pitch,
   mision: 'Alza un coche, cruza un árbol en la calle y desprende una fachada en cinco etapas.',
   libre: 'Sin rivales ni reloj. Sostén un objeto un segundo para levantar varios a la vez.'
  };
@@ -11,16 +12,25 @@ const PULSO = (() => {
    if (state !== 'menu') return;
    selected = id;
    for (const key of Object.keys(pitches)) $(key).setAttribute('aria-pressed', String(key === id));
-   $('pitch').textContent = pitches[id];
+   $('pitch').textContent = typeof pitches[id]==='function' ? pitches[id]() : pitches[id];
   };
  }
+
+ // Un enlace puede seleccionar una partida sin activar sensores.
+ function fromLink(){
+  const id=location.hash.slice(1);
+  if(Object.hasOwn(pitches,id)&&state==='menu')$(id).click();
+ }
+ fromLink();
+ addEventListener('hashchange',fromLink);
 
  const BLUE = '#67deff', GOLD = '#ffc482', MAX_SHIELD = 10;
  const RECORD = 'mente.duelo.record.v1';
  const center = new V(), origin = new V(), tmp = new V();
  const satellites = [], launches = new Map();
  let nyra, orb, halo, light, duel, result, focus, charge, angle, total, counter;
- const active = () => mode === 'duelo' || mode === 'libre';
+ const storm = () => mode === 'tormenta';
+ const active = () => mode === 'duelo' || mode === 'libre' || storm();
 
  function createRival() {
   nyra = makeRival(RIVALS.find(r=>r.n==='NYRA'));
@@ -67,6 +77,7 @@ const PULSO = (() => {
   document.body.classList.add(mode);
   charge=angle=total=0;
   $('againPause').textContent=mode==='duelo'?'Reiniciar duelo':'Restablecer calle';
+  if(storm()){TORMENTA.start();return}
   if(mode==='libre'){
    $('rnd').textContent='Juego libre';
    big('SIN LÍMITES',1);
@@ -94,6 +105,7 @@ const PULSO = (() => {
   satellites.length=0;
   launches.clear();
   focus=counter=null;
+  if(storm())TORMENTA.clear();
   if(mode==='duelo'&&nyra){
    if(held===orb)held=null;
    S.remove(nyra.g,orb.m,light);
@@ -102,7 +114,7 @@ const PULSO = (() => {
   }
   $('againPause').textContent='Reiniciar misión';
   $('bp').querySelector('b').textContent='Tú';
-  document.body.classList.remove('duelo','libre');
+  document.body.classList.remove('duelo','libre','tormenta');
   mode=null;
  }
 
@@ -172,6 +184,7 @@ const PULSO = (() => {
   if(fast)total+=satellites.length+1;
   satellites.length=0;
   focus=null;charge=0;
+  if(storm())return TORMENTA.release(o,fast,charged);
   if(mode!=='duelo')return false;
   if(o!==orb){
    if(fast){
@@ -283,6 +296,7 @@ const PULSO = (() => {
  }
 
  function pick(x,y){
+  if(storm())return TORMENTA.pick(x,y);
   if(!duel||(!counter&&duel.phase!=='incoming'))return null;
   const target=counter||orb;
   const [sx,sy]=toScreen(target.p);
@@ -421,6 +435,7 @@ const PULSO = (() => {
 
  function update(sdt,dt){
   circle(dt);
+  if(storm()){TORMENTA.update(sdt,dt);return}
   if(!duel){P.st=100;return}
   duel.clock+=sdt;
   duel.elapsed+=sdt;
@@ -434,6 +449,7 @@ const PULSO = (() => {
  }
 
  function afterPhysics(sdt){
+  if(storm()){TORMENTA.afterPhysics(sdt);return}
   if(duel && sdt>0 && state==='play'){
    for(const [o,salvo] of launches){
     if(salvo.dodge||o.p.distanceTo(center)>1.15+Math.min(2.4,o.r))continue;
@@ -491,6 +507,7 @@ const PULSO = (() => {
  }
 
  function hint(){
+  if(storm())return TORMENTA.hint();
   if(held?.avPanel&&!held.avPanel.loose)return useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
   if(held){
    const launch=useCam?(mind.armed?'Cierra el otro puño para lanzar':'Abre y cierra la otra mano para lanzar'):IS_TOUCH?'Toca Lanzar con otro dedo':'Pulsa 2 para lanzar';
@@ -509,6 +526,7 @@ const PULSO = (() => {
 
  function draw(g,w,h){
   if(!active())return;
+  if(storm())TORMENTA.draw(g,w,h);
   g.save();
   g.lineWidth=2.5;
   g.shadowBlur=5;g.shadowColor='#000b';
@@ -530,6 +548,7 @@ const PULSO = (() => {
  }
 
  function end(win){
+  if(storm()){result=TORMENTA.end(win);return}
   let record=0;
   try{
    record=Number(localStorage.getItem(RECORD))||0;
@@ -544,9 +563,10 @@ const PULSO = (() => {
  return {
   get selected(){return selected},get active(){return active()},get free(){return mode==='libre'},
   get duel(){return mode==='duelo'},get result(){return result},
-  target:()=>duel?center.clone():null,
+  get storm(){return storm()},
+  target:()=>storm()?TORMENTA.target():duel?center.clone():null,
   start,clear,update,afterPhysics,draw,hint,release,pick,end,victoryStep,
-  state:()=>({mode,orbit:satellites.length,total,...duel,
+  state:()=>({mode,orbit:satellites.length,total,...duel,...(storm()?TORMENTA.state():{}),
    counter:counter?.kind||null,
    sphere:orb?.alive?toScreen(orb.p).slice(0,2):null})
  };

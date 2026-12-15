@@ -5,10 +5,20 @@
 ## Formas de jugar
 
 - **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
+- **Tormenta** es un reto diario de tres oleadas y 18 núcleos. Sobrevive con cuatro vidas y trata de superar tu récord del día.
 - **Misión** conserva las cinco etapas de La avenida. La primera te enseña a levantar tres objetos distintos y lanzar uno.
 - **Libre** te deja experimentar con coches, árboles y la fachada sin rivales ni límite de tiempo. Abre la pausa y pulsa **Restablecer calle** para recuperar los objetos.
 
-En Duelo y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la mano para dejarlos caer o lánzalos todos juntos.
+En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la mano para dejarlos caer o lánzalos todos juntos.
+
+### Cómo superar Tormenta
+
+Entra en [Tormenta](http://localhost:3000/#tormenta). Abre una palma para detener los núcleos, cierra la mano de juego sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Cierra el otro puño para lanzar. Cuando quede uno, lánzalo al cielo. Al abrir la mano de juego, el núcleo suelto vuelve a su trayectoria.
+
+- Prueba a lanzar una lata a un núcleo. Con un coche o una órbita cargada puedes neutralizar dos de un golpe.
+- Si esperas a que el anillo se ponga naranja y lo atrapas en movimiento, lanzar ese núcleo vale 250 puntos en vez de 100. Cada intercepción da 150 puntos y un bloqueo con un objeto da 75.
+- Encadena aciertos para llegar al multiplicador ×5. Recibir un impacto reinicia la racha. Una partida perfecta requiere neutralizar los 18 núcleos.
+- El día local de inicio determina las seis formaciones. El récord diario se guarda en el navegador y cambia al comenzar un reto en una fecha nueva.
 
 ### Cómo vencer a Nyra
 
@@ -35,11 +45,17 @@ Sirve la carpeta del juego con Python 3 y abre [La avenida](http://localhost:300
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las manos necesitas HTTPS o localhost y conexión para descargar MediaPipe y su modelo de detección. La avenida solicita vídeo sin audio y procesa los fotogramas en el dispositivo. La calibración y la elección de cámara se guardan en el navegador si permite el almacenamiento local.
+Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las manos necesitas HTTPS o localhost y conexión para la primera descarga de MediaPipe y su modelo de detección. La avenida solicita vídeo sin audio y procesa los fotogramas en el dispositivo. La calibración y la elección de cámara se guardan en el navegador si permite el almacenamiento local.
 
 1. Con luz de frente, muestra las dos manos abiertas hasta que avance la barra.
 2. Cierra solo la mano con la que quieres mover objetos. Mantén las dos manos quietas.
 3. Recorre con esa mano el espacio en que puedas moverte cómodamente. La partida empezará al terminar.
+
+### Instalar y jugar sin conexión
+
+En un navegador compatible, abre **Ajustes y controles → Guardar sin conexión** y espera a ver la confirmación. Se guardan unos 35 MB en el dispositivo, incluidos los cuatro modos de La avenida y el detector de manos. Vuelve a abrir la misma dirección en el mismo navegador. Puedes usar la opción de instalar la aplicación o añadirla a la pantalla de inicio si tu navegador la ofrece.
+
+La copia se limita a La avenida. La versión clásica necesita su propia conexión. Para guardar los cambios después de actualizar el juego, pulsa **Actualizar copia sin conexión**. Si el navegador libera espacio o borras los datos del sitio, vuelve a guardar la copia.
 
 ## Gestos
 
@@ -55,9 +71,9 @@ En los menús y para pausar, apunta con la mano de juego a un botón durante un 
 
 En la misión, para cruzar un árbol, llévalo al centro de la calle y suéltalo cuando se incline. Para desprender la fachada, agarra un panel de la derecha y cierra también el otro puño.
 
-En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera persona**, probar la puntería o elegir otra cámara. Los guantes siguen la inclinación de las muñecas y la flexión de los dedos. Con auriculares puedes localizar un objeto por el sonido al levantarlo o lanzarlo.
+En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera persona**, probar la puntería o elegir otra cámara. Los guantes siguen la inclinación de las muñecas y la flexión de los dedos. Con auriculares puedes localizar un objeto por el sonido al levantarlo o lanzarlo. **Música dinámica** controla la partitura que acompaña las oleadas y se atenúa al detener el tiempo.
 
-**Pausa** permite recalibrar, ocultar el vídeo, reiniciar o volver al inicio. Con la cámara activa, muestra los FPS y el tiempo medio de procesamiento de MediaPipe desde el inicio o la última reanudación. La medición excluye la captura de vídeo y la presentación en pantalla. Si el juego va lento, activa **Modo ligero** antes de encender la cámara para solicitar vídeo de 854 × 480 en vez de 1280 × 720.
+**Pausa** permite recalibrar, ocultar el vídeo, reiniciar o volver al inicio. Con la cámara activa, muestra los FPS y el tiempo medio de procesamiento de MediaPipe desde el inicio o la última reanudación. La medición excluye la captura de vídeo y la presentación en pantalla. En navegadores compatibles, un Web Worker procesa un único fotograma a la vez. Si la frecuencia baja de 28 FPS, se reduce la resolución 3D. Se recupera gradualmente cuando supera los 52 FPS de forma sostenida. Si el juego va lento, activa **Modo ligero** antes de encender la cámara para solicitar vídeo de 854 × 480 en vez de 1280 × 720.
 
 ## Sin cámara
 
@@ -87,7 +103,7 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los tres modos, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los cuatro modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Modelos y animación
 
@@ -101,11 +117,13 @@ Para usar una captura propia, añade `--reposo /ruta/a/captura.fbx` al final del
 
 ## Archivos y licencias
 
-- `index.html` inicia La avenida y gestiona MediaPipe y la calibración.
+- `index.html` inicia La avenida y gestiona la calibración. `camara.js` ejecuta [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) con Tasks Vision 0.10.14.
+- `sin-red.js` registra el servicio de caché bajo petición. Al cambiar archivos del juego, actualiza la lista de recursos y la versión de la caché. Los archivos externos se comprueban con SHA-256 al guardar la copia.
+- `tormenta.js` genera las oleadas diarias y gestiona los núcleos, los impactos en cadena y las marcas personales.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
 - `pulso.js` controla la rival, el escudo, las esferas, la puntuación y los objetos en órbita.
 - `actores.js` anima las manos y a Nyra. Si falla la carga del modelo de Nyra, se usa la figura de `humans.js`.
-- `resonancia.js` genera el sonido espacial de agarres, lanzamientos e impactos con Web Audio.
+- `resonancia.js` genera la música y el sonido espacial de agarres, lanzamientos e impactos con Web Audio.
 - `avenida.js` controla la misión y la simulación. `rainy-avenue.js` y `environment-art.js` comparten recursos entre ambas versiones.
 - [Three.js r128](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js) y [GLTFLoader r128](https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js) se sirven desde `vendor/` con [licencia MIT](vendor/THREE-LICENSE.txt). Rapier se distribuye con [licencia Apache 2.0](vendor/RAPIER-LICENSE.txt).
 - [Créditos de materiales y texturas](assets/CREDITS.md).

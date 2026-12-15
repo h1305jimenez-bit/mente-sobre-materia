@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="description" content="Domina la telequinesis bajo la lluvia. Juega con ratón, pantalla táctil o gestos frente a la cámara.">
+<meta name="theme-color" content="#08131b">
+<link rel="manifest" href="./juego.webmanifest">
+<link rel="icon" href="./assets/simbolo.svg">
+<link rel="apple-touch-icon" href="./assets/icono-192.png">
 <title>La avenida · Mente sobre materia</title>
 <style>
 :root{--g:#5dff9a;--r:#ff5a5a;--b:#7ad0ff}
@@ -87,7 +91,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=31">
+<link rel="stylesheet" href="./enfoque.css?v=32">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -108,6 +112,7 @@ button.sec{background:#ffffff1f}
  <h1>La avenida</h1>
  <div id="partidas" role="group" aria-label="Elige cómo jugar">
   <button type="button" id="duelo" aria-pressed="true">Duelo</button>
+  <button type="button" id="tormenta" aria-pressed="false">Tormenta</button>
   <button type="button" id="mision" aria-pressed="false">Misión</button>
   <button type="button" id="libre" aria-pressed="false">Libre</button>
  </div>
@@ -127,12 +132,16 @@ button.sec{background:#ffffff1f}
   <p>Con cámara, mantén el cursor sobre un botón un segundo para elegirlo. Acerca la mano a la cámara para traer el objeto.</p>
   <p>Sin cámara, arrastra para mover, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
   <p>En Duelo, Nyra aprende si repites lanzamientos ligeros. Puedes atrapar lo que te devuelve o cargar una órbita para romper su defensa.</p>
-  <p>En Duelo y Libre, sostén un objeto durante un segundo para atraer otros a su alrededor. Lánzalos todos a la vez o abre la mano para soltarlos.</p>
+  <p>En Tormenta, lanza los núcleos contra otros o al cielo. Un coche o una órbita permiten el doble impacto. El anillo naranja indica una captura al límite.</p>
+  <p>En Duelo, Tormenta y Libre, sostén un objeto durante un segundo para atraer otros a su alrededor. Lánzalos todos a la vez o abre la mano para soltarlos.</p>
   <label class="chk"><input type="checkbox" id="showHands" checked> Manos en primera persona</label>
+  <label class="chk"><input type="checkbox" id="music" checked> Música dinámica</label>
   <label class="chk"><input type="checkbox" id="liteChk"> Modo ligero</label>
   <div id="camSel" hidden role="group" aria-label="Elegir cámara"></div>
   <div class="row"><button id="bScan" class="sec" type="button">Calibrar manos</button><button id="bTest" class="sec" type="button">Probar puntería</button>
   </div>
+  <button id="downloadGame" type="button" class="sec" hidden>Guardar sin conexión · 35 MB</button>
+  <p id="downloadStatus" role="status"></p>
  </details>
  <a class="backToCity" href="./ciudad.html">Ciudad y escuela · versión clásica</a>
 </main></div>
@@ -320,7 +329,7 @@ document.querySelectorAll('#tb button').forEach(b=>{b.addEventListener('pointerd
 let HL=null,vid=$('vid'),cameraRequest=0;
 function stopArenaCam(){
  cameraRequest++;useCam=0;$('camSel').hidden=true;setCameraBusy(false);resetArenaMenu();
- resetCamTiming();lastVideoTime=-1;handSeen=0;H.raws=[];
+ resetCamTiming();lastVideoTime=-1;lastResponse=0;handSeen=0;H.raws=[];
  $('camOff').hidden=true;$('camst').hidden=true;$('camLabel').textContent='Jugar con cámara';vid.srcObject?.getTracks().forEach(t=>t.stop());vid.srcObject=null;
  $('calVid').srcObject=null;$('cam').hidden=true;if(HL){HL.close();HL=null;}clearLead();clearSup();resetOffState();resetRoles();
 }
@@ -378,15 +387,10 @@ async function startCam(){
  await vid.play();if(request!==cameraRequest)return 0;$('cam').hidden=false}
  catch(e){if(request!==cameraRequest)return 0;stopArenaCam();$('msg').textContent='No se pudo abrir la cámara. Revisa el permiso del navegador o elige Sin cámara.';return 0}
  $('msg').textContent='Cargando el detector de manos… (la primera vez tarda un poco)';
- try{const V0='0.10.14',mod=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V0+'/vision_bundle.mjs');const fs=await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V0+'/wasm');
-  const options={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.4};
-  if(request!==cameraRequest)return 0;
-  let loaded;
-  try { loaded=await mod.HandLandmarker.createFromOptions(fs,options); }
-  catch(e){if(request!==cameraRequest)return 0;options.baseOptions.delegate='CPU';loaded=await mod.HandLandmarker.createFromOptions(fs,options);}
-  if(request!==cameraRequest){loaded.close();return 0}
-  HL=loaded;
-}
+ try{
+  HL=CAMARA.open();
+  if(!await HL.started||request!==cameraRequest)return 0;
+ }
  catch(e){if(request===cameraRequest){stopArenaCam();$('msg').textContent='No se pudo cargar el detector de manos. Comprueba tu conexión y vuelve a intentarlo.';}return 0}
  useCam=1;$('camOff').hidden=false;$('camLabel').textContent='Jugar con cámara';$('camst').hidden=false;$('msg').textContent='';return 1}
 // Promedios locales de la partida. El coste de la detección no incluye
@@ -395,23 +399,25 @@ const camTiming={frames:0,frameMs:0,detected:0,detectMs:0};
 function resetCamTiming(){
  Object.assign(camTiming,{frames:0,frameMs:0,detected:0,detectMs:0});
 }
-let lastDet=0,lastVideoTime=-1;
+let lastDet=0,lastVideoTime=-1,lastResponse=0;
 function readCam(){
- if(!HL)return;
+ if(!HL||!useCam)return;
  const now=performance.now();
- if(vid.readyState<2||vid.currentTime===lastVideoTime){
-  if(now-lastDet>300){clearLead();clearSup()}
-  return;
- }
- if(now-lastDet<33)return;
+ if(now-lastResponse>350){clearLead();clearSup()}
+ if(HL.busy||vid.readyState<2||vid.currentTime===lastVideoTime||now-lastDet<33)return;
  lastVideoTime=vid.currentTime;lastDet=now;
- let r;
- try{r=HL.detectForVideo(vid,now)}catch{clearLead();clearSup();return}
- if(state==='play'){
-  camTiming.detected++;
-  camTiming.detectMs+=performance.now()-now;
- }
- readHands(r?.landmarks||[],now,r?.handednesses||r?.handedness||[]);
+ const current=HL;
+ current.read(vid,now,r=>{
+  if(current!==HL||document.hidden)return;
+  if(r?.error){lostCamera();$('msg').textContent='No se pudo reiniciar el detector de manos.';return}
+  lastResponse=performance.now();
+  if(!r||lastResponse-now>350){clearLead();clearSup();return}
+  if(state==='play'){
+   camTiming.detected++;
+   camTiming.detectMs+=r.ms;
+  }
+  readHands(r.landmarks||[],now,r.labels||[]);
+ });
 }
 const CAL={pinOn:.3,pinOff:.48,fOn:.62,fOff:.74,openG:.78,x0:.15,x1:.85,y0:.15,y1:.85,mc:1,hand:'',supHand:'',handSide:0,done:0};try{Object.assign(CAL,JSON.parse(localStorage.getItem('pm_cal4')||'{}'))}catch(e){}
 function otherLab(l){return l==='Left'?'Right':l==='Right'?'Left':''}
@@ -432,12 +438,13 @@ function palmSize(a, aspect){
  return (span(0,5)+span(0,9)+span(0,17)+span(5,17))/4;
 }
 function handInfo(a){
- const d=(i,j)=>Math.hypot(a[i].x-a[j].x,a[i].y-a[j].y),sz=d(0,9)||.001;
+ const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
+ const d=(i,j)=>Math.hypot(a[i].x-a[j].x,(a[i].y-a[j].y)/aspect),sz=d(0,9)||.001;
  const ef=[[8,6],[12,10],[16,14],[20,18]].map(([t,j])=>d(t,0)>d(j,0)*1.12);
  const ext=ef.filter(Boolean).length,pr=d(4,8)/sz,g=(d(8,9)+d(12,9)+d(16,9)+d(20,9))/4/sz;
  const pc={x:(a[0].x+a[5].x+a[9].x+a[17].x)/4,y:(a[0].y+a[5].y+a[9].y+a[17].y)/4};
  const [sx,sy]=handScreen(pc);
- const dz=palmSize(a,vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1);
+ const dz=palmSize(a,aspect);
  return{a,sz,dz,ef,ext,pr,g,sx,sy,x:1-pc.x,y:pc.y,fist:g<CAL.fOn||pr<CAL.pinOn||ext<=1};
 }
 function assignHands(hs,now){
@@ -942,18 +949,19 @@ function tutLogic(dt){if(!tut||state!=='play'||MODE!=='tut')return;tut.t+=dt;if(
 // ================= main loop
 let last=performance.now(),prevPinch=0;
 function loop(now){requestAnimationFrame(loop);
+ adaptResolution(now-last);
  if(useCam&&state==='play'&&now>last){
   camTiming.frames++;camTiming.frameMs+=now-last;
  }
  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(useCam&&!document.hidden)readCam();
  updateArenaMenu(now,dt);
- updateRainSound();RESONANCIA.refresh();
+ updateRainSound();RESONANCIA.refresh();RESONANCIA.music();
  if(state==='cal'){calLogic(dt);return}
  if(state==='menu'||state==='paused'||state==='end')return;
  if(hitSlowT>0){hitSlowT-=dt;if(hitSlowT<=0)hitSlow=1}stopK+=((stopOn?.06:1)-stopK)*Math.min(1,dt*(stopOn?10:5));slow=Math.min(hitSlow,stopK);const sdt=dt*slow;if(!stopOn||MODE!=='avenida')time+=sdt;
  if(!useCam){H.pinch=mouseDown;H.open=!!kb[' ']||!!kb.f;H.vx*=.85;H.vy*=.85}
- H.openT=H.open?(H.openT||0)+dt:0;H.relAgo=(H.relAgo||0)+dt;H.vpk=Math.max(Math.hypot(H.vx,H.vy),H.vpk-dt*5000);P.hitAgo+=dt;if(state==='play'&&!PULSO.duel&&P.hitAgo>3&&P.hp>0)P.hp=Math.min(100,P.hp+5*dt);
+ H.openT=H.open?(H.openT||0)+dt:0;H.relAgo=(H.relAgo||0)+dt;H.vpk=Math.max(Math.hypot(H.vx,H.vy),H.vpk-dt*5000);P.hitAgo+=dt;if(state==='play'&&!PULSO.duel&&!PULSO.storm&&P.hitAgo>3&&P.hp>0)P.hp=Math.min(100,P.hp+5*dt);
  P.st=Math.min(100,P.st+13*dt);P.shieldT=Math.max(0,(P.shieldT||0)-dt);P.shield=P.shieldT>0?1:0;
  if(state==='play'){
   if(H.ok){
@@ -1018,17 +1026,43 @@ function drawOverlay(){const w=ovc.width,h=ovc.height;og.clearRect(0,0,w,h);if(s
 }
 const liteChk=$('liteChk');liteChk.checked=IS_TOUCH&&Math.min(screen.width,screen.height)<500;
 $('grain').style.backgroundImage='url('+ctex(128,128,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)}).image.toDataURL()+')';
-function applyQ(){const lite=liteChk.checked;R.setPixelRatio(lite?1:Math.min(IS_TOUCH?1.5:1.75,devicePixelRatio||1));resize();const sz=lite?1024:2048;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}dust.visible=!lite;$('grain').hidden=lite;CIN.applyQuality(lite)}
+// Ajustar solo el lienzo 3D. La puntería, la interfaz y la cámara siguen
+// usando el mismo espacio incluso si una oleada baja la tasa de fotogramas.
+let maxRatio=1,windowMs=0,frameCount=0,stableWindows=0;
+function adaptResolution(ms){
+ if(state!=='play'||ms<=0||ms>250||document.hidden){
+  windowMs=frameCount=stableWindows=0;
+  return;
+ }
+ windowMs+=ms;frameCount++;
+ if(windowMs<1800)return;
+ const fps=frameCount*1000/windowMs;
+ windowMs=frameCount=0;
+ stableWindows=fps>52?stableWindows+1:0;
+ const current=R.getPixelRatio();
+ let next=current;
+ if(fps<28)next=Math.max(.75,current-.2);
+ if(stableWindows>=3){next=Math.min(maxRatio,current+.1);stableWindows=0}
+ if(Math.abs(next-current)>.01)R.setPixelRatio(next);
+}
+function applyQ(){
+ const lite=liteChk.checked;
+ maxRatio=lite?1:Math.max(1,Math.min(IS_TOUCH?1.5:1.75,devicePixelRatio||1));
+ R.setPixelRatio(maxRatio);
+ resize();const sz=lite?1024:2048;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}dust.visible=!lite;$('grain').hidden=lite;CIN.applyQuality(lite)}
 liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
 <script src="./rainy-avenue.js?v=30"></script>
-<script src="./enfoque.js?v=31"></script>
+<script src="./camara.js?v=32"></script>
+<script src="./enfoque.js?v=32"></script>
 <script src="./environment-art.js"></script>
-<script src="./resonancia.js"></script>
+<script src="./resonancia.js?v=32"></script>
 <script src="./actores.js"></script>
-<script src="./pulso.js?v=31"></script>
-<script src="./avenida.js?v=31"></script>
+<script src="./tormenta.js?v=32"></script>
+<script src="./pulso.js?v=32"></script>
+<script src="./avenida.js?v=32"></script>
+<script src="./sin-red.js?v=32"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>
