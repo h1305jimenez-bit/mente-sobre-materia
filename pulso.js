@@ -4,7 +4,7 @@ const PULSO = (() => {
   duelo: $('pitch').textContent,
   tormenta: TORMENTA.pitch,
   mision: 'Alza un coche, cruza un árbol en la calle y desprende una fachada en cinco etapas.',
-  libre: 'Sin rivales ni reloj. Sostén un objeto un segundo para levantar varios a la vez.'
+  libre: 'Levita sobre la avenida, atrae objetos y practica con la onda de energía sin rivales ni reloj.'
  };
  let selected = 'duelo', mode = null;
  for (const id of Object.keys(pitches)) {
@@ -81,6 +81,7 @@ const PULSO = (() => {
   charge=angle=total=0;
   $('againPause').textContent=mode==='duelo'?'Reiniciar duelo':'Restablecer calle';
   if(storm()){TORMENTA.start();return}
+  VUELO.start();
   if(mode==='libre'){
    $('rnd').textContent='Juego libre';
    big('SIN LÍMITES',1);
@@ -91,7 +92,7 @@ const PULSO = (() => {
   S.add(nyra.g,orb.m,light);
   nyra.shield.scale.setScalar(1);
   duel={shield:MAX_SHIELD,points:0,streak:0,catches:0,blocks:0,turn:0,perfect:false,
-   range:9.6,speed:0,x:0,lift:0,grip:0,recover:0,stagger:0,pulses:0,
+   range:9.6,speed:0,x:0,lift:0,grip:0,recover:0,stagger:0,pulses:0,evades:0,
    phase:'charge',clock:0,elapsed:0,hit:0,quick:0,dodge:0,direction:1,parry:0,notice:'',noticeTime:0,side:1};
   orb.alive=orb.m.visible=false;
   orb.held=null;
@@ -109,6 +110,7 @@ const PULSO = (() => {
   satellites.length=0;
   launches.clear();
   ONDA.reset();
+  VUELO.reset();
   focus=counter=null;
   if(storm())TORMENTA.clear();
   if(mode==='duelo'&&nyra){
@@ -360,6 +362,7 @@ const PULSO = (() => {
    light.intensity=.72+power*1.82;
    if(power===1){
     d.phase='incoming';d.clock=0;
+    d.aimHeight=cam.position.y;
     d.duration=d.shield<=5?2.3:3.2;
     Object.assign(orb,{alive:true,held:null,own:'r',fly:1});
     orb.p.copy(origin);
@@ -409,7 +412,9 @@ const PULSO = (() => {
     P.st=Math.min(100,P.st+16);
    }else{
     const k=Math.min(1,d.clock/d.duration);
-    orb.p.copy(origin).lerp(cam.position,k*.85);
+    // Nyra apunta a la altura al soltar la esfera. La trayectoria queda
+    // fijada y un cambio de altura posterior permite esquivarla.
+    orb.p.copy(origin).lerp(tmp.copy(cam.position).setY(d.aimHeight),k*.85);
     // Curvar el vuelo en coordenadas de pantalla mantiene la esfera al
     // alcance de ambas manos también al girar el teléfono a vertical.
     const lens=cam.projectionMatrix.elements[0];
@@ -423,6 +428,12 @@ const PULSO = (() => {
      message('Bloqueo  ·  +'+75*Math.min(d.streak,4));
      burst(orb.p.clone(),BLUE,16,5);
      tone(470,.32,'triangle',.08,0,750);
+     resetSphere();
+    }else if(k>=1&&Math.abs(cam.position.y-d.aimHeight)>1.8){
+     d.evades++;
+     score(100);
+     message('Esquiva aérea · +'+100*Math.min(d.streak,4));
+     noise(.32,.075,1450);
      resetSphere();
     }else if(k>=1){
      d.streak=0;
@@ -543,7 +554,7 @@ const PULSO = (() => {
   duel.noticeTime=Math.max(0,duel.noticeTime-dt);
   animateRival(sdt);
   if(counter)counterStep(sdt);else sphereStep();
-  if(state==='lose')ONDA.reset();
+  if(state==='lose'){ONDA.reset();VUELO.close()}
   guideLaunches(sdt);
  }
 
@@ -563,6 +574,7 @@ const PULSO = (() => {
    if(duel.shield===0){
     // Dejar que se vea el último impacto antes de presentar el resultado.
     state='victory';
+    VUELO.close();
     ONDA.reset();
     cancelArenaInput();
     duel.clock=0;
@@ -622,7 +634,12 @@ const PULSO = (() => {
   if(P.st<5)return 'Recuperando energía…';
   if(useCam&&H.pinch)return 'Abre la mano para apuntar';
   if(counter)return 'Atrapa el objeto que Nyra te devuelve';
-  if(duel?.phase==='incoming')return useCam?'Cierra la mano sobre la esfera':IS_TOUCH?'Mantén pulsada la esfera':'Mantén el clic sobre la esfera';
+  if(duel?.phase==='incoming'){
+   const offset=cam.position.y-duel.aimHeight;
+   if(Math.abs(offset)>1.8)return offset>0?'La esfera pasará por debajo':'La esfera pasará por encima';
+   if(!duel.turn&&!stopOn)return 'Atrapa la esfera o cambia de altura para esquivarla';
+   return useCam?'Cierra la mano sobre la esfera':IS_TOUCH?'Mantén pulsada la esfera':'Mantén el clic sobre la esfera';
+  }
   if(stopOn)return 'Tiempo detenido';
   if(duel?.phase==='return')return 'Devolviendo la esfera';
   if(duel&&rivalAt(H.x,H.y))return useCam?'Cierra la mano sobre Nyra':IS_TOUCH?'Mantén pulsada a Nyra':'Mantén el clic sobre Nyra';
@@ -668,7 +685,7 @@ const PULSO = (() => {
   const best=Math.max(record,duel.points);
   result=[win?'Escudo roto':'Nyra ganó el duelo',
    duel.points+' puntos · '+(duel.points>record?'Nuevo récord':'Récord de '+best)+
-   '\nCapturas '+duel.catches+' · Bloqueos '+duel.blocks];
+   '\nCapturas '+duel.catches+' · Bloqueos '+duel.blocks+' · Esquivas '+duel.evades];
  }
 
  return {

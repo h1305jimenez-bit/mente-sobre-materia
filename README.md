@@ -11,6 +11,20 @@
 
 En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la mano para dejarlos caer o lánzalos todos juntos.
 
+### Cómo levitar
+
+En [Libre](http://localhost:3000/#libre) y [Duelo](http://localhost:3000/#duelo) puedes subir cuatro metros, mantenerte en el aire y seguir usando las manos. Para probarlo con la cámara, marca **Levitar con la mirada** en el inicio antes de elegir **Jugar con cámara**.
+
+1. Cuando aparezca **Mira al frente**, mira al centro de la pantalla durante un segundo. Mantén la mano de juego a la vista.
+2. Levanta la mirada o inclina ligeramente la cabeza hacia arriba durante medio segundo. Al despegar, vuelve a mirar al frente. La altura aparece junto a **Aterrizar**.
+3. Mira hacia abajo durante medio segundo y vuelve al frente para aterrizar. Si cambias de postura o mueves la cámara, usa **Pausa → Centrar mirada y continuar**.
+
+El detector necesita varias lecturas consecutivas. Si parpadeas o sales del encuadre, vuelve al frente antes de repetir el gesto. La partida se pausa si la cámara pierde de vista la mano de juego por más de 1,6 segundos.
+
+También puedes apuntar con la mano abierta al botón **Levitar** o **Aterrizar** durante un segundo. Con el ratón o la pantalla táctil, pulsa el botón. El atajo de teclado es **L**. Estos controles funcionan aunque dejes desactivada la lectura facial.
+
+En Duelo, espera a que Nyra suelte la esfera y cambia de altura. Una diferencia de más de 1,8 metros al llegar la esfera cuenta como esquiva. Nyra ajusta el siguiente lanzamiento a tu altura. Si ya estás arriba, puedes esquivar aterrizando.
+
 ### Cómo superar Tormenta
 
 Entra en [Tormenta](http://localhost:3000/#tormenta). Abre una palma para detener los núcleos, cierra la mano de juego sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Cierra el otro puño para lanzar. Cuando quede uno, lánzalo al cielo. Al abrir la mano de juego, el núcleo suelto vuelve a su trayectoria.
@@ -39,6 +53,7 @@ Si lanzas varios objetos ligeros seguidos sin órbita, Nyra esquiva el segundo y
 | Jugada | Puntos de escudo que quita | Puntuación base |
 | --- | --- | --- |
 | Bloquear con un objeto | 0 | 75 |
+| Esquivar una esfera cambiando de altura | 0 | 100 |
 | Atrapar el objeto que devuelve Nyra | 0 | 100 |
 | Lanzar un objeto ligero | 1 | 100 |
 | Lanzar un objeto pesado | 2 | 100 |
@@ -60,13 +75,15 @@ python3 -m http.server 3000 --bind 127.0.0.1
 
 Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las manos necesitas HTTPS o localhost y conexión para la primera descarga de MediaPipe y su modelo de detección. La avenida solicita vídeo sin audio y procesa los fotogramas en el dispositivo. La calibración y la elección de cámara se guardan en el navegador si permite el almacenamiento local.
 
+**Levitar con la mirada** usa la misma cámara. El detector facial se inicia solo al activar esta opción y jugar con cámara en Duelo o Libre. Estima el movimiento vertical de los ojos y la cabeza. La referencia de mirada se descarta al terminar la partida. El juego no graba ni envía tus imágenes. Si tu dispositivo va lento al analizar cara y manos a la vez, vuelve al inicio y desmarca la opción.
+
 1. Con luz de frente, muestra las dos manos abiertas hasta que avance la barra.
 2. Cierra solo la mano con la que quieres mover objetos. Mantén las dos manos quietas.
 3. Recorre con esa mano el espacio en que puedas moverte cómodamente. La partida empezará al terminar.
 
 ### Instalar y jugar sin conexión
 
-En un navegador compatible, abre **Ajustes y controles → Guardar sin conexión** y espera a ver la confirmación. Se guardan unos 35 MB en el dispositivo, incluidos los cuatro modos de La avenida y el detector de manos. Vuelve a abrir la misma dirección en el mismo navegador. Puedes usar la opción de instalar la aplicación o añadirla a la pantalla de inicio si tu navegador la ofrece.
+En un navegador compatible, abre **Ajustes y controles → Guardar sin conexión** y espera a ver la confirmación. Se guardan unos 39 MB en el dispositivo, incluidos los cuatro modos de La avenida y los modelos de manos y rostro. Vuelve a abrir la misma dirección en el mismo navegador. Puedes usar la opción de instalar la aplicación o añadirla a la pantalla de inicio si tu navegador la ofrece.
 
 La copia se limita a La avenida. La versión clásica necesita su propia conexión. Para guardar los cambios después de actualizar el juego, pulsa **Actualizar copia sin conexión**. Si el navegador libera espacio o borras los datos del sitio, vuelve a guardar la copia.
 
@@ -78,6 +95,7 @@ La copia se limita a La avenida. La versión clásica necesita su propia conexi�
 | Detener el tiempo | Mantén separadas las manos y muestra la palma de la otra mano hasta 3,5 segundos. Aún puedes mover el objeto sujeto. Relaja la mano para reanudar el tiempo. |
 | Lanzar | Mantén el agarre con la mano de juego. Abre la otra mano y ciérrala en un puño. |
 | Onda en Duelo y Libre | Acerca las dos palmas abiertas y vacías, espera el tono y sepáralas. |
+| Levitar en Duelo y Libre | Mira arriba medio segundo y vuelve al frente. Para aterrizar, mira abajo. |
 
 Para ajustar la distancia, acerca o aleja la mano de juego sin abrirla. El juego usa el tamaño de la palma en tres dimensiones para distinguir ese movimiento de un giro de muñeca. Prueba a levantar una lata y después un coche en **Libre**. El coche tarda más en seguirte, se inclina al acelerar y se estabiliza cuando mantienes quieta la mano.
 
@@ -98,6 +116,7 @@ En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera per
 | Lanzar | Con el objeto sujeto, pulsa **2** o haz clic derecho. | Toca **Lanzar** con el otro dedo. |
 | Detener el tiempo | Mantén **Espacio**. | Mantén **Alto**. |
 | Onda en Duelo y Libre | Mantén **Q** y suéltala después del tono. | Mantén **Onda** y suelta después del tono. |
+| Levitar en Duelo y Libre | Pulsa **L** para subir o aterrizar. | Toca **Levitar** o **Aterrizar**. |
 | Mover la fachada | Sujeta un panel y mantén **F**. | Sujeta un panel y mantén **Alto**. |
 
 La [ciudad y la escuela](http://localhost:3000/ciudad.html) conservan su versión clásica, con controles y opciones de voz propios. Los enlaces anteriores a `duelo.html` y `poderes.html` llevan a La avenida.
@@ -132,7 +151,8 @@ Para usar una captura propia, añade `--reposo /ruta/a/captura.fbx` al final del
 
 ## Archivos y licencias
 
-- `index.html` inicia La avenida y gestiona la calibración. `camara.js` ejecuta [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) con Tasks Vision 0.10.14.
+- `index.html` inicia La avenida y gestiona la calibración. `camara.js` ejecuta [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) y, si lo activas, [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) con Tasks Vision 0.10.14.
+- `vuelo.js` calibra la mirada, descarta gestos incompletos y mueve la cámara en altura. Las pruebas simulan la dirección de los ojos, la inclinación de la cabeza, parpadeos, pérdida del rostro y esquivas en el aire.
 - `sin-red.js` registra el servicio de caché bajo petición. Al cambiar archivos del juego, actualiza la lista de recursos y la versión de la caché. Los archivos externos se comprueban con SHA-256 al guardar la copia.
 - `tormenta.js` genera las oleadas diarias y gestiona los núcleos, los impactos en cadena y las marcas personales.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.

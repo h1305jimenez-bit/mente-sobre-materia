@@ -50,6 +50,7 @@ function pauseGame(reason=''){
   ? 'Apunta con la mano de juego y mantén el cursor un segundo para elegir.'
   : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
  $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
+ $('centerGaze').hidden=!VUELO.active;
  $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
  const info=$('cameraTiming');
  info.hidden=!useCam||camTiming.detected<5||camTiming.frameMs<=0;
@@ -76,6 +77,7 @@ function lostCamera(){
  pauseGame('Se desconectó la cámara');
  $('msg').textContent='Vuelve a conectar la cámara para continuar con gestos.';
  if(state==='paused'){
+  $('centerGaze').hidden=true;
   $('pauseTitle').textContent='Se desconectó la cámara';
   $('pauseHelp').textContent='Puedes seguir sin cámara o volver al inicio para conectarla.';
   $('previewToggle').hidden=$('recalibrate').hidden=true;

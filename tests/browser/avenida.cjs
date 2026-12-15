@@ -928,3 +928,150 @@ test('Dos dedos pueden acercar a Nyra y repelerla con el doble de fuerza',async 
   assert.ok(end.range>close[1]+2);
   assert.deepEqual(errors,[]);
 });
+
+test('Levitación por mirada con calibración, parpadeo, pausa y recuperación del rostro',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    window.faceRequests=0;
+    CAMARA.open=({face})=>{
+      if(!face)throw Error('Detector incorrecto');
+      faceRequests++;
+      return {
+        started:Promise.resolve(true),threaded:true,
+        read(video,ts,done){done({look:video.look})},
+        close(){window.detectorClosed=true}
+      };
+    };
+    $('libre').click();
+    $('gaze').click();
+    hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    let ts=performance.now()+300;
+    const video={readyState:3,currentTime:0};
+    const feed=(n,eyes=0,pitch=0,blink=false)=>{
+      const categories=['Left','Right'].flatMap(side=>[
+        {categoryName:'eyeLookUp'+side,score:Math.max(0,eyes)},
+        {categoryName:'eyeLookDown'+side,score:Math.max(0,-eyes)},
+        {categoryName:'eyeBlink'+side,score:blink?1:0}
+      ]);
+      const data=Array(16).fill(0);
+      data[9]=pitch;
+      video.look=eyes===null?null:CAMARA.gaze({
+        faceBlendshapes:[{categories}],facialTransformationMatrixes:[{data}]
+      });
+      for(let i=0;i<n;i++){
+        ts+=110;
+        video.currentTime+=.11;
+        VUELO.read(video,ts);
+      }
+    };
+    feed(10);
+    feed(3,.4);feed(2,.5,0,true);feed(7,.4);feed(1);
+    advance(15);
+    const safe=VUELO.height===0;
+    feed(6,.37);
+    advance(22);
+    const rising=VUELO.height;
+    feed(7,null);
+    feed(7,-.5);
+    advance(100);
+    const top=VUELO.height;
+    feed(2);feed(3,-.4);
+    pauseGame();
+    const center=!$('centerGaze').hidden;
+    $('centerGaze').click();
+    feed(10,0,.04);
+    feed(6,-.38,.04);
+    pose(140,[505,320]);
+    const landed=VUELO.height;
+    feed(2,0,.04);feed(7,.01,.29);advance(42);
+    const nod=VUELO.height;
+    pauseGame();$('bMenu').click();
+    return {safe,rising,top,landed,nod,center,faceRequests,closed:window.detectorClosed,
+      reset:cam.position.y,state};
+  });
+  assert.ok(result.safe&&result.center&&result.rising>0&&result.rising<4,JSON.stringify(result));
+  assert.equal(result.top,4);
+  assert.equal(result.landed,0);
+  assert.ok(result.nod>2&&result.closed&&result.faceRequests===1);
+  assert.equal(result.reset,1.6);
+  assert.equal(result.state,'menu');
+  assert.deepEqual(errors,[]);
+});
+
+test('Cambiar de altura esquiva una esfera, la siguiente se dirige a la nueva altura',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>$('m_avenida').click());
+  await page.evaluate(()=>advance(155));
+  assert.equal(await page.evaluate(()=>PULSO.state().phase),'incoming');
+  await page.keyboard.press('l');
+  const dodge=await page.evaluate(()=>{
+    advance(180);
+    const d=PULSO.state();
+    const [x,y]=d.rival;
+    return {height:cam.position.y,hp:P.hp,rival:PULSO.rivalAt(x,y)?.kind,points:d.points,evades:d.evades};
+  });
+  assert.deepEqual(dodge,{height:5.6,hp:100,rival:'vinculo',points:100,evades:1});
+  const next=await page.evaluate(()=>{
+    advance(115);
+    const {sphere,aimHeight}=PULSO.state();
+    advance(170);
+    return {hp:P.hp,aimHeight,sphere,evades:PULSO.state().evades};
+  });
+  assert.equal(next.hp,75);
+  assert.equal(next.aimHeight,5.6);
+  assert.equal(next.evades,1);
+  assert.ok(next.sphere[0]>0&&next.sphere[0]<1024&&next.sphere[1]>0&&next.sphere[1]<670);
+  assert.deepEqual(errors,[]);
+});
+
+test('Vuelo opcional con la mano, sin modelo facial, y sin cambiar los otros modos',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    window.calls=0;
+    CAMARA.open=()=>{calls++;throw Error('No se debe cargar el rostro')};
+    $('libre').click();
+    hover('arenaCam');
+  });
+  const airborne=await page.evaluate(()=>{
+    pose(5,[480,300]);
+    hover('flightButton');
+    pose(110,[480,300]);
+    const can=objs.find(o=>o.kind==='avLata'),xy=toScreen(can.p);
+    pose(28,xy);pose(15,xy,'fist');
+    return {height:VUELO.height,calls,held:held===can,xy};
+  });
+  assert.ok(airborne.height>3.9&&airborne.held&&airborne.calls===0,JSON.stringify(airborne));
+  await page.evaluate(()=>{pauseGame();$('bMenu').click();$('tormenta').click()});
+  assert.equal(await page.isVisible('#gazeOption'),false);
+  await page.evaluate(()=>$('m_avenida').click());
+  await page.keyboard.press('l');
+  assert.equal(await page.isVisible('#flightButton'),false);
+  assert.equal(await page.evaluate(()=>{advance(65);return cam.position.y}),1.6);
+  assert.deepEqual(errors,[]);
+});
+
+test('Si falta el detector facial, se mantiene la cámara de manos y funciona el botón',async t=>{
+  const {page,errors}=await openGame(t,{touch:true});
+  await installHands(page);
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{
+    resize();
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    CAMARA.open=()=>({started:Promise.reject(Error('Sin conexión')),close(){}});
+    $('gaze').click();$('arenaCam').click();
+  });
+  assert.match(await page.textContent('#gazeStatus'),/Sin lectura facial/);
+  await page.tap('#flightButton',{force:true});
+  const result=await page.evaluate(()=>{
+    pose(70,[210,340]);
+    return {useCam,height:VUELO.height,active:VUELO.active};
+  });
+  assert.ok(result.useCam&&result.height>3.6&&!result.active,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});

@@ -4,9 +4,15 @@ const CAMARA=(()=>{
  const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
  const model='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
- async function create(){
-  const {FilesetResolver,HandLandmarker}=await import(root+'/vision_bundle.mjs');
+ const faceModel='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+ async function create(face){
+  const {FilesetResolver,HandLandmarker,FaceLandmarker}=await import(root+'/vision_bundle.mjs');
   const files=await FilesetResolver.forVisionTasks(root+'/wasm');
+  if(face)return FaceLandmarker.createFromOptions(files,{
+   baseOptions:{modelAssetPath:faceModel,delegate:'CPU'},runningMode:'VIDEO',numFaces:1,
+   outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true
+  });
   const options={
    baseOptions:{modelAssetPath:model,delegate:typeof document==='undefined'?'CPU':'GPU'},runningMode:'VIDEO',numHands:2,
    minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.4
@@ -19,21 +25,37 @@ const CAMARA=(()=>{
   }
  }
 
- function detect(detector,image,ts){
+ // Solo se comunica el movimiento vertical de ambos ojos y de la cabeza.
+ // Descartar parpadeos y vistas de perfil antes de evaluar un gesto.
+ function gaze(result){
+  const shapes=result.faceBlendshapes?.[0]?.categories;
+  const matrix=result.facialTransformationMatrixes?.[0]?.data;
+  if(!shapes||!matrix||Math.abs(matrix[8])>.52)return null;
+  const score=name=>shapes.find(c=>c.categoryName===name)?.score;
+  const eye=side=>score('eyeLookUp'+side)-score('eyeLookDown'+side);
+  const left=eye('Left'),right=eye('Right'),pitch=matrix[9];
+  if(![left,right,pitch].every(Number.isFinite)||
+    score('eyeBlinkLeft')>.52||score('eyeBlinkRight')>.52||Math.abs(left-right)>.36)return null;
+  return {eyes:(left+right)/2,pitch};
+ }
+
+ function detect(detector,image,ts,face){
   const start=performance.now();
   const r=detector.detectForVideo(image,ts);
+  if(face)return {look:gaze(r),ms:performance.now()-start};
   return {landmarks:r.landmarks,labels:r.handednesses||r.handedness,ms:performance.now()-start};
  }
 
  if(typeof document==='undefined'){
-  let detector;
+  let detector,face;
   self.onmessage=async({data})=>{
    const {frame,ts}=data;
    try{
     if(!frame){
-     detector=await create();
+     face=!!data.face;
+     detector=await create(face);
      self.postMessage({ready:true});
-    }else self.postMessage(detect(detector,frame,ts));
+    }else self.postMessage(detect(detector,frame,ts,face));
    }catch{
     self.postMessage({error:true});
    }finally{frame?.close()}
@@ -41,9 +63,9 @@ const CAMARA=(()=>{
   return;
  }
 
- function open(){
+ function open({face=false}={}){
   let worker=null,detector=null,pending=null,timer=0,closed=false,loading=false;
-  let ready,fail,limit=960;
+  let ready,fail,limit=face?640:960;
   const started=new Promise((resolve,reject)=>{ready=resolve;fail=reject});
   const service={
    started,
@@ -60,10 +82,10 @@ const CAMARA=(()=>{
     ready(false);
    },
    read(video,ts,receive){
-    if(service.busy)return;
+    if(service.busy||(!worker&&!detector))return;
     if(!worker){
      let data;
-     try{data=detect(detector,video,ts)}catch{data=null}
+     try{data=detect(detector,video,ts,face)}catch{data=null}
      receive(data);
      return;
     }
@@ -92,7 +114,7 @@ const CAMARA=(()=>{
    const receive=pending;
    pending=null;
    try{
-    const main=await create();
+    const main=await create(face);
     if(closed){main.close();return}
     detector=main;
     loading=false;
@@ -105,7 +127,7 @@ const CAMARA=(()=>{
 
   if(window.Worker&&window.OffscreenCanvas&&window.createImageBitmap){
    try{
-    worker=new Worker('./camara.js?v=32');
+    worker=new Worker('./camara.js?v=34');
     worker.onerror=e=>{e.preventDefault();fallback()};
     worker.onmessage=({data})=>{
      if(!worker||closed)return;
@@ -118,11 +140,11 @@ const CAMARA=(()=>{
      receive?.(data);
     };
     timer=setTimeout(fallback,30000);
-    worker.postMessage({init:true});
+    worker.postMessage({init:true,face});
    }catch{fallback()}
   }else fallback();
   return service;
  }
 
- return {open};
+ return {open,gaze};
 })();

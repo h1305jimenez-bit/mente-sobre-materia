@@ -156,7 +156,8 @@ const ONDA=(()=>{
    const y=height>width?.71:.705;
    ball.position.copy(camRayPoint(width*.5,height*y,1.35));
    const focal=height*cam.projectionMatrix.elements[5]*.5;
-   ball.scale.setScalar((.027+.045*strength)*size*(-ball.position.z)/focal);
+   const depth=-front.copy(ball.position).applyMatrix4(cam.matrixWorldInverse).z;
+   ball.scale.setScalar((.027+.045*strength)*size*depth/focal);
   }else{
    travel+=tick*26;
    ball.position.copy(origin).addScaledVector(direction,travel);
@@ -224,7 +225,7 @@ const ONDA=(()=>{
   }else if(o.mass<12&&depth<11&&Math.abs(p.x)<5.5){
    const v=body.linvel();
    const k=gather/FULL;
-   velocity.set(-p.x*1.25,(1.55-p.y)*4+1.5,(depth-3.4)*1.3).clampLength(0,8);
+   velocity.set(-p.x*1.25,(1.55+VUELO.height*.6-p.y)*4+1.5,(depth-3.4)*1.3).clampLength(0,8);
    velocity.multiplyScalar(k);
    velocity.y+=1.6;
    body.setLinvel(velocity.lerp(v,Math.exp(-dt*7)),true);

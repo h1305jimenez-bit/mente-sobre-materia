@@ -20,6 +20,19 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
       }
       uniform sampler2D reflection,grain;uniform float time;varying vec4 projected;varying vec3 world;
       #ifdef AVENIDA
+      // Las zonas mojadas se ven completas al levitar. Variar su contorno
+      // sobre el asfalto sin repetir las mismas bandas a lo largo de la calle.
+      float atCorner(vec2 cell){
+        vec3 p=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
+        p+=dot(p,p.yzx+33.33);
+        return fract((p.x+p.y)*p.z);
+      }
+      float damp(vec2 p){
+        vec2 a=floor(p),f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(atCorner(a),atCorner(a+vec2(1.,0.)),f.x),
+                   mix(atCorner(a+vec2(0.,1.)),atCorner(a+1.),f.x),f.y);
+      }
       // Una onda radial por celda, con intervalo y punto de impacto propios.
       // Desvanecer las ondas lejanas evita el parpadeo al ras del suelo.
       vec2 drop(vec2 p){
@@ -36,15 +49,18 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
       #endif
       void main(){vec2 uv=projected.xy/projected.w*.5+.5;
         vec2 n=texture2D(grain,world.xz*.38).rg-.5;
-        float pool=smoothstep(-.75,.6,sin(world.x*.9+sin(world.z*1.8))+sin(world.z*2.4+world.x*.55)*.5+n.x);
         float ripple=sin(16.*world.z+time*3.+n.y*9.);
         #ifdef AVENIDA
+        float wet=.68*damp(world.xz*vec2(.57,.39))+.32*damp(world.xz*1.74);
+        float pool=smoothstep(.22,.72,wet+n.x*.45);
+        pool=mix(pool,.48,smoothstep(14.,55.,length(cameraPosition-world)));
         float nearWater=1.-smoothstep(4.,12.,length(cameraPosition-world));
         vec2 wave=drop(world.xz*1.65)*nearWater*pool;
         n+=wave*1.25;
         uv+=n*vec2(.012,.026);
         ripple*=.35;
         #else
+        float pool=smoothstep(-.75,.6,sin(world.x*.9+sin(world.z*1.8))+sin(world.z*2.4+world.x*.55)*.5+n.x);
         uv+=vec2(n.x*.008,n.y*.011+ripple*.0014);
         #endif
         vec3 c=texture2D(reflection,clamp(uv,.002,.998)).rgb;

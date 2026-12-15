@@ -3,13 +3,13 @@
 (()=>{
  const base=new URL('./',location.href);
  const prefix='mente-avenida:'+base.pathname+':';
- const key=prefix+'33';
+ const key=prefix+'34';
  const url=path=>new URL(path,base).href;
  const assets=[
-  'index.html','juego.webmanifest','sin-red.js?v=33',
-  'cinematic.css?v=26','enfoque.css?v=33','portrait-head.js','cinematic.js?v=30',
-  'vehicles.js?v=30','humans.js?v=30','rainy-avenue.js?v=30','enfoque.js?v=33','camara.js?v=32',
-  'environment-art.js','resonancia.js?v=33','actores.js?v=33','tormenta.js?v=32','onda.js?v=33','pulso.js?v=33','avenida.js?v=33',
+  'index.html','juego.webmanifest','sin-red.js?v=34',
+  'cinematic.css?v=26','enfoque.css?v=34','portrait-head.js','cinematic.js?v=30',
+  'vehicles.js?v=30','humans.js?v=30','rainy-avenue.js?v=34','enfoque.js?v=34','camara.js?v=34','vuelo.js?v=34',
+  'environment-art.js','resonancia.js?v=33','actores.js?v=33','tormenta.js?v=32','onda.js?v=34','pulso.js?v=34','avenida.js?v=33',
   'vendor/three-r128.min.js','vendor/GLTFLoader-r128.js','vendor/rapier.mjs',
   ...['icono-192.png','icono-512.png','simbolo.svg','guante.glb','nyra.glb','avenida.webp',
    'asphalt_04-color.webp','asphalt_04-normal.webp','terrazzo_tiles-color.webp','oak_veneer_01-color.webp',
@@ -23,6 +23,8 @@
   [mp+'wasm/vision_wasm_internal.wasm','+CqObAXgikTMn55+xfhFk1vLsbFQDr6ML0gS+04pF9w='],
   [mp+'wasm/vision_wasm_nosimd_internal.js','q+m2++r4b8tTpe3OOSbILMsGGeGP7U2dnOVh7n9V4FQ='],
   [mp+'wasm/vision_wasm_nosimd_internal.wasm','OLYf6rL9eTTgXL6faLqjCJeKXjt/hcGRO7iuibjvi5c='],
+  ['https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+   'ZBhOIpsmMQe8K4BMZiXbE0H/K7cxh0sLzC/mVE4Lyf8='],
   ['https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
    '+8KjAIDDxVcJO13fwzRpgTLrNBBEzO4yLM+LzzYHzeE=']
  ]);
@@ -64,7 +66,7 @@
   const files=new Set((await cache.keys()).map(req=>req.url));
   if([...assets,...vision.keys()].every(path=>files.has(path))){
    button.textContent='Actualizar copia sin conexión';
-   status.textContent='La avenida y el detector de manos están guardados en este dispositivo.';
+   status.textContent='La avenida y los detectores de manos y mirada están guardados en este dispositivo.';
   }
  }
  present().catch(()=>{});
@@ -78,7 +80,7 @@
     {credentials:'omit',integrity:'sha256-'+vision.get(path)}:{cache:'reload',redirect:'error'}));
    // addAll es atómico. Un fallo de red conserva la última copia completa.
    await cache.addAll(requests);
-   await navigator.serviceWorker.register(url('sin-red.js?v=33'),{scope:base.href,updateViaCache:'none'});
+   await navigator.serviceWorker.register(url('sin-red.js?v=34'),{scope:base.href,updateViaCache:'none'});
    await navigator.serviceWorker.ready;
    for(const prev of await caches.keys()){
     if(prev.startsWith(prefix)&&prev!==key)await caches.delete(prev);
