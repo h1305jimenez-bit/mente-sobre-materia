@@ -55,6 +55,7 @@ window.upgradeVehicles = function(CIN, deps){
  }
  function contactShadow(w, d){
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({map: shadowTex(), transparent: true, depthWrite: false}));
+  m.name = 'contactShadow';
   m.rotation.x = -Math.PI/2; m.position.y = GROUND + 0.012; m.renderOrder = -1;
   return m;
  }
@@ -79,27 +80,45 @@ window.upgradeVehicles = function(CIN, deps){
  const paintCache = {};
  function paint(c){ return paintCache[c] || (paintCache[c] = mat(c, {roughness: 0.22, metalness: 0.45, envMapIntensity: 1.25})); }
 
- function wheel(r, w){
-  mats();
-  const k = 'w'+r+'_'+w;
-  if(!G[k]){
-   const q = G[k] = {};
-   q.tire = new THREE.CylinderGeometry(r, r, w, 28); q.tire.rotateZ(Math.PI/2);
-   q.side = new THREE.TorusGeometry(r*0.86, r*0.14, 8, 28); q.side.rotateY(Math.PI/2);
-   q.rim = new THREE.CylinderGeometry(r*0.64, r*0.64, w*0.5, 24); q.rim.rotateZ(Math.PI/2);
-   q.hub = new THREE.CylinderGeometry(r*0.16, r*0.16, w*0.62, 12); q.hub.rotateZ(Math.PI/2);
-   q.spoke = new THREE.BoxGeometry(w*0.18, r*0.95, r*0.13);
+ // Las cuatro ruedas son rígidas respecto al chasis. Reutilizar una malla
+ // por material y modelo también en las pasadas de sombras y reflejos.
+ function wheels(r, w, track, y, front, rear){
+  const key = [r,w,track,y,front,rear].join('_');
+  if(G[key]) return G[key].clone();
+  const axle = (radius, width)=>new THREE.CylinderGeometry(radius,radius,width,28).rotateZ(Math.PI/2);
+  const tire = axle(r,w);
+  const side = new THREE.TorusGeometry(r*.86,r*.14,8,28).rotateY(Math.PI/2);
+  const rim = axle(r*.64,w*.06);
+  const hub = axle(r*.16,w*.13);
+  const spoke = new THREE.BoxGeometry(w*.055,r*.95,r*.13);
+  const batches = new Map();
+  function addPart(geo, material, x, z, angle=0){
+   if(!batches.has(material)) batches.set(material,{positions:[],normals:[],indices:[]});
+   const {positions,normals,indices}=batches.get(material);
+   const part=geo.clone().rotateX(angle).translate(x,y,z);
+   const offset=positions.length/3;
+   positions.push(...part.attributes.position.array);
+   normals.push(...part.attributes.normal.array);
+   for(const i of part.index.array) indices.push(offset+i);
   }
-  const Q = G[k];
-  const g = new THREE.Group();
-  const t = new THREE.Mesh(Q.tire, M.tire); t.castShadow = true; g.add(t);
-  for(const s of [-1, 1]){ const sw = new THREE.Mesh(Q.side, M.tire); sw.position.x = s*w*0.42; g.add(sw); }
-  const rim = new THREE.Mesh(Q.rim, M.rimDark); g.add(rim);
-  for(const s of [-1, 1]){
-   for(let i=0;i<5;i++){ const sp = new THREE.Mesh(Q.spoke, M.rim); sp.position.x = s*w*0.27; sp.rotation.x = i*Math.PI*2/5; g.add(sp); }
-   const hb = new THREE.Mesh(Q.hub, M.rim); g.add(hb);
+  for(const s of [-1,1]) for(const z of [front,rear]){
+   const x=s*track, face=x+s*w*.52;
+   addPart(tire,M.tire,x,z);
+   for(const edge of [-1,1]) addPart(side,M.tire,x+edge*w*.42,z);
+   // La cara del rin tiene que quedar por fuera de la tapa del neumático.
+   addPart(rim,M.rimDark,face,z);
+   addPart(hub,M.rim,face+s*w*.045,z);
+   for(let i=0;i<5;i++) addPart(spoke,M.rim,face+s*w*.05,z,i*Math.PI/5);
   }
-  return g;
+  const group = G[key] = new THREE.Group();
+  for(const [material,{positions,normals,indices}] of batches){
+   const geometry=new THREE.BufferGeometry();
+   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+   geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+   geometry.setIndex(indices);
+   group.add(new THREE.Mesh(geometry,material));
+  }
+  return group.clone();
  }
 
  function sedan(color, opts){
@@ -132,20 +151,29 @@ window.upgradeVehicles = function(CIN, deps){
   // defensas, parrilla, luces
   g.add(box(W*0.97, 0.16, 0.12, opts.bumper || M.plastic, 0, -0.36, L/2+0.03));
   g.add(box(W*0.97, 0.16, 0.12, opts.bumper || M.plastic, 0, -0.36, -L/2-0.04));
-  g.add(box(0.72, 0.13, 0.03, M.trim, 0, -0.13, L/2+0.02));
-  for(let i=0;i<4;i++) g.add(box(0.68, 0.008, 0.035, M.chrome, 0, -0.18+i*0.033, L/2+0.03));
-  g.add(box(0.5, 0.11, 0.02, M.plate, 0, -0.33, L/2+0.1), box(0.5, 0.11, 0.02, M.plate, 0, -0.18, -L/2-0.03));
+  // El bisel de la carrocería sobresale del perfil nominal.
+  const nose = L/2 + 0.091;
+  g.add(box(0.79, 0.19, 0.044, M.trim, 0, -0.136, nose));
+  for(let i=0;i<3;i++) g.add(box(0.75, 0.011, 0.018, M.chrome, 0, -0.2+i*0.062, nose+0.023));
+  g.add(box(0.47, 0.105, 0.02, M.plate, 0, -0.33, nose+0.013), box(0.47, 0.105, 0.02, M.plate, 0, -0.18, -nose));
   for(const s of [-1, 1]){
-   const hl = box(0.36, 0.09, 0.05, M.head, s*0.63, -0.07, L/2-0.03); hl.rotation.y = s*0.12;
-   hl.add(glowSprite('#ffe9b8', 0.8, 0.4)); g.add(hl);
-   const tl = box(0.4, 0.09, 0.04, M.tail, s*0.6, 0.02, -L/2-0.03);
-   tl.add(glowSprite('#ff2a1c', 0.6, 0.35)); g.add(tl);
+   const housing = box(0.43, 0.145, 0.08, M.rimDark, s*0.635, -0.095, nose-0.018);
+   housing.rotation.y = s*0.09;
+   const hl = box(0.37, 0.071, 0.025, M.head, 0, 0.012, 0.043);
+   const glare = glowSprite('#ffe9c4', 1.32, 0.65);
+   glare.position.z=0.06;
+   hl.add(glare);
+   housing.add(hl);
+   g.add(housing);
+   const tl = box(0.4, 0.09, 0.06, M.tail, s*0.6, 0.02, -nose+0.032);
+   const red = glowSprite('#ff3623', 0.78, 0.48);
+   red.position.z=-0.07;
+   tl.add(red);
+   g.add(tl);
   }
   // piso y llantas
   g.add(box(W*0.9, 0.08, L*0.9, M.under, 0, -0.5, 0));
-  for(const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]){
-   const wh = wheel(0.335, 0.23); wh.position.set(x*(W/2-0.16), GROUND + 0.335, z*wz); g.add(wh);
-  }
+  g.add(wheels(0.335, 0.23, W/2-0.16, GROUND+0.335, wz, -wz));
   g.add(contactShadow(W*1.25, L*1.12));
   return g;
  }
@@ -239,9 +267,7 @@ window.upgradeVehicles = function(CIN, deps){
    const tl = box(0.22, 0.3, 0.04, M.tail, s*1.05, y0 + 0.6, -L/2-0.04); tl.add(glowSprite('#ff2a1c', 0.6, 0.35)); g.add(tl);
   }
   g.add(box(W*0.6, 0.18, L*0.6, M.trim, 0, H/2 + 0.02, -0.5)); // equipo de A/C
-  for(const [x, z] of [[-1, L/2 - 1.9], [1, L/2 - 1.9], [-1, -L/2 + 2.1], [1, -L/2 + 2.1]]){
-   const wh = wheel(0.5, 0.3); wh.scale.setScalar(1); wh.position.set(x*(W/2 - 0.2), -H/2 + 0.5, z); g.add(wh);
-  }
+  g.add(wheels(0.5, 0.3, W/2-0.2, -H/2+0.5, L/2-1.9, -L/2+2.1));
   const sh = contactShadow(W*1.3, L*1.05); sh.position.y = -H/2 + 0.012; g.add(sh);
   return g;
  }

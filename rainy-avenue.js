@@ -6,6 +6,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
   const mirror=camera.clone(), direction=new T.Vector3(), up=new T.Vector3();
   const matrix=new T.Matrix4(), plane=new T.Plane(), clip=new T.Vector4(), corner=new T.Vector4();
   const water=new T.Mesh(alongZ?new T.PlaneGeometry(16,104):new T.PlaneGeometry(240,8),new T.ShaderMaterial({
+    defines:alongZ?{AVENIDA:1}:{},
     uniforms:{reflection:{value:target.texture},projection:{value:matrix},grain:{value:asphalt.normalMap},time:{value:0},litPosts:{value:[new T.Vector3(),new T.Vector3(),new T.Vector3()]},beacon:{value:new T.Vector3()},beaconColor:{value:new T.Color(0,0,0)}},
     transparent:true,depthWrite:false,
     vertexShader:`uniform mat4 projection;
@@ -18,18 +19,47 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         return pow(align,42.)/(1.+.023*dot(delta,delta));
       }
       uniform sampler2D reflection,grain;uniform float time;varying vec4 projected;varying vec3 world;
+      #ifdef AVENIDA
+      // Una onda radial por celda, con intervalo y punto de impacto propios.
+      // Desvanecer las ondas lejanas evita el parpadeo al ras del suelo.
+      vec2 drop(vec2 p){
+        vec2 cell=floor(p);
+        vec3 seed=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
+        seed+=dot(seed,seed.yzx+33.33);
+        vec3 h=fract((seed.xxy+seed.yzz)*seed.zyx);
+        float age=fract(time*(.64+.45*h.y)+h.z);
+        vec2 v=fract(p)-.5-(h.xy-.5)*.41;
+        float r=length(v);
+        float edge=(r-.28*age)*39.;
+        return v/max(.001,r)*edge*exp(-edge*edge)*(1.-age);
+      }
+      #endif
       void main(){vec2 uv=projected.xy/projected.w*.5+.5;
         vec2 n=texture2D(grain,world.xz*.38).rg-.5;
         float pool=smoothstep(-.75,.6,sin(world.x*.9+sin(world.z*1.8))+sin(world.z*2.4+world.x*.55)*.5+n.x);
         float ripple=sin(16.*world.z+time*3.+n.y*9.);
+        #ifdef AVENIDA
+        float nearWater=1.-smoothstep(4.,12.,length(cameraPosition-world));
+        vec2 wave=drop(world.xz*1.65)*nearWater*pool;
+        n+=wave*1.25;
+        uv+=n*vec2(.012,.026);
+        ripple*=.35;
+        #else
         uv+=vec2(n.x*.008,n.y*.011+ripple*.0014);
+        #endif
         vec3 c=texture2D(reflection,clamp(uv,.002,.998)).rgb;
         vec3 eye=normalize(cameraPosition-world);
         vec3 reflected=reflect(-eye,normalize(vec3(n.x*.23,1.,n.y*.23+ripple*.018)));
         float warm=0.;for(int i=0;i<3;i++)warm+=glint(litPosts[i],reflected,world);
         c+=vec3(1.,.53,.19)*warm*2.4+beaconColor*glint(beacon,reflected,world)*2.;
         float grazing=1.-abs(eye.y);
-        gl_FragColor=vec4(c,(.11+.59*pool)*grazing);}`
+        #ifdef AVENIDA
+        c+=vec3(1.,.56,.23)*warm*1.8+vec3(.42,.54,.65)*length(wave);
+        gl_FragColor=vec4(c,(.18+.52*pool)*grazing);
+        #else
+        gl_FragColor=vec4(c,(.11+.59*pool)*grazing);
+        #endif
+      }`
   }));
   water.rotation.x=-Math.PI/2;water.position.set(0,alongZ?.018:.0049,alongZ?-48:-21.5);water.userData.effect=true;scene.add(water);
   const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;
@@ -40,10 +70,10 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
   const halo=new T.SpriteMaterial({map:new T.CanvasTexture(glowCanvas),blending:T.AdditiveBlending,transparent:true,depthWrite:false});
   const lampGlow=halo.clone();lampGlow.color.setHex(0xffb75f);
   const bulbs=lamps.map(lamp=>{
-    const sprite=new T.Sprite(halo);sprite.material=lampGlow;sprite.position.set(1.15,2.54,0);sprite.scale.set(.93,.93,1);
+    const sprite=new T.Sprite(halo);sprite.material=lampGlow;sprite.position.set(1.15,2.54,0);sprite.scale.setScalar(alongZ?2.3:.93);
     lamp.g.add(sprite);return {lamp,sprite,pos:new T.Vector3(),distance:0};
   });
-  const lights=Array.from({length:3},()=>{const l=new T.PointLight(new T.Color(0xffb35f).convertSRGBToLinear(),2.1,16,1.4);scene.add(l);return l;});
+  const lights=Array.from({length:3},()=>{const l=new T.PointLight(new T.Color(0xffb35f).convertSRGBToLinear(),alongZ?3.1:2.1,16,1.4);scene.add(l);return l;});
   const count=small?190:420, coords=new Float32Array(count*2*3);
   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.BufferAttribute(coords,3));
   const rain=new T.LineSegments(geom,new T.ShaderMaterial({

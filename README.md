@@ -12,7 +12,7 @@ En Duelo y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro obje
 
 ### Cómo vencer a Nyra
 
-Atrapa una esfera azul antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la otra palma y sigue moviendo la mano de juego. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
+Mira la mano de Nyra. Cuando recoge el brazo, carga una esfera azul. Cuando lo extiende, la lanza. Atrápala antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la otra palma y sigue moviendo la mano de juego. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
 
 | Jugada | Puntos de escudo que quita | Puntuación base |
 | --- | --- | --- |
@@ -45,6 +45,8 @@ Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las
 | Mover y soltar | Apunta con la mano de juego abierta. Ciérrala cuando veas el nombre del objeto y muévela. Acércala a la cámara para atraerlo. Ábrela para soltarlo. |
 | Detener el tiempo | Muestra la palma de la otra mano hasta 3,5 segundos. Aún puedes mover el objeto sujeto. Relaja la mano para reanudar el tiempo. |
 | Lanzar | Mantén el agarre con la mano de juego. Abre la otra mano y ciérrala en un puño. |
+
+Para ajustar la distancia, acerca o aleja la mano de juego sin abrirla. El juego usa el tamaño de la palma en tres dimensiones para distinguir ese movimiento de un giro de muñeca. Prueba a levantar una lata y después un coche en **Libre**. El coche tarda más en seguirte, se inclina al acelerar y se estabiliza cuando mantienes quieta la mano.
 
 En los menús y para pausar, apunta con la mano de juego a un botón durante un segundo. La cámara se mantiene activa al volver al inicio para navegar con gestos. Puedes apagarla ahí mismo. Si la mano de juego sale de cuadro durante 1,6 segundos, la partida se pausa. Al volver, abre la mano antes de recoger algo.
 
@@ -80,7 +82,7 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren la victoria y la derrota en Duelo, las órbitas en Libre, la misión completa con y sin gestos, la pausa por pérdida de seguimiento, el reinicio, el permiso denegado y la cancelación de la cámara. Inyectan las coordenadas de 21 puntos por mano en el controlador. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren la victoria y la derrota en Duelo, las órbitas en Libre, la misión completa con y sin gestos, la pausa por pérdida de seguimiento, el reinicio, el permiso denegado y la cancelación de la cámara. También comprueban la profundidad al girar la muñeca, la inclinación y sombra del coche, y la pausa de Nyra a mitad de una carga. Inyectan las coordenadas de 21 puntos por mano en el controlador. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Archivos y licencias
 

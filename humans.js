@@ -105,9 +105,10 @@
     geometry.boot = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0.08, Math.PI - 0.08);
     geometry.hair = new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58);
 
-    function panelGeometry(left, back) {
-      var rows = 4;
-      var cols = 2;
+    // Una sola pieza con pliegues que se abre desde la cintura.
+    function coatGeometry() {
+      var rows = 10;
+      var cols = 52;
       var positions = [];
       var uvs = [];
       var indices = [];
@@ -115,12 +116,13 @@
         var v = y / rows;
         for (var x = 0; x <= cols; x++) {
           var u = x / cols;
-          var spread = back ? 0.24 + v * 0.09 : 0.24 + v * 0.12;
-          var px;
-          if (back) px = (u - 0.5) * spread * 2;
-          else px = (0.018 + u * spread) * (left ? -1 : 1);
-          var pz = (back ? -0.105 : 0.105) + Math.sin(u * Math.PI) * (back ? -0.035 : 0.025);
-          positions.push(px, -v * 0.92, pz);
+          var opening = 0.05 + 0.93 * v;
+          var angle = opening + u * (2 * Math.PI - 2 * opening);
+          var fold = Math.sin(u * 14 * Math.PI + v * 1.7) * (0.008 + v * 0.024);
+          var px = Math.sin(angle) * (0.196 + 0.22 * v + fold);
+          var pz = Math.cos(angle) * (0.149 + 0.24 * v + fold) - 0.27 * v * v;
+          var hem = 0.77 - 0.13 * Math.cos(angle) + 0.035 * Math.cos(4 * angle);
+          positions.push(px, -v * hem, pz);
           uvs.push(u, 1 - v);
         }
       }
@@ -138,9 +140,7 @@
       return result;
     }
 
-    geometry.coatLeft = panelGeometry(true, false);
-    geometry.coatRight = panelGeometry(false, false);
-    geometry.coatBack = panelGeometry(false, true);
+    geometry.coat = coatGeometry();
 
     function addMesh(parent, geo, material, position, scale, rotation, shadow) {
       var object = new THREE.Mesh(geo, material);
@@ -182,9 +182,12 @@
       parent.add(leg);
       addTaper(leg, cloth, [0, -0.205, 0], heavy ? 0.082 : 0.075, 0.41, false);
       addJoint(leg, cloth, [0, -0.41, 0.004], [heavy ? 0.073 : 0.066, 0.07, 0.068]);
-      addTaper(leg, cloth, [0, -0.605, 0.006], heavy ? 0.071 : 0.064, 0.39, true);
-      addJoint(leg, material, [0, -0.805, 0.012], [0.064, 0.06, 0.064]);
-      addShoe(leg, material, -0.91);
+      var knee = leg.userData.knee = new THREE.Group();
+      knee.position.y = -0.41;
+      leg.add(knee);
+      addTaper(knee, cloth, [0, -0.195, 0.006], heavy ? 0.071 : 0.064, 0.39, true);
+      addJoint(knee, material, [0, -0.395, 0.012], [0.064, 0.06, 0.064]);
+      addShoe(knee, material, -0.50);
       return leg;
     }
 
@@ -195,9 +198,12 @@
       addJoint(arm, upperMat, [0, 0, 0], [0.071, 0.065, 0.07]);
       addTaper(arm, upperMat, [0, -0.155, 0], 0.061, 0.30, false);
       addJoint(arm, lowerMat, [0, -0.305, 0.004], [0.054, 0.058, 0.054]);
-      addTaper(arm, lowerMat, [0, -0.435, 0.008], 0.051, 0.255, true);
-      if (bracerMat) addMesh(arm, geometry.cylinder, bracerMat, [0, -0.455, 0.008], [0.058, 0.14, 0.058]);
-      addHand(arm, skin, -0.585, side);
+      var elbow = arm.userData.elbow = new THREE.Group();
+      elbow.position.y = -0.305;
+      arm.add(elbow);
+      addTaper(elbow, lowerMat, [0, -0.13, 0.008], 0.051, 0.255, true);
+      if (bracerMat) addMesh(elbow, geometry.cylinder, bracerMat, [0, -0.15, 0.008], [0.058, 0.14, 0.058]);
+      arm.userData.palm = addHand(elbow, skin, -0.28, -side);
       return arm;
     }
 
@@ -321,9 +327,9 @@
       return fabric(color || '#282a30');
     }
 
-    function addRivalCoat(root, suitColor, trim) {
+    function addRivalCoat(root, suitColor) {
       var coat = new THREE.Group();
-      coat.position.set(0, 1.11, -0.01);
+      coat.position.set(0, 1.04, 0);
       root.add(coat);
       var coatMaterial = standard('coat:' + suitColor, suitColor, {
         map: fabricMap,
@@ -331,11 +337,7 @@
         metalness: 0,
         side: THREE.DoubleSide
       });
-      addMesh(coat, geometry.coatBack, coatMaterial, null, null, null, true);
-      addMesh(coat, geometry.coatLeft, coatMaterial, null, null, null, true);
-      addMesh(coat, geometry.coatRight, coatMaterial, null, null, null, true);
-      addMesh(coat, geometry.cylinder, trim, [-0.027, -0.43, 0.115], [0.008, 0.83, 0.008]);
-      addMesh(coat, geometry.cylinder, trim, [0.027, -0.43, 0.115], [0.008, 0.83, 0.008]);
+      addMesh(coat, geometry.coat, coatMaterial);
       return coat;
     }
 
@@ -362,7 +364,8 @@
       while (group.children.length) group.remove(group.children[0]);
       group.userData = {};
 
-      var suit = rivalSuit(d.suit);
+      var color = d.n === 'NYRA' ? '#436380' : d.suit || '#282a30';
+      var suit = rivalSuit(color);
       var dark = fabric('#181b21');
       var skin = skinMats[(cast++ + (d.n || '').length) % skinMats.length];
       var trim = accent(d.c);
@@ -372,25 +375,38 @@
       var lL = addLeg(root, -0.105, 0.91, dark, bootMat, false);
       var lR = addLeg(root, 0.105, 0.91, dark, bootMat, false);
       addMesh(root, geometry.pelvis, dark, [0, 0.82, 0], [1, 1, 0.67]);
-      addMesh(root, geometry.torso, suit, [0, 1.00, 0], [1.03, 0.97, 0.67]);
-      addMesh(root, geometry.vest, suit, [0, 1.03, 0.004], [1.02, 0.89, 0.69]);
-      addMesh(root, geometry.cylinder, dark, [0, 1.04, 0], [0.205, 0.035, 0.14]);
-      addMesh(root, geometry.cylinder, skin, [0, 1.565, -0.012], [0.052, 0.11, 0.052]);
+      var spine = new THREE.Group();
+      spine.position.y = 1;
+      root.add(spine);
+      var upper = new THREE.Group();
+      upper.position.y = -1;
+      spine.add(upper);
+      addMesh(upper, geometry.torso, suit, [0, 1.00, 0], [0.94, 0.97, 0.67]);
+      addMesh(upper, geometry.cylinder, dark, [0, 1.05, 0], [0.206, 0.067, 0.151]);
+      addMesh(upper, geometry.box, trim, [0, 1.05, 0.151], [0.085, 0.034, 0.01]);
+      addMesh(upper, geometry.cylinder, skin, [0, 1.565, -0.012], [0.052, 0.11, 0.052]);
+      addMesh(upper, geometry.cylinder, dark, [0, 1.55, 0], [0.102, 0.09, 0.098]);
 
-      var aL = addArm(root, -0.26, 1.47, suit, suit, skin, -1, dark);
-      var aR = addArm(root, 0.26, 1.47, suit, suit, skin, 1, dark);
-      [aL, aR].forEach(function (arm) {
-        var handGlow = glowSprite(d.c, 0.20, 0.16);
-        handGlow.position.set(0, -0.60, 0.025);
-        arm.add(handGlow);
+      var aL = addArm(upper, -0.235, 1.47, suit, suit, skin, -1, dark);
+      var aR = addArm(upper, 0.235, 1.47, suit, suit, skin, 1, dark);
+      [aL, aR].forEach(function (arm, i) {
+        var side = i ? 1 : -1;
+        var elbow = arm.userData.elbow;
+        addMesh(upper, geometry.box, dark, [side * 0.063, 1.38, 0.146],
+          [0.047, 0.365, 0.022], [0.02, side * 0.21, -side * 0.36]);
+        addMesh(elbow, geometry.cylinder, trim, [0, -0.21, 0.008], [0.059, 0.012, 0.059]);
+        var handGlow = glowSprite(d.c, 0.25, 0.28);
+        handGlow.position.set(0, -0.29, 0.025);
+        elbow.add(handGlow);
       });
       var tile = d.n === 'NYRA' ? 2 : ((d.n || '').length + cast) % 4;
       var hair = d.n === 'EL GRIS' ? '#777b82' : d.n === 'NYRA' ? '#182333' : '#28211e';
-      var head = addPortraitHead(root, skin, tile, hair, d.c);
-
-      addMesh(root, geometry.cylinder, trim, [0, 1.505, 0.006], [0.145, 0.018, 0.12]);
-      addMesh(root, geometry.cylinder, trim, [0, 0.985, 0.142], [0.008, 0.16, 0.008], [0, 0, Math.PI / 2]);
-      var coat = addRivalCoat(root, d.suit || '#282a30', trim);
+      var head = addPortraitHead(upper, skin, tile, hair, d.c);
+      if (d.n === 'NYRA') {
+        addJoint(head, fabric(hair), [0, 0.111, -0.102], [0.082, 0.076, 0.081]);
+        addJoint(head, fabric(hair), [0, -0.012, -0.093], [0.104, 0.138, 0.062]);
+      }
+      var coat = addRivalCoat(root, color);
 
       var aura = makeAura(d.c, 0.12, 1, false);
       aura.scale.set(0.76, 1.12, 0.66);
@@ -419,6 +435,7 @@
         aura: aura,
         shield: shield,
         orb: orb,
+        spine: spine,
         coat: coat,
         head: head,
         arms: [aL, aR],

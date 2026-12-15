@@ -147,10 +147,10 @@ async function installHands(page) {
       }
       return points;
     };
-    window.pose = (count,point,lead='open',other='relaxed') => {
+    window.pose = (count,point,lead='open',other='relaxed',transform=points=>points) => {
       for(let i=0;i<count;i++){
         const hands=[];
-        if(lead)hands.push(['Right',hand(point,lead)]);
+        if(lead)hands.push(['Right',transform(hand(point,lead))]);
         if(other)hands.push(['Left',hand([230,310],other)]);
         if(i%2)hands.reverse();
         readHands(hands.map(h=>h[1]),last+17,hands.map(h=>[{categoryName:h[0],score:1}]));
@@ -394,5 +394,91 @@ test('Libre permite soltar una órbita, lanzar otra y volver a la misión',async
   });
   assert.equal(await page.evaluate(()=>AVENIDA.state().stage),1);
   assert.equal(await page.evaluate(()=>PULSO.active),false);
+  assert.deepEqual(errors,[]);
+});
+
+
+test('Girar la palma conserva la distancia y acercarla atrae el objeto sin saltos',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',supHand:'Left',done:1});
+    hover('libre');
+    hover('arenaCam');
+  });
+  const depth=await page.evaluate(()=>{
+    advance(3);
+    const can=objs.find(o=>o.kind==='avLata'), point=toScreen(can.p);
+    pose(30,point);
+    pose(10,point,'fist');
+    const distance=holdD;
+    const transform=scale=>points=>{
+      const {x,y}=points[9];
+      return points.map(p=>({
+        x:x+(p.x-x)*.5*scale, y:y+(p.y-y)*scale, z:(p.x-x)*Math.sin(Math.PI/3)*scale
+      }));
+    };
+    pose(30,point,'fist','relaxed',transform(1));
+    const tilted=holdD;
+    pose(1,point,'fist','relaxed',transform(1.5));
+    const first=holdD;
+    pose(35,point,'fist','relaxed',transform(1.5));
+    return {distance,tilted,first,close:holdD,held:held===can,throws:AVENIDA.state().throws};
+  });
+  assert.ok(depth.held);
+  assert.equal(depth.throws,0);
+  assert.equal(depth.distance,depth.tilted);
+  assert.ok(depth.first>depth.distance*.96);
+  assert.ok(depth.close<depth.distance*.7);
+  assert.deepEqual(errors,[]);
+});
+
+test('Al levantar un coche la sombra permanece en el suelo y el balanceo se amortigua',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>{$('libre').click();$('m_avenida').click()});
+  const lift=await page.evaluate(()=>{
+    advance(3);
+    const car=objs.find(o=>o.kind==='coche');
+    const shadow=car._av.shadow;
+    const initial=shadow.getWorldPosition(new V());
+    const opacity=shadow.material.opacity;
+    grip(car);
+    H.x=innerWidth*.55;H.y=innerHeight*.33;
+    const tilt=()=>Math.hypot(car.m.quaternion.x,car.m.quaternion.z);
+    advance(14);
+    const leaning=tilt();
+    advance(125);
+    const end=shadow.getWorldPosition(new V());
+    return {mass:car.rb.mass(),height:car.p.y,leaning,settled:tilt(),
+      grounded:initial.y===end.y && Math.abs(end.x-car.p.x)<.001 && Math.abs(end.z-car.p.z)<.001,
+      softer:shadow.material.opacity<opacity && shadow.visible};
+  });
+  assert.ok(lift.grounded && lift.softer && lift.height>2);
+  assert.ok(lift.leaning>.02 && lift.settled<.01);
+  assert.ok(Math.abs(lift.mass-150)<.01);
+  await page.evaluate(()=>$('bMenu').click());
+  assert.equal(await page.evaluate(()=>!!S.getObjectByName('contactShadow')),false);
+  assert.deepEqual(errors,[]);
+});
+
+test('Detener el tiempo inmoviliza la pose de Nyra y la esfera que está cargando',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>$('m_avenida').click());
+  const pose=await page.evaluate(()=>{
+    advance(39);
+    const model=S.getObjectByName('Nyra'), orb=model.getObjectByName('Carga');
+    const frame=()=>orb.getWorldPosition(new V());
+    const start=frame();
+    advance(20);
+    kb.f=1;
+    advance(4);
+    const middle=frame(), scale=orb.scale.x, clock=PULSO.state().elapsed;
+    advance(30);
+    const still=stopOn && orb.visible && middle.equals(frame()) && scale===orb.scale.x && clock===PULSO.state().elapsed;
+    kb.f=0;
+    advance(25);
+    return {still,moved:start.distanceTo(middle),resumed:frame().distanceTo(middle)};
+  });
+  assert.ok(pose.still && pose.moved>.1 && pose.resumed>.05);
   assert.deepEqual(errors,[]);
 });

@@ -24,7 +24,9 @@ const PULSO = (() => {
 
  function createRival() {
   nyra = makeRival(RIVALS.find(r=>r.n==='NYRA'));
+  nyra.g.name='Nyra';
   nyra.g.scale.setScalar(1.24);
+  nyra.orb.name='Carga';
   // Borde luminoso en ángulos rasantes, transparente delante del rostro.
   nyra.shield.material.dispose();
   nyra.shield.material=new THREE.ShaderMaterial({
@@ -201,34 +203,48 @@ const PULSO = (() => {
   const d=duel, t=d.elapsed;
   const charging=d.phase==='charge';
   const power=charging?Math.min(1,d.clock/(d.turn===0?2:1.35)):0;
-  const castingArm=d.phase==='incoming'?Math.max(0,1-d.clock/.85):0;
-  const x=2.15*Math.sin(t*.69);
-  nyra.g.position.set(x,.38+.16*Math.sin(t*2.35),-8.8+.52*Math.sin(t*.8)-d.hit);
-  nyra.g.rotation.y=Math.atan2(-x,-nyra.g.position.z)+d.side*.19*(power-castingArm);
-  nyra.g.rotation.z=.07*Math.sin(t*.69);
-  nyra.head.rotation.y=-d.side*.14*(power-castingArm);
-  nyra.g.rotation.x=-d.hit*.42;
-  nyra.lL.rotation.z=-.16;
-  nyra.lR.rotation.z=.14;
-  nyra.lL.rotation.x=.31+Math.sin(t*1.8)*.18;
-  nyra.lR.rotation.x=-.2+Math.sin(t*2)*.12;
+  // La mano recoge la esfera y se extiende justo antes de soltarla.
+  // Todos los movimientos comparten el reloj que se detiene con la palma.
+  const reach=charging?THREE.MathUtils.smoothstep(power,.78,1):
+   d.phase==='incoming'?1-THREE.MathUtils.smoothstep(d.clock,.08,.84):0;
+  const gather=THREE.MathUtils.smoothstep(power,0,.75)*(1-reach);
+  const drift=Math.sin(t*.69), breath=Math.sin(t*2.35);
+  const x=2.15*drift;
+  const guard=.5+.5*Math.sin(t*1.6);
+  const twist=.28*Math.cos(t*1.25)+d.side*(.37*gather-.43*reach);
+  nyra.g.position.set(x,.38+.16*breath,-8.8+.52*Math.sin(t*.8)-d.hit);
+  nyra.g.rotation.set(-d.hit*.42,Math.atan2(-x,-nyra.g.position.z),.06*drift);
+  nyra.spine.rotation.set(.05+.13*reach-.09*gather,twist,-.07*Math.cos(t*.69));
+  nyra.head.rotation.set(.11+.035*breath,-twist*.87,.04*Math.cos(t*.69));
   for(const [i,arm] of nyra.arms.entries()){
-   const casting=(i===0?-1:1)===d.side;
-   arm.rotation.x=casting?-.72-power*1.14-castingArm*.9:-.22-Math.sin(t*2.1)*.16;
-   arm.rotation.z=(i===0?-1:1)*(casting?.74:.38);
+   const side=i===0?-1:1;
+   const active=side===d.side;
+   const pull=active?gather:0, push=active?reach:0;
+   const balance=active?0:gather+reach;
+   const rest=(i?guard:1-guard)*(1-gather-reach);
+   arm.rotation.set(-.14-.42*pull-1.29*push+.32*balance-.28*rest,
+    side*(.22*pull-.1*push),side*(.35+.56*pull-.17*push+.22*balance+.09*breath+.33*rest));
+   arm.userData.elbow.rotation.set(-.32-1.46*pull+.11*push-1.04*rest,-side*.25*rest,-side*(.14+.12*pull+.34*rest));
+   const leg=nyra.legs[i];
+   const stride=side*(.66+.27*Math.sin(t*1.38)+twist*.44);
+   leg.rotation.set(-.26+.44*stride,side*.26,side*(.19+.04*breath));
+   leg.userData.knee.rotation.x=.49-.23*stride;
   }
-  nyra.coat.rotation.x=Math.sin(t*2.4)*.09;
+  nyra.coat.rotation.set(.12+.09*Math.sin(t*2.35-.7),-.13*Math.cos(t*1.38),.1*Math.cos(t*.69));
   nyra.aura.material.opacity=.09+power*.08;
   nyra.shield.material.uniforms.glow.value=.46+power*.24+d.hit*2.4;
   nyra.orb.visible=charging;
-  nyra.orb.position.set(d.side*.81,1.52,.68);
-  nyra.orb.scale.setScalar(.6+power*1.65);
   center.copy(nyra.g.position);
   center.y+=1.25;
   if(charging){
+   const hand=(d.side===1?nyra.aR:nyra.aL).userData.palm;
+   hand.getWorldPosition(tmp);
+   nyra.g.worldToLocal(tmp);
+   nyra.orb.position.set(tmp.x+d.side*.06,tmp.y+.17*(1-reach),tmp.z+.14+power*.13);
+   nyra.orb.scale.setScalar(.56+power*1.17);
    nyra.orb.getWorldPosition(origin);
    light.position.copy(origin);
-   light.intensity=1+power*3;
+   light.intensity=.72+power*1.82;
    if(power===1){
     d.phase='incoming';d.clock=0;
     d.duration=d.shield<=5?2.3:3.2;

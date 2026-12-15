@@ -319,11 +319,13 @@
  function attachBody(object, options) {
   options = options || {};
   const kind = options.type || 'dynamic';
+  const vehicle = ['coche', 'patrulla', 'bus', 'avBlindado'].includes(object.kind);
+  const mass = Math.max(0.05, object.mass || 1);
   const quaternion = object.m.quaternion;
   const descriptor = bodyType(kind)
    .setTranslation(object.p.x, object.p.y, object.p.z)
    .setRotation({ x: quaternion.x, y: quaternion.y, z: quaternion.z, w: quaternion.w })
-   .setAdditionalMass(Math.max(0.05, object.mass || 1))
+   .setAdditionalMass(vehicle ? 0 : mass)
    .setCanSleep(true);
   if (kind === 'dynamic') {
    descriptor.setLinearDamping(options.linearDamping === undefined ? 0.16 : options.linearDamping);
@@ -344,18 +346,28 @@
    vel: { x: 0, y: 0, z: 0 },
    ang: { x: 0, y: 0, z: 0 },
    force: { x: 0, y: 0, z: 0 },
-   torque: { x: 0, y: 0, z: 0 },
+   vehicle,
+   shadow: vehicle && object.m.getObjectByName('contactShadow'),
    wasHeld: false,
    wasFrozen: false,
    persistent: options.persistent !== false,
    glassBurst: false
   };
   for (const spec of specs) {
-   const collider = world.createCollider(colliderDesc(spec), rigidBody);
+   const shape = colliderDesc(spec);
+   // Los vehículos tienen un solo volumen. Su distribución de masa da a
+   // Rapier la inercia de la carrocería en los rebotes y los aterrizajes.
+   if (vehicle) shape.setMass(mass);
+   const collider = world.createCollider(shape, rigidBody);
    handles.push(collider.handle);
    colliderOwners.set(collider.handle, object);
   }
   if (kind === 'dynamic') rigidBody.recomputeMassPropertiesFromColliders();
+  if (data.shadow) {
+   data.shadow.castShadow = data.shadow.receiveShadow = false;
+   S.add(data.shadow);
+   groundShadow(object, data.shadow);
+  }
   object.rb = rigidBody;
   object._av = data;
   object.asleep = 1;
@@ -366,6 +378,7 @@
  function removeBody(object) {
   const data = object && object._av;
   if (!data) return;
+  if (data.shadow) S.remove(data.shadow);
   for (const handle of data.colliders) colliderOwners.delete(handle);
   if (world && data.rb && data.rb.isValid()) {
    try { world.removeRigidBody(data.rb); } catch (error) { console.warn('Avenida: no se pudo retirar un cuerpo', error); }
@@ -385,7 +398,7 @@
   const data = object._av;
   if (data.type !== 'dynamic') {
    data.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-   data.rb.setAdditionalMass(Math.max(0.05, object.mass || 1), true);
+   if (!data.vehicle) data.rb.setAdditionalMass(Math.max(0.05, object.mass || 1), true);
    data.rb.recomputeMassPropertiesFromColliders();
    data.rb.setLinearDamping(0.16);
    data.rb.setAngularDamping(0.34);
@@ -433,6 +446,7 @@
   objective.hidden = true;
   document.body.classList.remove('avenida');
   for (const object of managed) {
+   if (object._av?.shadow) S.remove(object._av.shadow);
    object.rb = null;
    object._av = null;
   }
@@ -477,7 +491,7 @@
   const seen = new Set();
   S.updateMatrixWorld(true);
   S.traverse(function (o) {
-   if (!(o.isMesh || o.isSprite) || !o.geometry || o.parent === S) return;
+   if (!(o.isMesh || o.isSprite) || !o.geometry || o.parent === S || o.userData.distant) return;
    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
    const bs = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
    if (bs.radius < 300 && bs.center.z < -95 && bs.center.y > 12) seen.add(o);
@@ -488,26 +502,26 @@
  function applyOvercast() {
   hideFarSkyline();
   CIN.applyArenaMood(ID);
-  S.fog.color.copy(col('#687780'));
-  S.fog.near = 14;
-  S.fog.far = 103;
+  S.fog.color.copy(col('#aab7c1'));
+  S.fog.near = 6;
+  S.fog.far = 159;
   R.toneMappingExposure = 0.72;
-  hemi.color.copy(col('#c4ccd0'));
-  hemi.groundColor.copy(col('#4b5050'));
+  hemi.color.copy(col('#acc9e4'));
+  hemi.groundColor.copy(col('#3b4655'));
   hemi.intensity = 0.72;
   amb.intensity = 0.15;
-  sun.color.copy(col('#d4d9d9'));
+  sun.color.copy(col('#ffe4c1'));
   sun.intensity = 0.56;
   sun.position.set(-18, 28, -46);
   sun.target.position.set(0, 0, -32);
   sun.shadow.radius = 3;
   sun.shadow.bias = -0.00025;
-  fill.color.copy(col('#aab6bd'));
-  fill.intensity = 0.28;
+  fill.color.copy(col('#bfd7ef'));
+  fill.intensity = 0.38;
   S.traverse(function (object) {
    const uniforms = object.material && object.material.uniforms;
    if (!uniforms || !uniforms.uTop || !uniforms.uMid || !uniforms.uLow || !uniforms.uHaze) return;
-   // Cielo nublado propio: gris suave, sin sol ni nubes cálidas (las del atardecer parecían bloques flotando).
+   // Nubosidad azul sobre el último claro de luz al fondo de la avenida.
    if (!object.userData.avOvercastMat) {
     object.userData.avOvercastMat = new THREE.ShaderMaterial({
      side: object.material.side, depthWrite: false, fog: false,
@@ -518,9 +532,14 @@
       'float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}' +
       'float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}' +
       'void main(){vec3 d=normalize(vDir);float h=d.y;' +
-      'vec3 top=vec3(.16,.23,.29),hor=vec3(.43,.5,.54);' +
-      'vec3 c=mix(hor,top,smoothstep(0.,.55,h));' +
-      'if(h>0.){vec2 uv=d.xz/(h+.18)*.9+vec2(uTime*.004,uTime*.002);float n=fb(uv);c=mix(c,c*.78,smoothstep(.35,.85,n)*smoothstep(.0,.25,h));c+=vec3(.05)*smoothstep(.55,.9,fb(uv*1.7+3.1));}' +
+      'vec3 top=vec3(.085,.16,.235),hor=vec3(.61,.68,.72);' +
+      'vec3 c=mix(hor,top,smoothstep(0.,.52,h));' +
+      'vec2 uv=d.xz/(max(0.,h)+.13)*1.45+vec2(uTime*.004,uTime*.002);' +
+      'float n=fb(uv)+.24*fb(uv*2.8+3.1);' +
+      'float cloud=smoothstep(.4,.88,n)*smoothstep(0.,.16,h);' +
+      'float light=pow(max(0.,dot(d,normalize(vec3(-.09,.08,-1.)))),36.);' +
+      'c*=1.-cloud*.38;' +
+      'c+=vec3(.33,.17,.054)*light*(1.-cloud);' +
       'if(h<0.)c=hor*.85;' +
       'gl_FragColor=vec4(c,1.);}'
     });
@@ -1087,15 +1106,19 @@
    ay *= scale;
    az *= scale;
   }
-  if (mass > 60) {
-   const phase = performance.now() * 0.006 + body.handle * 0.37;
-   const sway = Math.min(3.2, Math.log2(mass) * 0.31);
-   ax += Math.sin(phase) * sway;
-   az += Math.cos(phase * 0.83) * sway * 0.42;
-   data.torque.x = Math.sin(phase * 0.71) * mass * 0.16;
-   data.torque.y = Math.cos(phase * 0.55) * mass * 0.08;
-   data.torque.z = -Math.sin(phase) * mass * 0.22;
-   body.addTorque(data.torque, true);
+  if (data.vehicle) {
+   // El techo apunta en la dirección de la aceleración. Relajar el giro
+   // hacia la vertical al frenar sin cambiar el rumbo del vehículo.
+   const q = body.rotation();
+   const upX = 2 * (q.x * q.y - q.w * q.z);
+   const upZ = 2 * (q.y * q.z + q.w * q.x);
+   const rate = body.angvel();
+   const lean = Math.min(0.009, 0.24 / Math.max(1, Math.hypot(ax, az)));
+   const response = 1 - Math.exp(-10 * STEP);
+   data.ang.x = rate.x + (5 * (az * lean - upZ) - rate.x) * response;
+   data.ang.y = rate.y * Math.exp(-3 * STEP);
+   data.ang.z = rate.z + (5 * (upX - ax * lean) - rate.z) * response;
+   body.setAngvel(data.ang, true);
   }
   // Alinear el tronco con los carriles al arrastrarlo al centro. La mano
   // controla su posición y Rapier sigue resolviendo el peso y los contactos.
@@ -1124,7 +1147,11 @@
   if (y > 14) y = 14;
   data.rb.setGravityScale(1, true);
   data.rb.setLinvel({ x, y, z }, true);
-  if (thrown) {
+  if (thrown && data.vehicle) {
+   // Conservar el balanceo del agarre y el impulso de la mano al soltar.
+   const w = data.rb.angvel();
+   data.rb.setAngvel({ x: w.x + z * 0.047, y: w.y + x * 0.035, z: w.z - x * 0.047 }, true);
+  } else if (thrown) {
    const angularScale = Math.max(0.24, Math.min(1, 3.2 / Math.sqrt(mass)));
    data.rb.setAngvel({ x: object.spin.x * angularScale, y: object.spin.y * angularScale, z: object.spin.z * angularScale }, true);
   }
@@ -1300,6 +1327,18 @@
   });
  }
 
+ function groundShadow(object, shadow) {
+  const p = object.p, q = object.m.quaternion;
+  const height = Math.max(0, p.y - object.hh);
+  shadow.visible = height < 7 && object.m.visible;
+  if (!shadow.visible) return;
+  const yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
+  shadow.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
+  shadow.position.set(p.x, 0.023, p.z);
+  shadow.scale.setScalar(1 + height * 0.14);
+  shadow.material.opacity = 0.94 / (1 + height * height * 0.77);
+ }
+
  function syncBodies() {
   for (const object of managed) {
    const data = object._av;
@@ -1311,6 +1350,7 @@
    object.p.set(position.x, position.y, position.z);
    object.m.position.copy(object.p);
    object.m.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+   if (data.shadow) groundShadow(object, data.shadow);
    object.v.set(velocity.x, velocity.y, velocity.z);
    object.spin.set(angular.x, angular.y, angular.z);
    // La física clásica omite estos cuerpos. Rapier debe devolverlos al selector.

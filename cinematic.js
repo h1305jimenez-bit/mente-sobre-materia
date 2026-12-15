@@ -1344,7 +1344,7 @@ function createCinematic(ctx){
     g.stroke();
    }
   }, { roughness: 0.84, metalness: 0.04, envMapIntensity: 1.1 }, [3, 28], 0.03);
-  registerSurface(asph, 'asphalt', { rep: [3, 28], tint: '#d4d6dc', normalScale: 0.9, wet: true });
+  registerSurface(asph, 'asphalt', { rep: [3, 28], tint: '#8998aa', normalScale: 0.78, wet: true });
 
   const flat = (w, d, m, x, y, z)=>{
    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m);
@@ -1357,8 +1357,9 @@ function createCinematic(ctx){
   streetG.userData.road = asph;
 
   // Road markings: double yellow centerlines, lane dividers, crosswalk, storm drains & manholes
-  const lineM = mat('#e4dfd2', { roughness: 0.65 });
-  const yelM = mat('#e6b42c', { roughness: 0.62 });
+  const lineM = mat('#aaa99f', { roughness: 0.76 });
+  registerSurface(lineM, 'asphaltNormalOnly', { rep: [1, 4], normalScale: 0.55 });
+  const yelM = mat('#cb9b3e', { roughness: 0.62 });
   for(let z=20;z>-120;z-=6.5){
    flat(0.11, 3.2, yelM, -0.14, 0.012, z);
    flat(0.11, 3.2, yelM, 0.14, 0.012, z);
@@ -1406,7 +1407,7 @@ function createCinematic(ctx){
 
   // Avenue Canyon Buildings using the 3 photographic full buildings from ./assets/fachadas.webp
   const awningCols = ['#7e2424', '#1f4438', '#263858', '#6a4a24'];
-  const shopGlows = ['#ffd698', '#a8dcff', '#ffc0a0', '#ffe8be'];
+  const shopLamp = mat('#ffdda8', {emissive:col('#ffab56'),emissiveIntensity:1.85});
   const BB = (x, z, w, d, h)=>{
    const k = Math.floor(Math.random() * 3);
    const mp = FAC[k % FAC.length].clone();
@@ -1440,22 +1441,13 @@ function createCinematic(ctx){
     A(box(w*0.35, 2.2, d*0.35, '#414046', x, h + 1.4, z));
    }
 
-   // Glowing recessed ground-floor storefronts & fabric awnings facing the avenue
-   if(Math.abs(x) > 20){
-    const faceX = x - Math.sign(x)*(w/2 + 0.03);
-    const glowC = shopGlows[Math.floor(Math.random()*shopGlows.length)];
-    A(box(0.12, 3.4, d*0.82, new THREE.MeshStandardMaterial({
-     color: col('#1a1f28'),
-     emissive: col(glowC),
-     emissiveIntensity: 0.46,
-     roughness: 0.14,
-     metalness: 0.25,
-     envMapIntensity: 1.4
-    }), faceX, 1.85, z));
-    // Awning overhang
-    const aw = box(1.1, 0.16, d*0.84, mat(awningCols[Math.floor(Math.random()*awningCols.length)], { roughness: 0.82 }), faceX - Math.sign(x)*0.52, 3.65, z);
-    aw.rotation.z = Math.sign(x)*0.22;
+   // El escaparate ya está en la textura. Iluminar el alero sin cubrir el cristal.
+   if(Math.abs(x)>20 && z>-100){
+    const side = Math.sign(x), faceX = x - side*w/2;
+    const aw = box(1.1, 0.12, d*0.84, mat(awningCols[Math.floor(Math.random()*awningCols.length)], { roughness: 0.82 }), faceX - side*0.52, 3.65, z);
+    aw.rotation.z = side*0.22;
     A(aw);
+    A(box(0.08,0.042,d*0.77,shopLamp,faceX-side*0.84,3.49,z));
    }
    if(Math.random() < 0.4){
     const g = glowSprite('#ff3030', 3.2, 0.9);
@@ -1474,8 +1466,21 @@ function createCinematic(ctx){
     z -= d + 0.6;
    }
   }
+  // Dos filas escalonadas y las azoteas comparten una sola llamada de dibujo.
+  const heights = [19,26,15,21,12,7,11,24,16,25,22];
+  const skyline = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+   new THREE.MeshStandardMaterial({map:FAC[2],emissiveMap:EMI[2],emissive:col('#ffdbac'),
+    emissiveIntensity:.78,roughness:.82}), heights.length*3);
+  const building = new THREE.Matrix4();
+  heights.forEach((h,i)=>{
+   const x=(i-5)*9, z=-116-(i%3)*3, rear=h*.7+7;
+   skyline.setMatrixAt(3*i, building.makeScale(8.1,h,8).setPosition(x,h/2,z));
+   skyline.setMatrixAt(3*i+1, building.makeScale(3,1.4,4).setPosition(x+1,h+.7,z));
+   skyline.setMatrixAt(3*i+2, building.makeScale(9,rear,8).setPosition(x-4,rear/2,-136));
+  });
+  skyline.userData.distant=true;
+  A(skyline);
   for(let x=-44;x<=44;x+=14){
-   BB(x, -124 - Math.random()*6, 15.2, 12, 32 + Math.random()*54);
    BB(x, 30, 15.2, 12, 30 + Math.random()*40);
   }
   applyQuality(isLite);
@@ -2181,7 +2186,7 @@ function createCinematic(ctx){
  function update(dt, state){
   const t = performance.now() * 0.001;
   if(skyMesh && skyMesh.visible){
-   skyMesh.material.uniforms.uTime.value = t;
+   skyMesh.material.uniforms.uTime.value = state.skyTime ?? t;
   }
 
   // Time-stop CSS visual cue
