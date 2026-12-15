@@ -109,6 +109,14 @@ En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera per
 
 **Pausa** permite recalibrar, ocultar el vídeo, reiniciar o volver al inicio. Con la cámara activa, muestra los FPS y el tiempo medio de procesamiento de MediaPipe desde el inicio o la última reanudación. La medición excluye la captura de vídeo y la presentación en pantalla. En navegadores compatibles, un Web Worker procesa un único fotograma a la vez. Si la frecuencia baja de 28 FPS, se reduce la resolución 3D. Se recupera gradualmente cuando supera los 52 FPS de forma sostenida. Si el juego va lento, activa **Modo ligero** antes de encender la cámara para solicitar vídeo de 854 × 480 en vez de 1280 × 720.
 
+## Imagen y rendimiento en Chrome
+
+Prueba **Libre** para comparar la calle a ras del suelo y desde el aire. Levanta un coche y suéltalo desde lo alto. La velocidad del impacto determina el volumen del sonido y la intensidad del temblor. El agua se desplaza al caer y los golpes fuertes agrietan el parabrisas. **Restablecer calle** recupera el vehículo intacto.
+
+**Pausa** indica qué sistema de dibujo está activo. Three.js dibuja la escena con WebGL. Si el navegador ofrece un adaptador WebGPU, añade gotas en primer plano que se apartan al lanzar la onda y quedan suspendidas al detener el tiempo. El modo ligero y la reducción automática de resolución pueden apagar esa capa. La lluvia de fondo, la física y los gestos siguen funcionando. No necesitas instalar un motor de juego para jugar en Chrome.
+
+Si guardaste el juego para jugar sin red, actualiza la copia desde **Ajustes y controles** mientras tengas conexión.
+
 ## Sin cámara
 
 | Acción | Ratón y teclado | Pantalla táctil |
@@ -151,6 +159,8 @@ blender -b -t 2 --factory-startup --python-exit-code 1 -P tools/actors.py -- /ru
 
 Para usar una captura propia, añade `--reposo /ruta/a/captura.fbx` al final del comando. El archivo puede proceder de Rokoko Studio y debe incluir un esqueleto animado con nombres de Mixamo o Game Engine. Se transfieren hasta 12 segundos de giros de cuello, clavículas y pies. El juego controla los brazos y las piernas durante el duelo. La importación se ejecuta localmente. Antes de publicar un modelo modificado, comprueba los derechos de uso y redistribución de la captura.
 
+Para regenerar únicamente el guante articulado, añade `--guante` al comando de Blender.
+
 ## Archivos y licencias
 
 - `index.html` inicia La avenida y gestiona la calibración. `camara.js` ejecuta [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) y, si lo activas, [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) con Tasks Vision 0.10.14.
@@ -161,6 +171,8 @@ Para usar una captura propia, añade `--reposo /ruta/a/captura.fbx` al final del
 - `pulso.js` controla la rival, el escudo, las esferas, la puntuación y los objetos en órbita.
 - `onda.js` detecta la carga entre las palmas, dibuja la esfera de energía y aplica el impulso a los cuerpos de Rapier.
 - `actores.js` anima las manos y a Nyra. Si falla la carga del modelo de Nyra, se usa la figura de `humans.js`.
+- `distrito.js` construye las fachadas, escaparates, marquesinas y semáforos. `impactos.js` agrupa las piezas de los vehículos y paneles, dibuja sombras de contacto y simula las salpicaduras.
+- `lluvia.js` añade la lluvia cercana con WebGPU. Si se pierde el dispositivo gráfico, desactiva su capa y conserva la lluvia de WebGL.
 - `resonancia.js` genera la música y el sonido espacial de agarres, lanzamientos e impactos con Web Audio.
 - `avenida.js` controla la misión y la simulación. `rainy-avenue.js` y `environment-art.js` comparten recursos entre ambas versiones.
 - [Three.js r128](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js) y [GLTFLoader r128](https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js) se sirven desde `vendor/` con [licencia MIT](vendor/THREE-LICENSE.txt). Rapier se distribuye con [licencia Apache 2.0](vendor/RAPIER-LICENSE.txt).

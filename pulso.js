@@ -40,28 +40,49 @@ const PULSO = (() => {
   nyra.g.name='Nyra';
   nyra.g.scale.setScalar(1.24);
   nyra.orb.name='Carga';
+  nyra.shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+   new THREE.MeshBasicMaterial({map:glowTex,color:0x010510,transparent:true,depthWrite:false}));
+  nyra.shadow.name='Sombra de Nyra';
   // Borde luminoso en ángulos rasantes, transparente delante del rostro.
   nyra.shield.material.dispose();
   nyra.shield.material=new THREE.ShaderMaterial({
    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-   uniforms:{glow:{value:.5},bound:{value:0}},
+   uniforms:{glow:{value:.5},bound:{value:0},clock:{value:0},hit:{value:0}},
    vertexShader:`
     varying float rim;
+    varying vec3 surface;
     void main(){
      vec4 p=modelViewMatrix*vec4(position,1.);
+     surface=normalize(normalMatrix*normal);
      rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));
      gl_Position=projectionMatrix*p;
     }`,
    fragmentShader:`
     varying float rim;
-    uniform float glow,bound;
+    varying vec3 surface;
+    uniform float glow,bound,clock,hit;
     void main(){
-     gl_FragColor=vec4(mix(vec3(.28,.79,1.),vec3(1.,.58,.19),bound),glow*(.022+pow(rim,2.6)));
+     vec3 n=normalize(surface);
+     float a=clock*2.1;
+     float curl=sin(7.*n.y+3.*sin(4.*n.x-a)+a)+sin(9.*n.x+5.*n.z-a);
+     float filament=pow(.5+.5*cos(21.*n.z+curl*2.+a),12.);
+     float edge=pow(clamp(rim,0.,1.),2.6);
+     float ripple=abs(acos(clamp(n.z,0.,1.))-(.4-hit)*4.6);
+     float shock=hit*1.75*(1.-smoothstep(.015,.105,ripple));
+     vec3 tint=mix(vec3(.24,.77,1.),vec3(1.,.56,.17),bound);
+     float light=.009+edge*(.7+.26*curl)+filament*(.018+.48*rim);
+     gl_FragColor=vec4(tint+shock*.62,glow*light+shock);
     }`
   });
   const m = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.SphereGeometry(.165,24,16),
-   new THREE.MeshBasicMaterial({color:0xf4ffff}));
+  // Un mismo núcleo viaja de la mano de Nyra a la del jugador. Su color
+  // identifica quién controla la energía incluso cuando el tiempo se para.
+  const plasma=ONDA.createPlasma();
+  nyra.orb.traverse(part=>{
+   if(part.isMesh){part.material.dispose();part.material=plasma}
+   if(part.isSprite)part.material.opacity*=.64;
+  });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.165,24,16),plasma);
   halo = glowSprite(BLUE,1.85,1);
   const orbit = new THREE.TorusGeometry(.28,.009,6,48);
   const edge = new THREE.MeshBasicMaterial({color:0xbaf3ff});
@@ -71,7 +92,7 @@ const PULSO = (() => {
    m.add(band);
   }
   m.add(halo,core);
-  orb = {m,kind:'esfera',name:'esfera',p:new V(),v:new V(),r:.28,mass:.3,alive:false};
+  orb = {m,plasma,kind:'esfera',name:'esfera',p:new V(),v:new V(),r:.28,mass:.3,alive:false};
   light = new THREE.PointLight(col(BLUE),2.8,7,1.6);
  }
 
@@ -89,7 +110,7 @@ const PULSO = (() => {
   }
   // Reutilizar la figura, la esfera y su luz entre revanchas.
   if(!nyra)createRival();
-  S.add(nyra.g,orb.m,light);
+  S.add(nyra.g,nyra.shadow,orb.m,light);
   nyra.shield.scale.setScalar(1);
   duel={shield:MAX_SHIELD,points:0,streak:0,catches:0,blocks:0,turn:0,perfect:false,
    range:9.6,speed:0,x:0,lift:0,grip:0,recover:0,stagger:0,pulses:0,evades:0,
@@ -116,7 +137,7 @@ const PULSO = (() => {
   if(mode==='duelo'&&nyra){
    if(held===orb||held===link)held=null;
    link.held=null;
-   S.remove(nyra.g,orb.m,light);
+   S.remove(nyra.g,nyra.shadow,orb.m,light);
    orb.alive=false;
    duel=null;
   }
@@ -348,7 +369,18 @@ const PULSO = (() => {
   nyra.aura.material.opacity=.09+power*.08;
   nyra.shield.material.uniforms.glow.value=.46+power*.24+d.hit*2.4+d.parry;
   nyra.shield.material.uniforms.bound.value=locked?1:0;
+  nyra.shield.material.uniforms.clock.value=t;
+  nyra.shield.material.uniforms.hit.value=d.hit;
+  const altitude=nyra.g.position.y;
+  nyra.shadow.position.set(x,.029,-d.range);
+  nyra.shadow.scale.set(2.35+altitude,1,1.7+altitude);
+  nyra.shadow.material.opacity=.88/(1+altitude*1.6);
   nyra.orb.visible=charging;
+  orb.plasma.uniforms.clock.value=t;
+  orb.plasma.uniforms.strength.value=power;
+  const captured=d.phase==='held'||d.phase==='return'||held===orb;
+  orb.plasma.uniforms.caught.value=captured?1:0;
+  light.color.setHex(captured?0xffa74e:0x67deff).convertSRGBToLinear();
   center.copy(nyra.g.position);
   center.y+=1.25;
   const hand=ACTORES.palm(nyra,d.side,t);

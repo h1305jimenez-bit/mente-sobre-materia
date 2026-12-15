@@ -13,7 +13,7 @@ const ONDA=(()=>{
  // Superficie luminosa en volumen, filamentos de plasma y dos corrientes
  // de chispas. Todas las geometrías se reutilizan en cada lanzamiento.
  const plasma=new T.ShaderMaterial({
-  uniforms:{clock:{value:0},strength:{value:0}},
+  uniforms:{clock:{value:0},strength:{value:0},caught:{value:0}},
   vertexShader:`
    varying vec3 normalV,local;
    void main(){
@@ -23,7 +23,7 @@ const ONDA=(()=>{
    }`,
   fragmentShader:`
    varying vec3 normalV,local;
-   uniform float clock,strength;
+   uniform float clock,strength,caught;
    void main(){
     vec3 p=normalize(local);
     float t=clock*2.3;
@@ -31,6 +31,7 @@ const ONDA=(()=>{
     float f=sin(8.*p.y+sin(p.z*8.+t)*1.1+sin(p.x*7.-t)*1.6+t);
     float g=sin(6.*p.x+1.5*f+sin(7.*p.z+t*.6)-t);
     vec3 hue=mix(vec3(.09,.39,.94),vec3(.26,.92,1.),.5+.5*g);
+    hue=mix(hue,mix(vec3(1.,.28,.045),vec3(1.,.82,.32),.5+.5*g),caught);
     float vein=pow(1.-abs(f*g),5.);
     vec3 c=mix(hue,vec3(1.,.99,.85),vein*.8+.2*strength);
     gl_FragColor=vec4(mix(c,vec3(.94,1.,1.),rim),1.);
@@ -241,7 +242,7 @@ const ONDA=(()=>{
   if(casting)return 'Onda de energía';
   return '';
  }
- return {input,step,affect,reset,cancel,hint,get cooldown(){return cooldown},
+ return {input,step,affect,reset,cancel,hint,createPlasma:()=>plasma.clone(),get cooldown(){return cooldown},
   get amount(){return gather/FULL},get ready(){return gather>=MIN},
   get cast(){return casting?Math.max(0,1-travel/12):0},
   get point(){return group.visible?ball.position:null}};

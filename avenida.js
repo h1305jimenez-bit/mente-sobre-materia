@@ -28,6 +28,8 @@
  let rumbleAt = 0;
  let hintAt = 0;
  let lastImpactAt = 0;
+ let district;
+ let batches, splashes;
 
  const managed = [];
  const colliderOwners = new Map();
@@ -441,6 +443,10 @@
  }
 
  function cleanupPhysics() {
+  LLUVIA.hide();
+  batches?.dispose();
+  batches=null;
+  splashes?.clear();
   PULSO.clear();
   active = false;
   loading = false;
@@ -507,19 +513,23 @@
  function applyOvercast() {
   hideFarSkyline();
   CIN.applyArenaMood(ID);
-  S.fog.color.copy(col('#aab7c1'));
+  S.fog.color.copy(col('#91a8bb'));
   S.fog.near = 6;
-  S.fog.far = 159;
+  S.fog.far = 122;
   const storm=PULSO.selected==='tormenta';
-  R.toneMappingExposure = storm ? 0.58 : 0.72;
+  R.toneMappingExposure = storm ? 0.57 : 0.67;
   hemi.color.copy(col('#acc9e4'));
   hemi.groundColor.copy(col('#3b4655'));
   hemi.intensity = 0.72;
   amb.intensity = 0.15;
   sun.color.copy(col('#ffe4c1'));
   sun.intensity = 0.56;
-  sun.position.set(-18, 28, -46);
-  sun.target.position.set(0, 0, -32);
+  sun.position.set(-14, 26, -41);
+  sun.target.position.set(0, 0, -17);
+  const shadowCamera=sun.shadow.camera;
+  shadowCamera.left=shadowCamera.bottom=-22;
+  shadowCamera.right=shadowCamera.top=22;
+  shadowCamera.updateProjectionMatrix();
   sun.shadow.radius = 3;
   sun.shadow.bias = -0.00025;
   fill.color.copy(col('#bfd7ef'));
@@ -634,6 +644,7 @@
  function updateRain(sdt) {
   if (!rain) return;
   const frozen = !!stopOn || stopK < 0.82 || mission.stage === 5;
+  LLUVIA.draw(frozen);
   drops.visible = frozen;
   rain.visible = !frozen;
   if (frozen) {
@@ -675,6 +686,7 @@
    pos: new Float32Array(count * 3),
    vel: new Float32Array(count * 3),
    spin: new Float32Array(count * 3),
+   angle: new Float32Array(count * 3),
    life: new Float32Array(count),
    dummy
   };
@@ -695,6 +707,7 @@
    glass.spin[offset] = Math.random() * 7;
    glass.spin[offset + 1] = Math.random() * 7;
    glass.spin[offset + 2] = Math.random() * 7;
+   glass.angle.fill(0,offset,offset+3);
    glass.life[index] = 1.8 + Math.random() * 1.8;
   }
  }
@@ -722,9 +735,11 @@
      glass.vel[offset + 2] *= 0.72;
     }
     value.position.set(glass.pos[offset], glass.pos[offset + 1], glass.pos[offset + 2]);
-    value.rotation.x += glass.spin[offset] * sdt;
-    value.rotation.y += glass.spin[offset + 1] * sdt;
-    value.rotation.z += glass.spin[offset + 2] * sdt;
+    for(let axis=offset;axis<offset+3;axis++){
+     if(glass.pos[offset+1]<=.04)glass.spin[axis]*=.64;
+     glass.angle[axis]+=glass.spin[axis]*sdt;
+    }
+    value.rotation.fromArray(glass.angle.subarray(offset,offset+3));
     value.scale.setScalar(Math.min(1, glass.life[index] * 3));
    }
    value.updateMatrix();
@@ -890,6 +905,8 @@
   world.maxCcdSubsteps = 1;
   eventQueue = new RAPIER.EventQueue(true);
   buildStreetObjects();
+  batches=agruparPiezas(managed);
+  if(!splashes)splashes=crearSalpicaduras();
   createRain();
   createGlassPool();
  }
@@ -1336,19 +1353,26 @@
  function impactObject(object, other, force) {
   if (!object || !object.alive || !object._av) return;
   const now = performance.now();
-  if (now - (object._av.impactAt || 0) < 150) return;
-  object._av.impactAt = now;
   const position = object._av.rb.translation(object._av.pos);
   const velocity = object._av.rb.linvel(object._av.vel);
   const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
-  const strength = Math.min(1, force / Math.max(180, object.mass * 8));
-  if (force > 45 && now - lastImpactAt > 85) {
+  // La reacción normal del suelo incluye el peso del vehículo en reposo.
+  // Para los efectos cuenta la variación de velocidad en el choque.
+  const delta = object.v.distanceTo(velocity);
+  const hit = delta > 1.1 && object._av.type === 'dynamic' && !object._av.suspended && now - (object._av.impactAt ?? -Infinity) > 150;
+  const strength = Math.min(1,delta/11);
+  if (hit) object._av.impactAt = now;
+  const windshield = hit && delta>8 && object._av.vehicle && object.m.getObjectByName('Parabrisas agrietado');
+  const cracked = windshield && !windshield.visible;
+  if(cracked)windshield.visible=true;
+  if (hit && force > 45 && now - lastImpactAt > 85) {
    lastImpactAt = now;
-   RESONANCIA.hit(position, object.mass, strength, object.avPanel?.type === 'window');
+   RESONANCIA.hit(position, object.mass, strength, cracked || object.avPanel?.type === 'window');
   }
-  if (force > 110) burst(new V(position.x, Math.max(0.12, position.y - object.hh * 0.7), position.z), object.avPanel && object.avPanel.type === 'window' ? '#b9cbd0' : '#a99f91', force > 450 ? 9 : 4, 3 + strength * 4);
-  if (object.mass > 70 && force > 180) shake = Math.max(shake, Math.min(0.55, force / 3200));
-  if (object.avPanel && object.avPanel.type === 'window' && !object._av.glassBurst && force > 110) {
+  if (hit && !other && object.v.y < -.8 && Math.abs(position.x)<8 && position.y<object.r+.2)
+   splashes.hit(position,object.mass,strength);
+  if (hit && object.mass > 70 && force > 180) shake = Math.max(shake, .45*strength/(1+object.p.distanceTo(cam.position)*.055));
+  if (hit && object.avPanel && object.avPanel.type === 'window' && !object._av.glassBurst && force > 110) {
    object._av.glassBurst = true;
    spawnGlass(position, 10);
   }
@@ -1431,6 +1455,7 @@
    steps++;
   }
   syncBodies();
+  batches.sync();
  }
 
  function officersNeutralized(list) {
@@ -1448,6 +1473,7 @@
   stepPhysics(sdt, dt);
   updateRain(sdt);
   updateGlass(sdt);
+  splashes.update(sdt);
   if (PULSO.active) {
    PULSO.afterPhysics(sdt);
    return;
@@ -1512,6 +1538,8 @@
   bankG.visible = false;
   streetG.visible = true;
   buildStreetStatic();
+  if(!district)district=crearDistrito();
+  district();
   applyOvercast();
   $('rnd').textContent = 'LA AVENIDA';
   $('rname').textContent = '';

@@ -91,7 +91,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=34">
+<link rel="stylesheet" href="./enfoque.css?v=35">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -165,6 +165,7 @@ button.sec{background:#ffffff1f}
  <h1 id="pauseTitle">Pausa</h1>
  <p id="pauseHelp"></p>
  <p id="cameraTiming" hidden></p>
+ <p id="renderMode">Escena y lluvia WebGL</p>
  <div class="pauseActions">
   <button type="button" id="resume">Continuar</button>
   <button type="button" id="centerGaze" hidden class="sec">Centrar mirada y continuar</button>
@@ -180,7 +181,7 @@ button.sec{background:#ffffff1f}
 <script src="./vendor/GLTFLoader-r128.js"></script>
 <script src="./portrait-head.js"></script>
 <script src="./cinematic.js?v=30"></script>
-<script src="./vehicles.js?v=30"></script>
+<script src="./vehicles.js?v=35"></script>
 <script src="./humans.js?v=30"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3,col=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -1101,18 +1102,21 @@ function applyQ(){
 liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
-<script src="./rainy-avenue.js?v=34"></script>
+<script src="./rainy-avenue.js?v=35"></script>
 <script src="./camara.js?v=34"></script>
 <script src="./vuelo.js?v=34"></script>
-<script src="./enfoque.js?v=34"></script>
+<script src="./enfoque.js?v=35"></script>
 <script src="./environment-art.js"></script>
+<script src="./distrito.js?v=35"></script>
+<script src="./impactos.js?v=35"></script>
+<script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
-<script src="./actores.js?v=33"></script>
+<script src="./actores.js?v=35"></script>
 <script src="./tormenta.js?v=32"></script>
-<script src="./onda.js?v=34"></script>
-<script src="./pulso.js?v=34"></script>
-<script src="./avenida.js?v=33"></script>
-<script src="./sin-red.js?v=34"></script>
+<script src="./onda.js?v=35"></script>
+<script src="./pulso.js?v=35"></script>
+<script src="./avenida.js?v=35"></script>
+<script src="./sin-red.js?v=35"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

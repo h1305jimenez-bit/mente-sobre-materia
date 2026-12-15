@@ -271,7 +271,7 @@ const drawField=(()=>{
  const coords=new THREE.BufferAttribute(new Float32Array(count*3),3);
  geo.setAttribute('position',coords);
  const material=new THREE.PointsMaterial({
-  size:.037,color:0xffc481,transparent:true,opacity:.85,depthWrite:false,
+  size:.066,map:glowTex,color:0xffc481,transparent:true,opacity:.85,depthWrite:false,
   blending:THREE.AdditiveBlending
  });
  const field=new THREE.Points(geo,material);

@@ -15,6 +15,41 @@ const ACTORES = (() => {
  try{enabled.checked=localStorage.getItem('avenida.manos')!=='0'}catch{}
  enabled.onchange=()=>{try{localStorage.setItem('avenida.manos',enabled.checked?'1':'0')}catch{}};
 
+ // UV en la postura de reposo. La trama se dobla con cada falange.
+ const fabric=new T.TextureLoader().load('./assets/tejido.webp');
+ fabric.wrapS=fabric.wrapT=T.RepeatWrapping;
+ fabric.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
+ const wind={value:new T.Vector2()};
+ function surface(m){
+  const mat=m.material,name=mat.name;
+  const cuff=['Guante','Refuerzo','Tela'].includes(name);
+  const cloth=cuff||['Cuero','Abrigo','Pantalon'].includes(name);
+  if(cloth){
+   const pos=m.geometry.attributes.position,uv=new Float32Array(pos.count*2);
+   const scale=cuff?6.2:1.9;
+   for(let i=0;i<pos.count;i++){
+    uv[2*i]=(pos.getX(i)+pos.getZ(i)*.62)*scale;
+    uv[2*i+1]=(pos.getY(i)-pos.getZ(i)*.38)*scale;
+   }
+   m.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+   mat.bumpMap=fabric;
+   mat.bumpScale=cuff?.00034:.0012;
+   mat.roughnessMap=fabric;
+  }
+  if(name!=='Abrigo'&&name!=='Laton')return;
+  // El bajo y el bordado de los dos faldones se mueven juntos.
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.wind=wind;
+   shader.vertexShader='uniform vec2 wind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    float hem=1.-smoothstep(.12,1.,position.y);
+    float phase=wind.x*3.8+position.x*6.+position.y*4.;
+    transformed.x+=hem*(.045*sin(phase)+wind.y);
+    transformed.z+=hem*(.055*sin(phase*1.6)-.08-abs(wind.y));
+   `);
+  };
+ }
+
  function prepare(model){
   const bones={};
   model.traverse(m=>{
@@ -23,6 +58,7 @@ const ACTORES = (() => {
    m.frustumCulled=false;
    m.material.side=T.DoubleSide;
    m.material.envMapIntensity=.76;
+   surface(m);
   });
   return bones;
  }
@@ -54,6 +90,7 @@ const ACTORES = (() => {
     actor.spine.parent.visible=false;
    }
    if(mixer)mixer.setTime(t);
+   wind.value.set(t,actor.g.rotation.z*.38);
    b.spine_01.quaternion.copy(actor.spine.quaternion);
    b.head.quaternion.copy(actor.head.quaternion);
    limbs.forEach((limb,i)=>{
@@ -88,7 +125,7 @@ const ACTORES = (() => {
   return new Promise((resolve,reject)=>new T.GLTFLoader().parse(bytes,'',resolve,reject));
  }
  async function load(name){
-  const res=await fetch('./assets/'+name+'.glb');
+  const res=await fetch('./assets/'+name+'.glb'+(name==='guante'?'?v=35':''));
   if(!res.ok)throw Error(name+' '+res.status);
   return res.arrayBuffer();
  }
@@ -176,6 +213,7 @@ const ACTORES = (() => {
 
  function draw(dt){
   if(!enabled.checked||state!=='play'||!hands.length)return;
+  view.environment=S.environment;
   const w=innerWidth,h=innerHeight;
   lens.left=-w/(2*h);lens.right=-lens.left;
   lens.top=.5;lens.bottom=-.5;lens.updateProjectionMatrix();

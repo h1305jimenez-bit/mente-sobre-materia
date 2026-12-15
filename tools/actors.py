@@ -342,9 +342,26 @@ def glove():
         if h>-.043:
             return leather
     surface('body',hand,local,'hand_r')
-    # Telescoping cuff, glove back and luminous inlay.
-    rings([(-.36,.076,.069,0,.09),(-.18,.061,.052,0,.041),(-.08,.053,.045,0,.016),
-           (-.049,.052,.042,0,.012)],sleeve,'hand_r')
+    # Individual articulated leather guards, with a ridge over each knuckle.
+    for number, name in enumerate(['index', 'middle', 'ring', 'pinky'], 2):
+        centers = [local(joint(f'joint-r-finger-{number}-{i}')) for i in (1, 2, 3)]
+        for i, (a, b) in enumerate(zip(centers, centers[1:]), 1):
+            bone = f'{name}_0{i}_r'
+            width = (.009 if i == 1 else .0078) * (.78 if number == 5 else 1)
+            height = (b[1]-a[1])*.42
+            x, h, d = a*.61+b*.39
+            oval([x,h,d+width*.91],[width,height,.004],armor,bone,12)
+            for line in [-.28, .08] if i == 1 else [0]:
+                oval([x,h+height*line,d+width*.91+.0037],
+                     [width*.74,.00085,.001],trim if i == 1 else leather,bone,8)
+        x,h,d = centers[0]
+        oval([x*.86,h-.014,d+.012],[width*1.27,.014,.006],leather,'hand_r')
+    # The sleeve folds above the cuff, so its outline also changes with reach.
+    rings([(-.36,.076,.069,0,.09),(-.18,.061,.052,0,.041),
+           (-.159,.066,.058,-.003,.039),(-.153,.061,.05,0,.035),
+           (-.141,.068,.059,.002,.033),(-.132,.061,.05,0,.029),
+           (-.127,.065,.057,0,.03),(-.117,.056,.048,0,.023),
+           (-.08,.053,.045,0,.016),(-.049,.052,.042,0,.012)],sleeve,'hand_r')
     rings([(-.12,.063,.054,0,.024),(-.11,.059,.052,0,.022),
            (-.043,.049,.042,0,.006),(.018,.042,.034,0,.002)],armor,'hand_r')
     for h,rx,rz,o in [(-.109,.061,.054,.021),(-.067,.055,.048,.012),(-.012,.047,.04,.006)]:
@@ -369,5 +386,6 @@ def glove():
     export('guante')
 
 
-nyra()
+if '--guante' not in sys.argv:
+    nyra()
 glove()

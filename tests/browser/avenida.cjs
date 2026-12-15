@@ -324,6 +324,7 @@ test('Duelo vertical con gestos, tiempo detenido, órbita y revancha', async t =
       if(!stopOn||PULSO.state().sphere[0]!==sphere[0])throw Error('El vuelo no se detuvo');
       pose(14,sphere,'fist','open');
       if(held?.kind!=='esfera')throw Error('No atrapó la esfera');
+      if(held.plasma.uniforms.caught.value!==1)throw Error('La captura no se iluminó al detener el tiempo');
       if(!turn){
         pose(80,rest,'fist','open');
         if(PULSO.state().orbit!==4)throw Error('La órbita no reunió cuatro objetos');
@@ -1073,5 +1074,32 @@ test('Si falta el detector facial, se mantiene la cámara de manos y funciona el
     return {useCam,height:VUELO.height,active:VUELO.active};
   });
   assert.ok(result.useCam&&result.height>3.6&&!result.active,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('El coche desplaza agua al caer, se agrieta al chocar y se restaura al reiniciar',async t=>{
+  const {page,errors}=await openGame(t);
+  await page.evaluate(()=>{ $('libre').click();$('m_avenida').click(); });
+  const result=await page.evaluate(()=>{
+    advance(10);
+    const car=objs.find(o=>o.kind==='coche');
+    const crack=car.m.getObjectByName('Parabrisas agrietado');
+    const shock=S.getObjectByName('Ondas de impacto');
+    const intact=!crack.visible&&!shock.visible;
+    car.rb.setTranslation({x:0,y:7,z:-9},true);
+    car.rb.setLinvel({x:0,y:-8,z:0},true);
+    advance(45);
+    const impact=shock.visible&&S.getObjectByName('Agua desplazada').visible;
+    advance(160);
+    const quiet=!shock.visible;
+    return {intact,impact,quiet,damage:crack.visible};
+  });
+  assert.deepEqual(result,{intact:true,impact:true,quiet:true,damage:true});
+  await page.evaluate(()=>{pauseGame();$('againPause').click()});
+  assert.ok(await page.evaluate(()=>{
+    advance(2);
+    return !objs.find(o=>o.kind==='coche').m.getObjectByName('Parabrisas agrietado').visible
+      &&S.children.filter(m=>m.name==='Contacto con el suelo').length===1;
+  }));
   assert.deepEqual(errors,[]);
 });

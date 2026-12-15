@@ -72,7 +72,14 @@ window.upgradeVehicles = function(CIN, deps){
   M.rimDark = mat('#2a2d33', {roughness: 0.4, metalness: 0.6});
   M.head = new THREE.MeshBasicMaterial({color: col('#fff4dc')});
   M.tail = new THREE.MeshBasicMaterial({color: col('#c2160f')});
-  M.plate = mat('#e8e6dc', {roughness: 0.5});
+  const plate=ctex(256,64,(ctx,w,h)=>{
+   ctx.fillStyle='#e2e0d1';ctx.fillRect(0,0,w,h);
+   ctx.fillStyle='#315675';ctx.fillRect(0,0,22,h);
+   ctx.fillStyle='#20262c';ctx.font='bold 48px monospace';
+   ctx.fillText('AV  204',34,50);
+   ctx.strokeStyle='#2d3337';ctx.lineWidth=6;ctx.strokeRect(0,0,w,h);
+  });
+  M.plate = new THREE.MeshStandardMaterial({map:plate,roughness:.46});
   M.seam = mat('#0a0a0c', {roughness: 0.9});
   M.under = mat('#0d0e10', {roughness: 0.95});
   return M;
@@ -121,6 +128,42 @@ window.upgradeVehicles = function(CIN, deps){
   return group.clone();
  }
 
+ // Vidrio laminado. Las líneas permanecen adheridas al plano inclinado.
+ function crackedGlass(){
+  if(!M.crack){
+   const map=ctex(768,384,ctx=>{
+    ctx.strokeStyle='#cae6f5';ctx.lineJoin='round';
+    for(const [x,y,r] of [[476,180,1],[142,319,.48]]){
+     const rays=18;
+     for(let i=0;i<rays;i++){
+      const a=i*Math.PI*2/rays+Math.random()*.19;
+      ctx.lineWidth=r*(.8+Math.random()*1.7);
+      ctx.beginPath();ctx.moveTo(x,y);
+      for(let j=1;j<14;j++){
+       const d=r*Math.pow(j,1.66)*5;
+       const px=x+d*Math.cos(a)+r*(Math.random()-.5)*12;
+       const py=y+d*Math.sin(a)+r*(Math.random()-.5)*12;
+       ctx.lineTo(px,py);
+       if(Math.random()<.38){
+        ctx.lineTo(px-d*.32*Math.sin(a),py+d*.32*Math.cos(a));
+        ctx.moveTo(px,py);
+       }
+      }
+      ctx.stroke();
+     }
+    }
+   });
+   M.crack=new THREE.MeshBasicMaterial({map,transparent:true,opacity:.83,depthWrite:false});
+   G.crack=new THREE.PlaneGeometry(1.49,.79);
+  }
+  const mesh=new THREE.Mesh(G.crack,M.crack);
+  mesh.position.set(0,.462,.65);
+  mesh.rotation.x=-Math.atan2(.70,.42);
+  mesh.name='Parabrisas agrietado';
+  mesh.visible=false;
+  return mesh;
+ }
+
  function sedan(color, opts){
   opts = opts || {};
   mats();
@@ -134,6 +177,7 @@ window.upgradeVehicles = function(CIN, deps){
   const g = new THREE.Group(), pm = paint(color);
   const body = new THREE.Mesh(G.body, pm); body.castShadow = body.receiveShadow = true; g.add(body);
   const cab = new THREE.Mesh(G.cabin, M.glass); cab.castShadow = true; g.add(cab);
+  g.add(crackedGlass());
   const roof = new THREE.Mesh(G.roof, pm); roof.castShadow = true; g.add(roof);
   // pilares B pintados y molduras de ventana
   for(const s of [-1, 1]){

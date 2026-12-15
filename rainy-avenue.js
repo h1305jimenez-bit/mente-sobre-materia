@@ -63,7 +63,15 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         float pool=smoothstep(-.75,.6,sin(world.x*.9+sin(world.z*1.8))+sin(world.z*2.4+world.x*.55)*.5+n.x);
         uv+=vec2(n.x*.008,n.y*.011+ripple*.0014);
         #endif
-        vec3 c=texture2D(reflection,clamp(uv,.002,.998)).rgb;
+        uv=clamp(uv,.006,.994);
+        vec3 c=texture2D(reflection,uv).rgb;
+        #ifdef AVENIDA
+        // Los charcos nítidos se intercalan con tramos de asfalto rugoso.
+        vec2 spread=(1.-pool)*vec2(.0023,.005);
+        c=.4*c+.15*(texture2D(reflection,uv+spread).rgb+texture2D(reflection,uv-spread).rgb+
+          texture2D(reflection,uv+vec2(spread.x,-spread.y)).rgb+
+          texture2D(reflection,uv+vec2(-spread.x,spread.y)).rgb);
+        #endif
         vec3 eye=normalize(cameraPosition-world);
         vec3 reflected=reflect(-eye,normalize(vec3(n.x*.23,1.,n.y*.23+ripple*.018)));
         float warm=0.;for(int i=0;i<3;i++)warm+=glint(litPosts[i],reflected,world);
@@ -71,7 +79,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         float grazing=1.-abs(eye.y);
         #ifdef AVENIDA
         c+=vec3(1.,.56,.23)*warm*1.8+vec3(.42,.54,.65)*length(wave);
-        gl_FragColor=vec4(c,(.18+.52*pool)*grazing);
+        gl_FragColor=vec4(c,(.106+.47*pool)*pow(grazing,1.22));
         #else
         gl_FragColor=vec4(c,(.11+.59*pool)*grazing);
         #endif
