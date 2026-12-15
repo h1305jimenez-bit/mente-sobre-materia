@@ -192,7 +192,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <p>Mantén el cursor un segundo sobre un botón para elegirlo con la mano. También puedes decir «levita», «empuja», «alto», «tiempo lento», «espada» o «disco».</p>
  <p>Con ratón o pantalla, presiona el objeto y arrástralo. Usa la rueda para acercar o alejar. Clic derecho o F lanza. Escape abre la pausa.</p></details>
  <div class="modeButtons"><button id="goPatrol" type="button" disabled>Combatir a la policía</button><button id="go" class="sec" type="button" disabled>Historia en la escuela</button><button id="goCity" class="sec" type="button" disabled>Ciudad libre</button></div><button id="rst2" class="sec" type="button" hidden>Reiniciar desde el principio</button>
- <a class="otherModes" href="./duelo.html?v=camara-grande">Banco, azotea y duelos</a>
+ <a class="otherModes" href="./duelo.html?v=26">Jugar La avenida · misión con física 3D →</a>
 </div></div>
 <script src="./hand-control.js?v=d41720fcc9"></script>
 <script src="./voice-control.js?v=32f07cc"></script>
@@ -201,7 +201,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script src="./rainy-avenue.js"></script>
 <script src="./focus-gear.js?v=dab0629"></script>
 <script src="./map-control.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="./vendor/three-r128.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -953,7 +953,7 @@ let yaw=Math.PI,pitch=-.03,held=null,holdDist=1.2,aimed=null,aimT=0,lastAim=null
 const powers={pull:1,push:1,crush:1,stop:1,lev:1};let EMAX=100,HPMAX=5,pts=0,firstPt=1,pushCharge=0;const upg={en:0,rec:0,push:0,slow:0,hp:0};const levs=[];let slowMo=0,camMode=1,nose=0,noseWarn=0,grainF=0,recT=0,beatT=0,ringT=0,lastFl='';
 const moved=new Set(),grabbedEver=new Set(),keysDown={};
 const effLim=d=>d&&d.metal?LIM*1.6:LIM;
-function renderPowers(){$('powers').textContent='Pellizca para agarrar. Puño de la otra mano para lanzar. Dos dedos para detener. Pellizco de la otra mano para cambiar de equipo.'}
+function renderPowers(){$('powers').textContent='Arrastra para mover y usa la rueda para ajustar la distancia. Clic derecho o F para lanzar, Q para atraer, L para levitar y Esc para pausar. Con cámara, pellizca para agarrar. Usa la otra mano para lanzar con el puño, detener con dos dedos o cambiar de equipo con un pellizco.'}
 const fmtKg=k=>k>=1e8?'sin límite':k>=1000?(Math.round(k/100)/10).toLocaleString('es')+' t':k<1?Math.round(k*1000)+' g':Math.round(k)+' kg';
 function stronger(kg,extra){if(kg<=LIM){if(extra&&!/^Nuevo/.test(extra))toast(extra,3);return}LIM=kg;banner('Tu mente se siente más fuerte',kg>=1e8?'Sin límite':`Hasta ${fmtKg(kg)} (metal: ${fmtKg(kg*1.6)})`,extra||'',5);tone(330,1,'sine',.05,0,660);tone(495,1,'sine',.04,.15,990);renderPowers()}
 
@@ -1077,9 +1077,16 @@ $('go').addEventListener('click',()=>{
  audio();$('ov').hidden=true;started=1;$('gearBar').hidden=false;
  $('goCity').hidden=$('goPatrol').hidden=true;
 });
+function cancelControls(){
+ const id=pointerId;
+ pointerId=null;
+ if(id!==null&&cv.hasPointerCapture(id))cv.releasePointerCapture(id);
+ for(const key in keysDown)delete keysDown[key];
+ drop();handHeld=null;gear.cancelGrip();pushCharge=0;queuedSpell=null;
+}
 function pauseGame(){
  if(!started)return;
- started=0;drop();handHeld=null;gear.cancelGrip();pushCharge=0;queuedSpell=null;
+ started=0;cancelControls();
  closeTray();$('go').textContent='Seguir jugando';$('ov').hidden=false;
 }
 function pointerAim(e){
@@ -1091,6 +1098,10 @@ function pointerAim(e){
 function showCursor(x,y){$('cross').style.left=x*100+'%';$('cross').style.top=y*100+'%';}
 let pointerId=null;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// El segundo botón de un ratón ya pulsado solo genera mousedown.
+cv.addEventListener('mousedown',e=>{
+ if(started&&!handTracked&&e.button===2&&pointerId!==null&&(e.buttons&1))toss();
+});
 cv.addEventListener('pointermove',e=>{if(started&&!handTracked&&(pointerId===null||pointerId===e.pointerId))pointerAim(e);});
 cv.addEventListener('pointerdown',e=>{
  if(!started||handTracked||pointerId!==null)return;
@@ -1103,7 +1114,12 @@ cv.addEventListener('pointerdown',e=>{
 });
 function endPointer(e){if(pointerId===e.pointerId){pointerId=null;if(!handHeld)drop();}}
 cv.addEventListener('pointerup',endPointer);cv.addEventListener('lostpointercapture',endPointer);cv.addEventListener('pointercancel',endPointer);
-cv.addEventListener('wheel',e=>{e.preventDefault();holdDist=Math.max(.6,Math.min(40,holdDist*(1-e.deltaY*.0012)))},{passive:false});
+cv.addEventListener('wheel',e=>{
+ if(!started||!held||e.ctrlKey)return;
+ e.preventDefault();
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+ holdDist=Math.max(.6,Math.min(40,holdDist*Math.exp(delta*.0012)));
+},{passive:false});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '&&started)e.preventDefault();if(keysDown[k])return;keysDown[k]=1;if(!started)return;
  if(k==='f')useEquipped();if(['1','2','3'].includes(k))selectGear(['none','blade','disc'][Number(k)-1]);if(k==='q')pull();if(k==='e'){if(held)toss();else if(powers.push)pushCharge=time;else push()}if(k==='x')crush();if(k==='j')punch();if(k==='o')hand.toggle();if(k==='i')voice.toggle();if(k==='h')mindControl();if(k==='u')forget();if(k==='y')confuse();if(k==='n')mindVision();if(k==='k')toggleStyle();if(k==='r')stopPower();if(k==='l')levitate();if(k==='z')toggleSlow();if(k==='v')toggleCam();if(k==='t'){slowOn=!slowOn;toast('Concentración (cámara lenta) '+(slowOn?'activada':'desactivada'))}if(k==='escape')pauseGame();if(k==='m')openUpg()});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keysDown[k]=0;if(k==='e'&&pushCharge){const c=time-pushCharge;pushCharge=0;if(started){if(c>.45)blast(Math.min(1.6,c));else push()}}});
@@ -1606,7 +1622,8 @@ $('enableHand').addEventListener('click', () => hand.toggle());
 $('enableVoice').addEventListener('click', () => voice.toggle());
 function stopSensors() { hand.stop(); voice.stop(); }
 addEventListener('pagehide', stopSensors);
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopSensors(); });
+addEventListener('blur',()=>{if(started)cancelControls();});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame();stopSensors(); } });
 // ---------- melee
 let cmb=0,cmbT=-9,pcd=0;
 function punch(){if(!started||player.inCar||player.sit||time-cmbT<.26)return;if(time-cmbT>.9)cmb=0;cmbT=time;const k=cmb;cmb=(cmb+1)%3;
@@ -1810,7 +1827,7 @@ function startPatrol() {
 }
 function finishPatrol(won) {
  patrolLight.intensity=0;
- started=0;drop();gear.cancelGrip();
+ started=0;cancelControls();
  $('ovcT').textContent=won?'La avenida es tuya':'La patrulla te detuvo';
  $('ovcP').textContent=won?'Superaste las tres rondas.':'Llegaste a la ronda '+patrolRound+' de 3.';
  $('again').textContent='Volver a combatir';
@@ -1833,9 +1850,9 @@ const UPG=[['en','Energía máxima','+25 de energía mental'],['rec','Recuperaci
 function renderUpg(){$('uPts').textContent=`Tienes ${pts} punto${pts===1?'':'s'} de mente. Cada mejora cuesta 1 punto (máximo 3 niveles).`;const L=$('uList');L.innerHTML='';
  for(const[k,n,dsc]of UPG){const b=document.createElement('button');b.type='button';const lv=upg[k];b.textContent=`${n} · nivel ${lv}/3`;const sm=document.createElement('small');sm.textContent=dsc;b.append(sm);b.disabled=lv>=3||pts<1;
   b.addEventListener('click',()=>{if(pts<1||upg[k]>=3)return;pts--;upg[k]++;if(k==='en'){EMAX+=25;energy+=25}if(k==='hp'){HPMAX++;hp++}tone(660,.2,'sine',.05);tone(990,.3,'sine',.04,.1);renderUpg();hud()});L.append(b)}}
-function openUpg(){if(!started)return;started=0;held=null;pushCharge=0;renderUpg();$('ovu').hidden=false}
+function openUpg(){if(!started)return;started=0;cancelControls();renderUpg();$('ovu').hidden=false}
 $('uClose').addEventListener('click',()=>{$('ovu').hidden=true;started=1;});
-function caught(){if(phase==='patrol'){finishPatrol(false);return}const g=agents.length&&police.state<2;$('ovcT').textContent=g?'Los Grises te vencieron':'Te atraparon';$('ovcP').textContent=g?'Despiertas en la banqueta, con dolor de cabeza. Los Grises se fueron… por ahora. Volverán más fuertes.':'La policía te llevó a la estación, pero nadie pudo explicar qué pasó ni probar nada. Te soltaron con una advertencia… y ahora tienes que ser más discreto.';started=0;held=null;$('ovc').hidden=false}
+function caught(){if(phase==='patrol'){finishPatrol(false);return}const g=agents.length&&police.state<2;$('ovcT').textContent=g?'Los Grises te vencieron':'Te atraparon';$('ovcP').textContent=g?'Despiertas en la banqueta, con dolor de cabeza. Los Grises se fueron… por ahora. Volverán más fuertes.':'La policía te llevó a la estación, pero nadie pudo explicar qué pasó ni probar nada. Te soltaron con una advertencia… y ahora tienes que ser más discreto.';started=0;cancelControls();$('ovc').hidden=false}
 $('again').addEventListener('click',()=>{$('ovc').hidden=true;if(phase==='patrol'){startPatrol();started=1;return}clearPolice();agents.forEach(a=>{a.hidden=1;kill(a)});agents.length=0;agThrown.length=0;agT=45;hp=HPMAX;started=1;});
 function policeLogic(dt,wdt){
  if(police.state===0&&seen>=WANT&&LIM>=120){police.state=1;police.t=6;toast('Alguien está llamando a la policía…',3)}

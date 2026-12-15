@@ -9,6 +9,8 @@
  const PANEL_W = 0.42;
  const PANEL_H = 2.12;
  const PANEL_D = 1.55;
+ const STAGES = ['', 'Despertar', 'El coche', 'El árbol', 'El edificio', 'Final'];
+ const objective = $('objective');
 
  let RAPIER = null;
  let rapierReady = false;
@@ -45,6 +47,7 @@
   leadOfficersOut: false,
   treeBlocked: false,
   patrolsStopped: 0,
+  treeLostT: 0,
   facadeStarted: false,
   facadeQueue: [],
   facadeClock: 0,
@@ -64,7 +67,8 @@
    return api;
   } catch (error) {
    readyError = error && error.message ? error.message : String(error);
-   throw error;
+   console.error('Avenida: no se pudo cargar Rapier', error);
+   return null;
   }
  })();
 
@@ -447,6 +451,7 @@
    leadOfficersOut: false,
    treeBlocked: false,
    patrolsStopped: 0,
+   treeLostT: 0,
    facadeStarted: false,
    facadeQueue: [],
    facadeClock: 0,
@@ -460,6 +465,8 @@
  function cleanupPhysics() {
   active = false;
   loading = false;
+  objective.hidden = true;
+  document.body.classList.remove('avenida');
   for (const object of managed) {
    object.rb = null;
    object._av = null;
@@ -720,6 +727,8 @@
     const panelType = row === 0 ? 'store' : (column === 0 || column === PANEL_COLS - 1) && row % 2 ? 'solid' : 'window';
     const panel = addObj('avPanel', 12.16, y, z, { asleep: true, panelType });
     panel.avPanel = { row, column, type: panelType, loose: false };
+    panel.locked = true;
+    panel.indestructible = true;
     attachBody(panel, {
      type: 'fixed',
      colliders: [{ kind: 'box', hx: PANEL_W * 0.48, hy: PANEL_H * 0.48, hz: PANEL_D * 0.48, friction: 0.76, threshold: 45 }]
@@ -730,7 +739,8 @@
  }
 
  function buildStreetObjects() {
-  addStaticBox(0, -0.13, -50, 22.5, 0.13, 56, 0.88);
+  // El suelo se extiende hasta las paredes para que las latas no caigan por los extremos.
+  addStaticBox(0, -0.13, -50, 22.5, 0.13, 58, 0.88);
   addStaticBox(-10.05, 0.02, -50, 2.05, 0.12, 56, 0.94);
   addStaticBox(10.05, 0.02, -50, 2.05, 0.12, 56, 0.94);
 
@@ -843,14 +853,40 @@
   createGlassPool();
  }
 
+ function updateObjective() {
+  let text = '';
+  switch (mission.stage) {
+   case 1:
+    text = 'Objetos distintos ' + Math.min(3, mission.grabs) + '/3 · Lanzamientos ' + Math.min(1, mission.throws) + '/1';
+    break;
+   case 2:
+    text = mission.carThrown ? 'Detén a los dos agentes o desármalos' : 'Levanta y lanza la patrulla';
+    break;
+   case 3:
+    text = (mission.treeBlocked ? 'Calle bloqueada' : 'Cruza un árbol en la calle') + ' · Patrullas ' + mission.patrolsStopped + '/2';
+    break;
+   case 4:
+    text = mission.facadeStarted ? 'Paneles caídos ' + Math.min(16, mission.panelsFallen) + '/16'
+     : 'Sujeta un panel a la derecha y ' + (useCam ? 'cierra el otro puño' : IS_TOUCH ? 'mantén Alto' : 'mantén F');
+    break;
+   case 5:
+    text = 'Misión cumplida';
+    break;
+  }
+  if (objective.textContent !== text) objective.textContent = text;
+ }
+
  function setStage(number) {
   mission.stage = number;
   mission.stageT = 0;
+  $('rnd').textContent = STAGES[number];
+  updateObjective();
+  const token = startToken;
   if (number === 1) {
    big('DESPERTAR', 1.1);
-   say('Cierra la mano o mantén clic; abre o suelta para dejarlo');
+   say(useCam ? 'Cierra la mano para agarrar' : 'Mantén pulsado para agarrar');
    setTimeout(function () {
-    if (active && mission.stage === 1) say('Mueve rápido para lanzar · voz «agarra/lanza» · tecla 2');
+    if (token === startToken && active && mission.stage === 1) say(useCam ? 'Mueve rápido la mano para lanzar' : IS_TOUCH ? 'Toca Lanzar con otro dedo' : 'Pulsa 2 para lanzar');
    }, 3200);
   } else if (number === 2) {
    big('EL COCHE', 1.1);
@@ -861,11 +897,11 @@
    say('Arranca un árbol y déjalo cruzado en la calle');
    spawnBlockingPatrols();
    setTimeout(function () {
-    if (active && mission.stage === 3) say('Puño: imán · dos dedos: congela · voz o teclas M/C');
+    if (token === startToken && active && mission.stage === 3) say('Deja el árbol tumbado entre los carriles');
    }, 3000);
   } else if (number === 4) {
+   for (const panel of panels) panel.locked = false;
    big('EL EDIFICIO', 1.1);
-   say('Dos manos: agarra un panel + puño · mouse: clic + F');
    spawnFinalAttack();
   } else if (number === 5) {
    mission.finalT = 0;
@@ -917,8 +953,9 @@
   spawnCop(car.p.x + 1.65, car.p.z + 0.8, 1.65);
   tone(310, 0.12, 'square', 0.02);
   tone(310, 0.12, 'square', 0.02, 0.2);
+  const token = startToken;
   setTimeout(function () {
-   if (active && mission.stage === 2) say('Otra mano abierta detiene tiempo y lluvia · voz «alto» · F o Espacio');
+   if (token === startToken && active && mission.stage === 2) say(useCam ? 'Abre la otra mano para detener el tiempo' : IS_TOUCH ? 'Mantén Alto para detener el tiempo' : 'Mantén Espacio para detener el tiempo');
   }, 600);
  }
 
@@ -1016,7 +1053,6 @@
   const directionX = tree ? (tree.p.x - car.p.x) * 0.42 : (Math.random() - 0.5) * 1.4;
   car._av.rb.setLinvel({ x: directionX, y: 0.25, z: 7.2 }, true);
   car._av.rb.setAngvel({ x: (Math.random() - 0.5) * 1.2, y: 0.25, z: directionX * -0.25 }, true);
-  mission.patrolsStopped++;
   noise(0.65, 0.3, 190);
   tone(58, 0.65, 'sine', 0.07, 0, 34);
   burst(car.p.clone().setY(0.3), '#9a9084', 16, 6);
@@ -1030,12 +1066,13 @@
   for (const vehicle of patrols) {
    if (!vehicle.alive || !vehicle._av || !vehicle.avDrive || vehicle.avDrive.stopped || vehicle._av.type !== 'kinematic') continue;
    const drive = vehicle.avDrive;
-   if (drive.role === 'blocker' && block && vehicle.p.z >= block.p.z - 7.5) {
+   const position = vehicle._av.rb.translation();
+   if (drive.role === 'blocker' && block && position.z >= block.p.z - 7.5) {
     crashPatrol(vehicle, block);
     continue;
    }
-   const nextZ = Math.min(drive.target, vehicle.p.z + drive.speed * sdt);
-   vehicle._av.rb.setNextKinematicTranslation({ x: vehicle.p.x, y: vehicle.p.y, z: nextZ });
+   const nextZ = Math.min(drive.target, position.z + drive.speed * sdt);
+   vehicle._av.rb.setNextKinematicTranslation({ x: position.x, y: position.y, z: nextZ });
    if (nextZ >= drive.target - 0.03) {
     if (drive.role === 'blocker') {
      if (block) crashPatrol(vehicle, block);
@@ -1138,11 +1175,11 @@
    }
 
    if (object.avTree && playerHeld && !object.avTree.uprooted) uprootTree(object);
-   if (object.avPanel && playerHeld && !object.avPanel.loose) {
+   if (object.avPanel && object === held && !object.avPanel.loose) {
     if (mission.stage === 4 && bothHandsForFacade()) beginFacade(object);
     else if (performance.now() > hintAt) {
      hintAt = performance.now() + 1800;
-     say(mission.stage === 4 ? 'Falta la otra mano en puño · mouse: mantén F' : 'La fachada todavía resiste');
+     say(useCam ? 'Cierra el otro puño' : IS_TOUCH ? 'Mantén Alto con otro dedo' : 'Mantén F');
     }
    }
    if (playerHeld && data.type === 'kinematic' && !object.avCop) {
@@ -1167,7 +1204,7 @@
       tone(Math.max(34, 72 - Math.log2(object.mass) * 4), 0.34, 'sine', Math.min(0.045, object.mass / 18000), 0, 28);
      }
     }
-   } else if (data.wasHeld && !playerHeld) {
+   } else if (data.wasHeld && !playerHeld && data.type === 'dynamic') {
     data.rb.resetForces(true);
     data.rb.resetTorques(true);
     const thrown = !!object.fly && object.v.lengthSq() > 1;
@@ -1179,7 +1216,8 @@
      data.rb.sleep();
     } else {
      if (data.wasFrozen) data.rb.wakeUp();
-     const legacySignal = object.asleep === false && (object.fly || object.v.lengthSq() > 0.04);
+     // Los poderes usan tanto 0 como false para despertar un objeto.
+     const legacySignal = !object.asleep && (object.fly || object.v.lengthSq() > 0.04);
      if (legacySignal) transferLegacyVelocity(object, data, !!object.fly);
     }
    }
@@ -1269,6 +1307,10 @@
    object.m.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
    object.v.set(velocity.x, velocity.y, velocity.z);
    object.spin.set(angular.x, angular.y, angular.z);
+   // La física clásica omite estos cuerpos. Rapier debe devolverlos al selector.
+   if (object.fly && !object.held && (data.type === 'fixed' || data.rb.isSleeping() || object.v.lengthSq() < 0.25)) {
+    object.fly = 0;
+   }
    object.asleep = 1;
   }
  }
@@ -1279,6 +1321,7 @@
   accumulator = Math.min(STEP * MAX_STEPS, accumulator + Math.max(0, sdt));
   let steps = 0;
   while (accumulator >= STEP && steps < MAX_STEPS) {
+   updateDrivers(STEP);
    applyHeldSprings();
    world.step(eventQueue);
    drainImpacts();
@@ -1297,7 +1340,6 @@
 
  function updateMission(sdt, dt) {
   mission.stageT += dt;
-  updateDrivers(sdt);
   updateFacade(sdt);
   stepPhysics(sdt, dt);
   updateRain(sdt);
@@ -1305,8 +1347,8 @@
 
   mission.panelsFallen = 0;
   for (const panel of panels) {
-   if (!panel.alive || !panel.avPanel.loose) continue;
-   if (panel.p.y < 2.8 || (Math.abs(panel.p.x) < 8.1 && panel.p.y < 5.2)) mission.panelsFallen++;
+   if (!panel.avPanel.loose) continue;
+   if (!panel.alive || panel.p.y < 2.8 || (Math.abs(panel.p.x) < 8.1 && panel.p.y < 5.2)) mission.panelsFallen++;
   }
 
   if (mission.stage === 1) {
@@ -1314,10 +1356,17 @@
   } else if (mission.stage === 2) {
    const leadOfficers = officers.slice(0, 2);
    const car = mission.leadCar;
+   if (car && !car.alive) {
+    mission.carThrown = true;
+    deployLeadOfficers();
+   }
    const rotation = car && car._av ? car._av.rb.rotation(car._av.rot) : null;
    const flipped = rotation && (Math.abs(rotation.x) > 0.32 || Math.abs(rotation.z) > 0.32);
-   if (mission.leadOfficersOut && (mission.carThrown || flipped) && officersNeutralized(leadOfficers)) setStage(3);
+   if (flipped) mission.carThrown = true;
+   if (mission.leadOfficersOut && mission.carThrown && officersNeutralized(leadOfficers)) setStage(3);
   } else if (mission.stage === 3) {
+   // Una patrulla agarrada ya no conduce. Cuenta también las detenidas sin choque.
+   mission.patrolsStopped = patrols.filter(car => car.avDrive.role === 'blocker' && (car.avDrive.stopped || !car.alive)).length;
    const usable = trees.filter(function (t) { return t.alive && Math.abs(t.p.x) < 14 && t.p.z < 8 && t.p.z > -108 && t.p.y > -1; });
    if (!usable.length) {
     mission.treeLostT = (mission.treeLostT || 0) + dt;
@@ -1340,10 +1389,12 @@
     finish(1);
    }
   }
+  if (active) updateObjective();
  }
 
  async function startMission() {
   const token = ++startToken;
+  if (rapierReady) readyError = '';
   cleanupPhysics();
   resetWorld();
   resetMissionState();
@@ -1357,29 +1408,29 @@
   $('rnd').textContent = 'LA AVENIDA';
   $('rname').textContent = '';
   $('br').style.visibility = 'hidden';
-  $('side').hidden = true;
+  document.body.classList.add('avenida');
+  $('side').hidden = false;
   $('score').hidden = true;
   $('tut').hidden = true;
   state = 'loading';
   loading = true;
   big('Cargando física…', 8);
-  try {
-   await ready;
-  } catch (error) {
-   if (token !== startToken || MODE !== ID) return;
-   loading = false;
+  await ready;
+  if (token !== startToken || MODE !== ID) return;
+  if (!rapierReady) {
+   cleanupPhysics();
    state = 'end';
    $('end').hidden = false;
    $('endT').textContent = 'No cargó la física';
    $('endP').textContent = 'Rapier no pudo iniciar. Recarga la página e inténtalo de nuevo.';
    return;
   }
-  if (token !== startToken || MODE !== ID) return;
   try {
    createWorld();
    active = true;
    loading = false;
    state = 'play';
+   objective.hidden = false;
    setStage(1);
   } catch (error) {
    console.error('Avenida: no se pudo construir la misión', error);
@@ -1405,7 +1456,7 @@
    active,
    error: readyError,
    stage: mission.stage,
-   stageName: ['','Despertar','El coche','El árbol','El edificio','Final'][mission.stage] || '',
+   stageName: STAGES[mission.stage] || '',
    rapierBodyCount: world ? world.bodies.len() : 0,
    dynamicBodyCount: dynamicBodies,
    rapierColliderCount: world ? world.colliders.len() : 0,
@@ -1473,6 +1524,9 @@
  };
 
  if (!document.getElementById('m_' + ID)) {
-  EXT.addMode(ID, 'La avenida', 'Una sola misión: mueve latas, coches, árboles y un edificio con tu mente', true);
+  const help = IS_TOUCH
+   ? 'Arrastra un objeto y toca Lanzar con otro dedo.'
+   : 'Mantén el clic para mover un objeto. Lánzalo con un gesto rápido o con la tecla 2.';
+  EXT.addMode(ID, 'Jugar La avenida', help, true);
  }
 })();

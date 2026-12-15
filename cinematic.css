@@ -543,3 +543,38 @@ body.lite #cinGrade{opacity:.22;mix-blend-mode:normal}
 }
 
 .backToCity{display:inline-block;color:#ded8c7;margin:10px 0 0;font-size:14px;text-underline-offset:3px}
+
+/* La avenida usa el lado derecho del HUD para el objetivo de la etapa. */
+#msg:empty{display:none}
+#menu .tog{align-items:center;gap:4px 18px}
+#menu .chk{cursor:pointer}
+#menu input[type=checkbox]{accent-color:var(--g);width:17px;height:17px;margin:0}
+#menu .card.menu,.card.menu details,#cmds{touch-action:pan-y}
+#menu .mode.hot{padding:16px 20px}
+#objective{
+ position:fixed;right:16px;top:16px;z-index:6;pointer-events:none;
+ max-width:36vw;padding:10px 14px;border-radius:12px;
+ border:1px solid #e7c26c66;color:#fff1cf;background:#0c101bea;
+ font-size:14px;line-height:1.35;font-weight:600;text-align:center;
+}
+.avenida #side{top:70px;left:max(3vw,calc(50vw - 440px))}
+.avenida #cmds:not([hidden]){top:110px;left:max(3vw,calc(50vw - 440px));max-height:calc(100dvh - 120px)}
+.avenida #gest{max-width:94vw;text-align:center;white-space:normal}
+.avenida #camst:empty{display:none}
+.avenida .tb button:not([data-k="f"]):not([data-t="2"]){display:none}
+.avenida .tb{bottom:12px;left:12px;gap:8px}
+.avenida .tb button{min-width:80px;min-height:46px;background:#09111ce6;color:#fff;touch-action:none}
+.avenida .tb [data-t="2"]{background:#96f2bf;color:#0b1b15}
+@media(max-width:800px){
+ .avenida .bars{top:8px}
+ .avenida #br{display:none}
+ .avenida #side{top:60px}
+ .avenida #cmds:not([hidden]){top:100px;max-height:calc(100dvh - 108px)}
+ #objective{top:59px;right:3vw;max-width:calc(94vw - 160px);font-size:12px;padding:6px 8px}
+ .avenida #gest{font-size:12px;padding:6px 10px}
+ .avenida #cam{width:105px;height:79px}
+ .avenida #camst{bottom:98px}
+}
+@media(pointer:coarse){
+ .avenida:has(.tb.on) #gest{left:auto;right:12px;max-width:calc(100vw - 206px);bottom:12px;transform:none}
+}
