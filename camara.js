@@ -25,7 +25,7 @@ const CAMARA=(()=>{
   }
  }
 
- // Solo se comunica el movimiento vertical de ambos ojos y de la cabeza.
+ // Se comunican tres señales de movimiento, nunca la imagen del rostro.
  // Descartar parpadeos y vistas de perfil antes de evaluar un gesto.
  function gaze(result){
   const shapes=result.faceBlendshapes?.[0]?.categories;
@@ -36,7 +36,8 @@ const CAMARA=(()=>{
   const left=eye('Left'),right=eye('Right'),pitch=matrix[9];
   if(![left,right,pitch].every(Number.isFinite)||
     score('eyeBlinkLeft')>.52||score('eyeBlinkRight')>.52||Math.abs(left-right)>.36)return null;
-  return {eyes:(left+right)/2,pitch};
+  const roll=Math.atan2(matrix[1],matrix[0]);
+  return {eyes:(left+right)/2,pitch,roll:Number.isFinite(roll)?roll:0};
  }
 
  function detect(detector,image,ts,face){

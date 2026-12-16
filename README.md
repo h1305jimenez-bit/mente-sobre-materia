@@ -7,11 +7,21 @@
 ## Formas de jugar
 
 - **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
+- **Reto 60 s** combina ráfagas y choques de energía en un duelo contrarreloj. También puedes abrir la página con `#reto`. El récord se guarda por separado en el navegador.
 - **Tormenta** es un reto diario de tres oleadas y 18 núcleos. Sobrevive con cuatro vidas y trata de superar tu récord del día.
 - **Misión** conserva las cinco etapas de La avenida. La primera te enseña a levantar tres objetos distintos y lanzar uno.
 - **Libre** te deja experimentar con coches, árboles y la fachada sin rivales ni límite de tiempo. Abre la pausa y pulsa **Restablecer calle** para recuperar los objetos.
 
 En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la derecha para lanzarlos juntos o haz una V con el índice y el medio para dejarlos caer.
+
+### Reto 60 s
+
+Nyra alterna una ráfaga de cinco balas y dos esferas. La pausa y el alto detienen el reloj.
+
+- **Balas.** Mantén el índice izquierdo arriba o pulsa Espacio o Alto hasta que las cinco se vuelvan azules. Al soltar, caen. Si interrumpes el alto antes de tiempo, continúan su vuelo.
+- **Choque.** Cuando la esfera esté en vuelo, acerca las palmas abiertas sin taparlas y sepáralas al llegar al 85 %. Sin cámara, mantén Q u Onda y suelta. Una onda completa devuelve la esfera y resta tres puntos al escudo. Una carga válida inferior al 85 % neutraliza ambas. El choque se resuelve solo.
+- **Aplastar.** Sujeta un coche, caja o barril con la derecha, muestra la izquierda abierta y luego ciérrala medio segundo. Abre la derecha para lanzar o haz una V para soltar. Sin cámara, mantén el clic y C, o toca Aplastar con otro dedo. El objeto conserva su forma dañada y causa un punto extra al lanzarlo. También puedes practicar en Libre.
+- **Esquiva.** Usa las flechas en pantalla. Con la lectura facial opcional puedes probar la inclinación hacia un hombro y volver al centro antes de repetir. Este gesto es experimental y necesita validación con cámara real.
 
 ### Cómo levitar
 
@@ -169,7 +179,7 @@ Para regenerar únicamente el guante articulado, añade `--guante` al comando de
 - `sin-red.js` registra el servicio de caché bajo petición. Al cambiar archivos del juego, actualiza la lista de recursos y la versión de la caché. Los archivos externos se comprueban con SHA-256 al guardar la copia.
 - `tormenta.js` genera las oleadas diarias y gestiona los núcleos, los impactos en cadena y las marcas personales.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
-- `pulso.js` controla la rival, el escudo, las esferas, la puntuación y los objetos en órbita.
+- `pulso.js` controla la rival, el escudo, las esferas, los choques, la puntuación y los objetos en órbita. `rafaga.js` gestiona las cinco balas del reto, la suspensión y la caída.
 - `onda.js` detecta la carga entre las palmas, dibuja la esfera de energía y aplica el impulso a los cuerpos de Rapier.
 - `actores.js` anima las manos y a Nyra. Si falla la carga del modelo de Nyra, se usa la figura de `humans.js`.
 - `distrito.js` construye las fachadas, escaparates, marquesinas y semáforos. `impactos.js` agrupa las piezas de los vehículos y paneles, dibuja sombras de contacto y simula las salpicaduras.

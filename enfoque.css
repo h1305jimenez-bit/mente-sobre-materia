@@ -90,7 +90,14 @@ body:not(.avenida) #side{display:none}
 
 /* Selector de partida y marcador del duelo. */
 #menu h1{margin:clamp(14px,3vh,36px) 0 22px}
-#partidas{display:flex;gap:4px;background:#061218c9;border:1px solid #adc8d13d;border-radius:12px;padding:4px;width:min(100%,428px);margin-bottom:17px}
+#partidas{display:flex;gap:3px;background:#061218c9;border:1px solid #adc8d13d;border-radius:12px;padding:4px;width:min(100%,470px);margin-bottom:17px}
+#partidas #reto,#partidas #tormenta{flex:1.45}
+#lanes{display:flex;gap:5px}
+#side #lanes button{min-height:44px;min-width:48px;font-size:21px;color:#d9f6ff;background:#0a1a25d9;border-color:#a4dfef75}
+#lanes button:disabled{opacity:.48}
+.reto #rnd{font-variant-numeric:tabular-nums;white-space:nowrap}
+.reto #rnd.urgent{color:#ff9e79}
+#tb #crushButton{background:#94e1ef}
 #partidas button{font-size:15px;flex:1;min-height:42px;border-radius:8px;padding:0 6px;margin:0;min-width:0;background:none;color:#b3c5cc}
 #partidas button[aria-pressed=true]{background:#24353c;color:#ffcd9e;box-shadow:0 1px 3px #0005}
 #partidas button:hover{color:white;background:#334851}
@@ -121,7 +128,7 @@ body:not(.avenida) #side{display:none}
 .tormenta #br .t i{background:#78e5dd;transition:none}
 .tormenta #objective{font-variant-numeric:tabular-nums}
 @media(max-width:460px){
- #partidas button{padding:0 3px;font-size:13px}
+ #partidas button{padding:0 1px;font-size:clamp(11px,3.3vw,13px)}
  #partidas #tormenta{flex:1.42}
  .tormenta .bar b{font-size:10px;letter-spacing:0}
 }

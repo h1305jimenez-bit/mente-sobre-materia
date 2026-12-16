@@ -1,4 +1,4 @@
-// La izquierda controla el tiempo. El puño solo interviene en la fachada.
+// Índice para el tiempo. El puño depende del objeto que sostiene la derecha.
 const mind = {pose:'', since:0, sample:null, frames:0, freeze:false, grip:false, missing:0};
 const arenaMenu = {target:null, since:0, anchor:null, over:false};
 const STOP_HOLD=.28, MAX_STOP=3.5;
@@ -29,6 +29,39 @@ function offLogic(dt){
  if(mind.since>=STOP_HOLD+MAX_STOP)mind.freeze=false;
  mind.grip=!!H.leadPresent&&pose==='fist'&&mind.frames>=2&&mind.since>=.16;
 }
+
+// El puño que ya estaba cerrado al agarrar no cuenta. Para comprimir
+// exigimos una transición independiente y lecturas nuevas de ambas manos.
+const PRENSA=(()=>{
+ let target=null,armed=false,press=0,last=null;
+ function reset(){
+  target=last=null;
+  armed=false;press=0;
+ }
+ function step(dt){
+  if(!AVENIDA.canCrush(held)){reset();return false}
+  if(target!==held){reset();target=held}
+  if(useCam){
+   if(!H.leadPresent||!H.offPresent||!H.pinch||!H.raw.fist||arenaMenu.over){
+    reset();return false;
+   }
+   if(H.offG!=='fist'){
+    if(H.offG==='open'||H.offG==='two')armed=true;
+    press=0;
+    return false;
+   }
+   if(!armed||!mind.grip){press=0;return false}
+  }else if(!kb.c){press=0;return false}
+  press+=dt;
+  const fresh=last!==H.offRaw;
+  last=H.offRaw;
+  if(press<.32||useCam&&!fresh)return false;
+  AVENIDA.crush(held);
+  reset();
+  return true;
+ }
+ return {step,reset,get progress(){return Math.min(1,press/.32)},get armed(){return armed}};
+})();
 
 function resetArenaMenu(){
  arenaMenu.target?.classList.remove('arena-hover');
@@ -154,6 +187,10 @@ function updateArenaMenu(now,dt){
 }
 
 function updateGuide(){
+ const crush=state==='play'&&IS_TOUCH&&!useCam&&AVENIDA.canCrush(held);
+ $('crushButton').hidden=!crush;
+ $('waveButton').hidden=crush;
+ if(!crush&&IS_TOUCH)kb.c=0;
  const showDepth=IS_TOUCH&&!useCam&&state==='play'&&!!held;
  if($('depthPad').hidden===showDepth)$('depthPad').hidden=!showDepth;
  if(!showDepth)kb.depth=0;

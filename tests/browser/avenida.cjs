@@ -1203,3 +1203,189 @@ test('Solo el índice izquierdo hacia arriba detiene el tiempo al alternar con l
   assert.deepEqual(result,{ready:true,frozen:true,resumed:true,charging:true,wave:true,independent:true,lost:true});
   assert.deepEqual(errors,[]);
 });
+
+async function startChallenge(page){
+  await page.evaluate(async()=>{
+    $('reto').click();
+    $('m_avenida').click();
+    await AVENIDA.ready;
+    advance(3);
+    if(!PULSO.timed||useCam||state!=='play')throw Error('No arrancó el reto sin cámara');
+    window.untilPhase=phase=>{
+      for(let i=0;i<480&&state==='play'&&PULSO.state().phase!==phase;i++)advance(1);
+      if(PULSO.state().phase!==phase)throw Error('No se llegó a '+phase+': '+JSON.stringify(PULSO.state()));
+    };
+  });
+}
+
+test('Reto · el alto parcial suelta la ráfaga, el completo la deja caer y la pausa conserva el reloj',async t=>{
+  const {page,errors}=await openGame(t);
+  await startChallenge(page);
+  await page.evaluate(()=>{untilPhase('volley');advance(55)});
+  await page.keyboard.down('Space');
+  const stopped=await page.evaluate(()=>{
+    advance(1);
+    const before=PULSO.state();
+    advance(10);
+    const after=PULSO.state();
+    return [stopOn,before.bullets.length,JSON.stringify(before.bullets)===JSON.stringify(after.bullets),
+      before.remaining===after.remaining,after.stops];
+  });
+  assert.deepEqual(stopped,[1,5,true,true,0]);
+  await page.keyboard.up('Space');
+  await page.evaluate(()=>{
+    const before=PULSO.state().bullets[2][2];
+    advance(10);
+    if(stopOn||PULSO.state().bullets[2][2]<=before)throw Error('Las balas debían seguir en vuelo');
+  });
+  await page.keyboard.down('Space');
+  const frozen=await page.evaluate(()=>{
+    advance(40);
+    const previous=PULSO.state();
+    advance(25);
+    return [previous.stops,previous.bullets.length,previous.points,JSON.stringify(previous.bullets)===JSON.stringify(PULSO.state().bullets)];
+  });
+  assert.deepEqual(frozen,[5,5,150,true]);
+  await page.keyboard.up('Space');
+  const end=await page.evaluate(()=>{
+    const y=PULSO.state().bullets[2][1];
+    advance(10);
+    const falls=PULSO.state().bullets[2][1]<y;
+    advance(60);
+    const before=PULSO.state();
+    pauseGame();advance(120);
+    const paused=before.remaining===PULSO.state().remaining;
+    resumeGame();advance(5);
+    return [falls,paused,before.bullets.length,before.stops,P.hp,PULSO.state().remaining<before.remaining];
+  });
+  assert.deepEqual(end,[true,true,0,5,100,true]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Reto · clic, C y lanzamiento conservan la masa, deforman sólo el coche elegido y reinician sin daño',async t=>{
+  const {page,errors}=await openGame(t);
+  await startChallenge(page);
+  const [x,y]=await page.evaluate(()=>{
+    window.cars=objs.filter(o=>o.kind==='coche');
+    window.car=cars[0];
+    window.original=car.rb.mass();
+    return toScreen(car.p);
+  });
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.evaluate(()=>advance(12));
+  await page.keyboard.down('c');
+  const result=await page.evaluate(()=>{
+    advance(48);
+    const status=PULSO.state();
+    return {right:held===car,damaged:car.crushed,crack:car.m.getObjectByName('Parabrisas agrietado').visible,
+      height:car.m.scale.y,shape:car.rb.collider(0).halfExtents().y,unique:car.m.children[0].geometry!==cars[1].m.children[0].geometry,
+      intact:cars[1].m.scale.y===1,weight:Math.abs(car.rb.mass()-original)<.1,crushes:status.crushes};
+  });
+  assert.ok(result.right&&result.damaged&&result.crack&&result.height<.5&&result.shape<.34&&result.unique&&result.intact&&result.weight&&result.crushes===1,JSON.stringify(result));
+  await page.keyboard.up('c');
+  await page.keyboard.press('2');
+  await page.mouse.up();
+  const hit=await page.evaluate(()=>{advance(90);return [held===null,AVENIDA.state().throws,PULSO.state().shield]});
+  assert.deepEqual(hit,[true,1,6]);
+  await page.evaluate(async()=>{pauseGame();$('againPause').click();await AVENIDA.ready;advance(5)});
+  assert.equal(await page.evaluate(()=>objs.filter(o=>o.kind==='coche').every(o=>!o.crushed&&o.m.scale.y===1)&&PULSO.state().crushes===0),true);
+  assert.deepEqual(errors,[]);
+});
+
+test('Reto · la onda corta se anula, el choque parcial empata y la carga completa rebota una sola vez',async t=>{
+  const {page,errors}=await openGame(t);
+  await startChallenge(page);
+  const match=await page.evaluate(()=>{
+    kb.q=1;advance(20);kb.q=0;advance(1);
+    const abort=!ONDA.cooldown&&!ONDA.amount&&P.st===100;
+    P.st=5;kb.q=1;advance(24);
+    const low=!ONDA.amount&&!ONDA.cast;
+    kb.q=0;P.st=100;
+    untilPhase('volley');$('laneLeft').click();untilPhase('incoming');
+    kb.q=1;advance(46);kb.q=0;advance(1);
+    const cost=P.st,delay=ONDA.cooldown;
+    untilPhase('clash');
+    const first=PULSO.state();
+    const contact=ONDA.point.distanceTo(S.getObjectByName('Esfera de Nyra').position);
+    kb.q=1;advance(65);kb.q=0;
+    const recovery=!ONDA.amount&&!ONDA.cast&&ONDA.cooldown>0;
+    const tie=PULSO.state();
+    untilPhase('incoming');
+    while(ONDA.cooldown>0)advance(1);
+    kb.q=1;advance(87);kb.q=0;advance(1);
+    untilPhase('clash');
+    const clash=PULSO.state();
+    advance(83);
+    return {abort,low,cost,delay,first,contact,recovery,tie,clash,final:PULSO.state(),hp:P.hp};
+  });
+  assert.ok(match.abort&&match.low&&match.recovery,JSON.stringify(match));
+  assert.ok(match.cost>=68&&match.cost<69&&match.delay>2);
+  assert.equal(match.first.clashes,1);
+  assert.ok(match.contact<1,match.contact);
+  assert.equal(match.tie.shield,10);
+  assert.equal(match.tie.wonClashes,0);
+  assert.equal(match.clash.clashPower,1);
+  assert.equal(match.final.shield,7);
+  assert.equal(match.final.wonClashes,1);
+  assert.equal(match.final.pulses,2);
+  assert.equal(match.hp,100);
+  assert.deepEqual(errors,[]);
+});
+
+test('Reto · dedos simulados, cruce, puño previo, pérdida de señal, aplastar y abrir sin cargar por accidente',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    $('reto').click();hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    const barrel=objs.find(o=>o.kind==='barril'),p=toScreen(barrel.p);
+    pose(20,p,'open','fist');pose(36,p,'fist','fist');
+    const separate=held===barrel&&!barrel.crushed&&!stopOn;
+    pose(7,p,'fist','open');pose(15,p,'fist','fist');
+    pose(6,p,'fist',null);pose(32,p,'fist','fist');
+    const noSignal=held===barrel&&!barrel.crushed;
+    pose(15,[110,310],'fist','open');
+    const crossed=H.raw.lab==='Right'&&H.offRaw.lab==='Left'&&H.raw.x<H.offRaw.x&&held===barrel;
+    pose(7,[444,310],'fist','open');pose(52,[444,310],'fist','fist');
+    const crushed=held===barrel&&barrel.crushed&&barrel.m.scale.y<.4&&barrel.rb.collider(0).halfHeight()<.2;
+    pose(8,[444,310],'fist','open');pose(48,[444,310],'open','open');
+    const release=!held&&!ONDA.amount&&!ONDA.cast&&!stopOn&&AVENIDA.state().throws===1;
+    return {separate,noSignal,crossed,crushed,release,count:PULSO.state().crushes};
+  });
+  assert.deepEqual(result,{separate:true,noSignal:true,crossed:true,crushed:true,release:true,count:1});
+  assert.deepEqual(errors,[]);
+});
+
+test('Reto · victoria, resumen, revancha limpia y derrota sin cámara',async t=>{
+  const {page,errors}=await openGame(t);
+  await startChallenge(page);
+  const result=await page.evaluate(()=>{
+    for(let turn=0;turn<9&&state==='play';turn++){
+      for(let i=0;i<120&&PULSO.state().phase==='charge';i++)advance(1,24);
+      const phase=PULSO.state().phase;
+      if(phase==='volley'){
+        kb[' ']=1;advance(15,24);kb[' ']=0;advance(2,24);
+      }else if(phase==='incoming'){
+        kb.q=1;advance(39,24);kb.q=0;advance(36,24);
+      }
+    }
+    advance(50,24);
+    return [state,$('endT').textContent,$('endP').textContent,localStorage.getItem('mente.reto.record.v1')];
+  });
+  assert.equal(result[0],'end',JSON.stringify(result));
+  assert.equal(result[1],'Escudo roto');
+  assert.match(result[2],/Balas detenidas 10/);
+  assert.match(result[2],/Choques ganados 4 de 4/);
+  assert.ok(Number(result[3])>0);
+  const replay=await page.evaluate(async()=>{
+    $('again').click();await AVENIDA.ready;advance(2);
+    const d=PULSO.state();
+    advance(660,24);
+    return [d.points,d.shield,d.clashes,d.stops,state,$('endT').textContent];
+  });
+  assert.deepEqual(replay,[0,10,0,0,'end','Nyra ganó el duelo']);
+  assert.deepEqual(errors,[]);
+});

@@ -39,6 +39,7 @@
  const officers = [];
  const patrols = [];
  const grabbed = new Set();
+ const crushedGeometry = [];
 
  const mission = {
   stage: 0,
@@ -444,6 +445,8 @@
 
  function cleanupPhysics() {
   LLUVIA.hide();
+  for(const geometry of crushedGeometry)geometry.dispose();
+  crushedGeometry.length=0;
   batches?.dispose();
   batches=null;
   splashes?.clear();
@@ -818,8 +821,24 @@
    spawnObject(kind, x, undefined, z, { asleep: true }, bodyOptions);
   }
 
-  for (const data of [[-5.7, -12, 0.04], [5.6, -23, -0.05], [-5.6, -37, 0.03], [5.7, -52, -0.04]]) {
-   const car = addObj('coche', data[0], undefined, data[1], { asleep: true });
+  const cars=[[-5.7, -12, 0.04], [5.6, -23, -0.05], [-5.6, -37, 0.03], [5.7, -52, -0.04]];
+  if(['reto','libre'].includes(PULSO.selected)){
+   // La carga caída atraviesa ambos carriles. Mantener un coche al alcance
+   // también en vertical, cuando las aceras quedan fuera del encuadre.
+   cars.push([3.25,-11.5,-.43,true]);
+   for(const [kind,x,z] of [
+    ['barril',-2,-6.1],['barril',2.7,-7.3],['barril',4.8,-14],
+    ['cajon',1.45,-5.4],['cajon',-3.35,-8.7],['cajon',-2.55,-9],
+    ['caja',-.8,-4.6],['caja',-3.2,-11.2],['grande',-4.1,-15.8]
+   ]){
+    const barrel=kind==='barril';
+    const o=spawnObject(kind,x,undefined,z,{asleep:true},{sleeping:true,
+     colliders:barrel?[{kind:'cylinder',half:.45,r:.35}]:undefined});
+    if(barrel){o.hx=o.hz=.35}
+   }
+  }
+  for (const data of cars) {
+   const car = addObj('coche', data[0], undefined, data[1], { asleep: true, taxi:data[3] });
    car.m.rotation.y = data[2];
    attachBody(car, { type: 'dynamic', sleeping: true, colliders: [{ kind: 'box', hx: 0.92, hy: 0.66, hz: 2.04, friction: 0.9, threshold: 70 }] });
   }
@@ -1041,6 +1060,84 @@
   return (useCam && mind.grip) || (!useCam && !!kb.f);
  }
 
+ // Un objeto aplastado conserva su cuerpo, masa y agarre. La geometría de
+ // fábrica se comparte entre vehículos, así que sólo se dobla la copia.
+ const crushable=new Set(['coche','barril','caja','cajon','grande','avLata','avBotella','avCono','avPeriodico']);
+ function canCrush(o){
+  return (PULSO.timed||PULSO.free)&&!!o?._av&&!o.crushed&&crushable.has(o.kind);
+ }
+
+ function buckle(o){
+  const car=o.kind==='coche',barrel=o.kind==='barril';
+  o.m.traverse(part=>{
+   if(!part.isMesh)return;
+   const geo=part.geometry,p=geo.parameters;
+   let dent;
+   if(car&&geo.type==='ExtrudeGeometry')dent=geo.clone();
+   else if(barrel&&p.height>.7)dent=new THREE.CylinderGeometry(.35,.34,.9,28,9);
+   else if(part===o.m&&geo.type==='BoxGeometry')dent=new THREE.BoxGeometry(p.width,p.height,p.depth,6,4,5);
+   else return;
+   const pos=dent.attributes.position;
+   for(let i=0;i<pos.count;i++){
+    let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    if(car){
+     // El techo cede de un lado y el capó se pliega sobre el eje delantero.
+     const crease=Math.exp(-((z-1.35)**2)*7);
+     y-=Math.max(0,y-.2)*(.53+.22*x);
+     y+=.13*crease*Math.sin(13*z);
+     x*=1+.13*crease;
+    }else{
+     const fold=Math.sin(y/o.hh*7+.75*x/o.hx)*.17;
+     x*=1+fold;z*=1-fold*.8;
+     y-=Math.max(0,y)*.55*Math.exp(-7*(x/o.hx)**2);
+    }
+    pos.setXYZ(i,x,y,z);
+   }
+   dent.computeVertexNormals();
+   crushedGeometry.push(dent);
+   part.geometry=dent;
+  });
+ }
+
+ function crush(o){
+  if(!canCrush(o)||o!==held)return;
+  const collider=world.getCollider(o._av.colliders[0]);
+  const round=['barril','avLata','avBotella'].includes(o.kind);
+  o.crushed=true;
+  o._av.press={t:0,collider,round,h:o.hh,x:o.hx,z:o.hz,
+   size:round?{y:collider.halfHeight(),x:collider.radius()}:collider.halfExtents()};
+  buckle(o);
+  const pane=o.m.getObjectByName('Parabrisas agrietado');
+  if(pane)pane.visible=true;
+  const glass=!!pane||o.kind==='avBotella';
+  if(glass)spawnGlass(o.p,pane?20:7);
+  burst(o.p,glass?'#cbf4ff':'#ffbe79',14,3.8);
+  ring(o.p,'#ffca80',o.r*1.8,.32);
+  RESONANCIA.hit(o.p,o.mass,1,glass);
+  noise(.32,.12,glass?2300:810);
+  tone(146,.42,'triangle',.08,0,36);
+  shake=Math.max(shake,o.mass>=60?.29:.1);
+  stats.broken++;ev('crush');
+ }
+
+ function compress(o,dt){
+  const a=o._av.press;
+  a.t=Math.min(1,a.t+dt/.32);
+  const k=1-(1-a.t)**3;
+  const squash=1-k*(o._av.vehicle?.54:.7),spread=1+.11*k;
+  o.m.scale.set(spread,squash,spread);
+  o.hh=a.h*squash;o.hx=a.x*spread;o.hz=a.z*spread;
+  o.r=1.1*Math.max(o.hh,o.hx,o.hz);
+  const c=a.collider,s=a.size;
+  if(a.round){
+   c.setHalfHeight(s.y*squash);
+   c.setRadius(s.x*spread);
+  }else c.setHalfExtents({x:s.x*spread,y:s.y*squash,z:s.z*spread});
+  if(o._av.vehicle)c.setMass(o.mass);
+  o.rb.recomputeMassPropertiesFromColliders();
+  if(a.t===1)o._av.press=null;
+ }
+
  function breakPanel(panel, selected) {
   if (!panel || !panel.alive || !panel.avPanel || panel.avPanel.loose || !panel._av) return;
   panel.avPanel.loose = true;
@@ -1258,6 +1355,7 @@
    const data = object._av;
    const playerHeld = object.held === 'p' || object.held === 'lev';
    if (data.suspended && (!freeze || playerHeld)) suspendBody(data, false);
+   if(data.press&&(!freeze||playerHeld))compress(object,dt);
    if (data.type === 'dynamic') {
     const lv = data.rb.linvel(), sp = Math.hypot(lv.x, lv.y, lv.z);
     if (sp > 48) data.rb.setLinvel({ x: lv.x * 48 / sp, y: lv.y * 48 / sp, z: lv.z * 48 / sp }, true);
@@ -1614,7 +1712,7 @@
   };
  }
 
- window.AVENIDA = { ready, state: publicState, _stage: setStage, get finale() { return active && mission.stage === 5; } };
+ window.AVENIDA = { ready, state: publicState, canCrush, crush, _stage: setStage, get finale() { return active && mission.stage === 5; } };
 
  EXT.events.push(function (name) {
   if (MODE !== ID || !active || state !== 'play') return;
@@ -1661,7 +1759,7 @@
    try { updateMission(sdt, dt); } catch (error) { console.error('Avenida: fotograma omitido', error); }
   },
   finish: function (win) {
-   if (['duelo','tormenta'].includes(PULSO.selected)) return PULSO.result;
+   if (['duelo','reto','tormenta'].includes(PULSO.selected)) return PULSO.result;
    return win
     ? ['La avenida quedó en silencio', 'La lluvia se detuvo sobre una calle que ya responde a tu voluntad.']
     : ['La avenida te venció', 'Vuelve a intentarlo: detén el tiempo y usa el peso de la calle a tu favor.'];

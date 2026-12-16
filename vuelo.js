@@ -5,6 +5,8 @@ const VUELO=(()=>{
  const button=$('flightButton'),label=$('flightAction'),status=$('gazeStatus');
  const enabled=()=>PULSO.duel||PULSO.free;
  let height=0,speed=0,up=false;
+ let lane=0,lean=0,leanSince=0;
+ const spacing=1.55;
  let tracker=null,ready=false,lastVideo=-1,requested=0,epoch=0;
  let base=null,rest=[],lastSample=null,armed=false,lookingSince=null,samples=0;
  const guide=()=>up?'Mira abajo para aterrizar':'Mira arriba para levitar';
@@ -15,6 +17,7 @@ const VUELO=(()=>{
  }
 
  function clearGesture(){
+  lean=0;
   lookingSince=null;
   samples=0;
   status.style.setProperty('--progress','0%');
@@ -67,8 +70,19 @@ const VUELO=(()=>{
   button.classList.toggle('aloft',up);
   tone(up?95:310,.68,'sine',.05,0,up?420:82);
   noise(.72,.078,up?870:410);
-  if(up)flatRing(new V(0,.06,-1.2),'#83e6ff',6,.66);
+  if(up)flatRing(new V(cam.position.x,.06,-1.2),'#83e6ff',6,.66);
  }
+
+ function shift(side){
+  if(!PULSO.timed||state!=='play')return;
+  const next=THREE.MathUtils.clamp(lane+side,-1,1);
+  if(next!==lane)noise(.23,.055,680);
+  lane=next;
+  $('laneLeft').disabled=lane===-1;
+  $('laneRight').disabled=lane===1;
+ }
+ $('laneLeft').onclick=()=>shift(-1);
+ $('laneRight').onclick=()=>shift(1);
 
  // Referencia local de cada partida. La mediana evita que una sola lectura
  // sesgada desplace el centro. Un gesto requiere varias capturas distintas.
@@ -86,13 +100,13 @@ const VUELO=(()=>{
   if(!base){
    const first=rest[0];
    if(first&&(Math.abs(look.pitch-first.pitch)>.10||Math.abs(look.eyes-first.eyes)>.23))rest=[];
-   rest.push({...look,ts});
+   rest.push({roll:0,...look,ts});
    if(rest.length<6||ts-rest[0].ts<720){
     show('Mira al frente un segundo');
     return;
    }
    const median=key=>rest.map(r=>r[key]).sort((a,b)=>a-b)[Math.floor(rest.length/2)];
-   base={eyes:median('eyes'),pitch:median('pitch')};
+   base={eyes:median('eyes'),pitch:median('pitch'),roll:median('roll')};
    rest=[];
    armed=true;
    show(guide());
@@ -101,11 +115,25 @@ const VUELO=(()=>{
 
   const sign=up?-1:1;
   const gaze=sign*(look.eyes-base.eyes),pitch=sign*(look.pitch-base.pitch);
+  const tilt=PULSO.timed?(look.roll||0)-base.roll:0;
   if(!armed){
-   if(Math.abs(gaze)<.13&&Math.abs(pitch)<.115)armed=true;
+   if(Math.abs(gaze)<.13&&Math.abs(pitch)<.115&&Math.abs(tilt)<.11)armed=true;
    show(armed?guide():'Vuelve al frente');
    return;
   }
+  // Un paso por inclinación. Las manos pueden seguir sujetando o cargando.
+  if(Math.abs(tilt)>.18&&!arenaMenu.over){
+   const side=Math.sign(tilt);
+   if(lean!==side){clearGesture();lean=side;leanSince=ts}
+   show(side<0?'Esquiva a la izquierda':'Esquiva a la derecha');
+   if(++samples>=3&&ts-leanSince>=210){
+    shift(side);
+    clearGesture();armed=false;
+    show('Vuelve al frente');
+   }
+   return;
+  }
+  if(lean)clearGesture();
   // Levantar o bajar un poco la barbilla también sirve si las gafas o la
   // distancia dificultan la lectura de los ojos. La zona de reposo es amplia.
   const intent=gaze>.22||pitch>.205||(gaze>.13&&pitch>.09);
@@ -147,6 +175,11 @@ const VUELO=(()=>{
 
  function step(dt){
   if(!enabled())return;
+  const dx=lane*spacing-cam.position.x;
+  if(dx){
+   cam.position.x+=Math.abs(dx)<.003?dx:dx*(1-Math.exp(-dt*9));
+   cam.updateMatrixWorld();
+  }
   const target=up?TOP:0;
   if(height===target&&speed===0)return;
   // Resorte con amortiguación crítica. Si inviertes la dirección en vuelo,
@@ -158,7 +191,7 @@ const VUELO=(()=>{
    height=target;
    speed=0;
    if(!up){
-    flatRing(new V(0,.05,-1.3),'#ffce95',4,.47);
+    flatRing(new V(cam.position.x,.05,-1.3),'#ffce95',4,.47);
     tone(89,.25,'sine',.046,0,46);
    }
   }
@@ -168,6 +201,8 @@ const VUELO=(()=>{
  function reset(){
   close();
   height=speed=0;
+  lane=cam.position.x=0;
+  $('laneLeft').disabled=$('laneRight').disabled=false;
   up=false;
   label.textContent='Levitar';
   button.classList.remove('aloft');
@@ -181,6 +216,6 @@ const VUELO=(()=>{
   show('Mira al frente un segundo');
   resumeGame();
  };
- return {start,close,interrupt,read,step,reset,
+ return {start,close,interrupt,read,step,reset,shift,
   get active(){return !!tracker}, get height(){return height}};
 })();

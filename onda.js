@@ -9,7 +9,7 @@ const ONDA=(()=>{
  const touched=new Set(),velocity=new V(),origin=new V(),direction=new V(),front=new V();
  let elapsed=0,gather=0,cooldown=0,travel=0,power=0,impact=false;
  let sample=null,nearFrames=0,spreadFrames=0,rearm=false,casting=false,armedKey=false;
- let afterGrip=false;
+ let afterGrip=false,clashing=false;
 
  // Superficie luminosa en volumen, filamentos de plasma y dos corrientes
  // de chispas. Todas las geometrías se reutilizan en cada lanzamiento.
@@ -73,7 +73,8 @@ const ONDA=(()=>{
   if(!casting)group.visible=false;
  }
  function reset(){
-  casting=rearm=impact=afterGrip=false;
+  casting=rearm=impact=afterGrip=clashing=false;
+  plasma.uniforms.caught.value=0;
   cooldown=power=travel=elapsed=0;
   touched.clear();
   cancel();
@@ -149,14 +150,21 @@ const ONDA=(()=>{
   RESONANCIA.channel(gather/FULL);
  }
 
- function step(sdt,dt,target){
+ function endClash(){
+  if(!clashing)return;
+  clashing=casting=group.visible=false;
+  plasma.uniforms.caught.value=0;
+  touched.clear();
+ }
+
+ function step(sdt,dt,target,enemy){
   if(!gather&&!casting)return 0;
   group.visible=true;
   const strength=casting?power:gather/FULL;
   const tick=casting?sdt:dt;
   elapsed+=tick;
   let hit=0;
-  wake.visible=casting;
+  wake.visible=casting&&!clashing;
   if(!casting){
    const width=innerWidth,height=innerHeight;
    const size=Math.min(width,height);
@@ -165,17 +173,32 @@ const ONDA=(()=>{
    const focal=height*cam.projectionMatrix.elements[5]*.5;
    const depth=-front.copy(ball.position).applyMatrix4(cam.matrixWorldInverse).z;
    ball.scale.setScalar((.027+.045*strength)*size*depth/focal);
+  }else if(clashing){
+   ball.scale.setScalar(.31+.075*Math.sin(elapsed*48));
   }else{
-   travel+=tick*26;
-   ball.position.copy(origin).addScaledVector(direction,travel);
+   // Guiar la onda hasta la esfera en vuelo. Barrer el tramo del fotograma
+   // evita atravesar el núcleo a baja frecuencia. Un contacto consume la onda.
+   const stride=tick*26;
+   const intercept=!impact&&enemy&&enemy.z<ball.position.z+.28;
+   if(intercept)direction.copy(enemy).sub(ball.position).normalize();
+   else if(!impact&&PULSO.timed)direction.copy(target).sub(ball.position).normalize();
+   const gap=intercept?ball.position.distanceTo(enemy)-.28-ball.scale.x:Infinity;
+   const advance=Math.max(0,Math.min(stride,gap));
+   travel+=advance;
+   ball.position.addScaledVector(direction,advance);
    ball.scale.setScalar(.18+travel*.065*strength);
    wake.position.copy(ball.position);
    wake.lookAt(cam.position);
    wake.scale.setScalar(.32+travel*(.26+.16*strength));
    wake.material.opacity=.86*(1-travel/24);
-   if(!impact&&target&&-ball.position.z>=-target.z-.55){
+   if(tick>0&&gap<=stride){
+    clashing=impact=true;
+    wake.visible=false;
+    plasma.uniforms.caught.value=1;
+    hit={clash:power};
+   }else if(!intercept&&!impact&&target&&-ball.position.z>=-target.z-.55){
     impact=true;
-    hit=power;
+    hit={direct:power};
     burst(target,blue,22,7);
     ring(target,gold,5,.43);
     RESONANCIA.hit(target,100,1);
@@ -216,12 +239,13 @@ const ONDA=(()=>{
  // Un impulso por cuerpo al cruzar el frente de onda. En la carga solo
  // flotan objetos ligeros. Los vehículos conservan su inercia y su peso.
  function affect(o,dt){
-  if((!casting&&gather<.22)||o.held||o.fly||o.avTree||o.avPanel||o.locked||o._av.suspended)return;
+  if(clashing||(!casting&&gather<.22)||o.held||o.fly||o.avTree||o.avPanel||o.locked||o._av.suspended)return;
   const body=o.rb,p=o.p,depth=-p.z;
   if(depth<.8||depth>23)return;
   if(casting){
    if(touched.has(o)||depth>-ball.position.z+.25)return;
-   front.copy(direction).multiplyScalar((p.z-origin.z)/direction.z).add(origin);
+   if(Math.abs(direction.z)<.01)return;
+   front.copy(direction).multiplyScalar((p.z-ball.position.z)/direction.z).add(ball.position);
    const dx=p.x-front.x;
    const span=2.65+depth*.38;
    if(Math.abs(dx)>span+o.r||p.y>span)return;
@@ -241,14 +265,16 @@ const ONDA=(()=>{
 
  function hint(){
   if(gather>.1){
-   const percent=Math.round(gather/FULL*100);
+   const percent=Math.floor(gather/FULL*100);
    const how=useCam?'Separa las palmas':IS_TOUCH?'Suelta Onda':'Suelta Q';
-   return 'Onda '+percent+' % · '+(gather>=MIN?how:'Sigue cargando');
+   const threshold=PULSO.timed&&PULSO.incoming?.85*FULL:MIN;
+   return 'Onda '+percent+' % · '+(gather>=threshold?how:threshold>MIN?'Llega al 85 %':'Sigue cargando');
   }
   if(casting)return 'Onda de energía';
   return '';
  }
- return {input,step,affect,reset,cancel,hint,createPlasma:()=>plasma.clone(),get cooldown(){return cooldown},
+ return {input,step,affect,reset,cancel,endClash,hint,createPlasma:()=>plasma.clone(),get cooldown(){return cooldown},
+  get cost(){return COST},
   get amount(){return gather/FULL},get ready(){return gather>=MIN},
   get cast(){return casting?Math.max(0,1-travel/12):0},
   get point(){return group.visible?ball.position:null}};
