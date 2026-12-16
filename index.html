@@ -138,12 +138,13 @@ button.sec{background:#ffffff1f}
  <div class="guide">
   <div><b>Agarrar</b><span>Apunta y cierra la mano derecha.</span></div>
   <div><b>Lanzar</b><span>Abre la derecha hacia el objetivo.</span></div>
-  <div><b>Detener el tiempo</b><span>Abre la izquierda. Relájala para continuar.</span></div>
+  <div><b>Detener el tiempo</b><span>Levanta solo el índice izquierdo. Bájalo para continuar.</span></div>
  </div>
  <details id="options"><summary>Ajustes y controles</summary>
   <p>En Duelo y Libre, apunta a Levitar o Aterrizar durante un segundo, toca el botón o pulsa L. Cambia de altura cuando la esfera de Nyra esté en el aire para esquivarla.</p>
   <p>Con la mirada activada, mira al frente un segundo. Luego mira arriba medio segundo para subir o abajo para aterrizar. También puedes inclinar un poco la cabeza. Vuelve al frente entre gestos. En Pausa puedes volver a centrar la mirada.</p>
   <p>Con cámara, mantén el cursor sobre un botón un segundo para elegirlo. Acerca el puño a la cámara para atraer un objeto y retíralo para alejarlo. En Duelo también puedes sujetar a Nyra durante unos segundos.</p>
+  <p>Para detener el tiempo, apunta hacia arriba con el índice izquierdo y dobla los demás dedos. Mantén el gesto hasta 3,5 segundos. Baja el índice para continuar.</p>
   <p>En Duelo y Libre, acerca las dos palmas abiertas sin que se tapen. Cuando veas la esfera de energía y oigas el tono, separa las manos para lanzar la onda. Una carga completa es más potente.</p>
   <p>Sin cámara, mantén Q o el botón Onda y suéltalo al cargar. Arrastra el objeto, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
   <p>En Duelo, Nyra aprende si repites lanzamientos ligeros. Puedes atrapar lo que te devuelve o cargar una órbita para romper su defensa.</p>
@@ -501,7 +502,20 @@ const ROLE={leadSeen:0,leadX:innerWidth/2,leadY:innerHeight/2,leadLab:'',supSeen
 function clearLead(){resetRelease();H.gripFrames=0;H.armed=false;H.ok=0;H.f=0;H.leadPresent=0;H.lm=null;H.raw=null;H.pinch=0;H.open=0;H.vx=H.vy=H.vpk=0;H.fdx=H.fdy=0;H.sz=0;H.dz=0;openN=closeN=0}
 function clearSup(){H.offOk=0;H.offPresent=0;H.offG='';H.lm2=null;H.offRaw=null}
 function resetRoles(){ROLE.leadSeen=ROLE.supSeen=ROLE.twoSeen=0;ROLE.leadLab=ROLE.supLab=''}
-function classifyOff(B){const f=B.ef;return B.ext===4?'open':(B.ext===0||(B.g<CAL.fOn&&!f[0]&&!f[1]))?'fist':f[0]&&!f[1]&&!f[2]&&!f[3]?'one':f[0]&&f[1]&&!f[2]&&!f[3]?'two':''}
+function classifyOff(B){
+ const f=B.ef;
+ if(B.ext===4)return 'open';
+ if(B.ext===1&&f[0]){
+  // El índice debe apuntar hacia arriba en la imagen. Comparar ambos
+  // ejes en unidades del ancho del vídeo, igual que al medir la palma.
+  const base=B.a[5],joint=B.a[6],tip=B.a[8];
+  const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
+  const rise=(base.y-tip.y)/aspect;
+  return tip.y<joint.y&&rise>Math.max(B.sz*.45,Math.abs(tip.x-base.x))?'indexUp':'';
+ }
+ if(B.ext===0||(B.g<CAL.fOn&&!f[0]&&!f[1]))return 'fist';
+ return B.ext===2&&f[0]&&f[1]?'two':'';
+}
 // MediaPipe normaliza z en unidades del ancho de vídeo. Medir la palma
 // en sus tres ejes evita confundir el giro de la muñeca con la distancia.
 function palmSize(a, aspect){
@@ -1012,11 +1026,11 @@ const TUT=[
  {i:'✊💨',h:'Lanzar',p:'Agarra algo con el puño y mueve la mano rápido hacia una diana: sale volando. (También puedes decir “lanza”.)',k:'Sin cámara: mantén clic sobre algo, apunta a la diana y presiona 2 (o suelta moviendo rápido).',ok:()=>EV.target},
  {i:'🎤⬆',h:'Levanta y lanza',p:'Abre Poderes y elige Levanta. Luego elige Lanza, apunta a una diana y pellizca. También puedes decir «levanta» y «lanza».',k:'Sin micrófono: tecla 1 y luego 2.',ok:()=>EV.levThrow},
  {i:'🎤💥',h:'Aplastar',p:'En Poderes, elige Aplasta. Apunta a una caja y pellizca. También puedes apuntar y decir «aplasta».',k:'Sin micrófono: apunta y presiona 3.',ok:()=>EV.crush},
- {i:'🎤⚡',h:'Rayo',p:'En Poderes, elige Rayo. Apunta a una diana y pellizca, o usa el índice de la otra mano. También puedes decir «rayo».',k:'Sin micrófono: apunta y presiona 5.',ok:()=>EV.bolt},
+ {i:'🎤⚡',h:'Rayo',p:'En Poderes, elige Rayo. Apunta a una diana y pellizca. También puedes decir «rayo».',k:'Sin micrófono: apunta y presiona 5.',ok:()=>EV.bolt},
  {i:'↕',h:'Acercar y alejar',p:'Agarra algo con la mano cerrada. Acerca la mano a la cámara: el objeto viene hacia ti. Aléjala: se va lejos.',k:'Sin cámara: rueda del mouse, o di “acerca” / “aleja”.',ok:()=>EV.depth},
- {i:'🖐⏸',h:'Detener el tiempo',p:'Muestra tu OTRA mano con la palma abierta: el tiempo se detiene unos segundos. (O di “alto”.)',k:'Sin cámara: mantén Espacio.',ok:()=>EV.timestop&&tut.stopT>1},
- {i:'✋🔫',h:'Detener balas',p:'La máquina del fondo te va a disparar. Abre la palma de tu otra mano (o di “alto”): la bala se queda flotando.',k:'Sin cámara: mantén Espacio cuando dispare.',ok:()=>EV.stop,on:()=>launchBall('shot')},
- {i:'✋🎤',h:'Regresar las balas',p:'Detén una bala con la palma de tu otra mano y luego ciérrala: la bala regresa por donde vino. (O di “regresa”.)',k:'Sin cámara: mantén Espacio y presiona 7.',ok:()=>EV.ret,on:()=>launchBall('shot')},
+ {i:'☝️⏸',h:'Detener el tiempo',p:'Levanta solo el índice izquierdo para detener el tiempo. Bájalo para continuar.',k:'Sin cámara: mantén Espacio.',ok:()=>EV.timestop&&tut.stopT>1},
+ {i:'✋🔫',h:'Detener balas',p:'La máquina del fondo te va a disparar. Levanta solo el índice izquierdo para detener el tiempo.',k:'Sin cámara: mantén Espacio cuando dispare.',ok:()=>EV.stop,on:()=>launchBall('shot')},
+ {i:'✋🎤',h:'Regresar las balas',p:'Detén el tiempo con el índice izquierdo y luego cierra esa mano. La bala regresa por donde vino. (O di “regresa”.)',k:'Sin cámara: mantén Espacio y presiona 7.',ok:()=>EV.ret,on:()=>launchBall('shot')},
  {i:'✊↩',h:'Jalar algo pesado',p:'El contenedor verde pesa demasiado. Agárralo con el puño y jala la mano hacia abajo, rápido.',k:'Sin cámara: clic sobre el contenedor y arrastra hacia abajo.',ok:()=>EV.pull}];
 function tutShow(){const s=TUT[tut.i];$('tutI').textContent=s.i;$('tutH').textContent=`Paso ${tut.i+1} de ${TUT.length}: ${s.h}`;$('tutP').textContent=s.p;$('tutK').textContent=useCam?'':s.k}
 function tutStart(){tut={i:0,t:0,stopT:0,again:0,started:0};for(const k in EV)delete EV[k];tutShow()}
@@ -1152,18 +1166,18 @@ liteChk.addEventListener('change',applyQ);applyQ();
 <script src="./rainy-avenue.js?v=35"></script>
 <script src="./camara.js?v=34"></script>
 <script src="./vuelo.js?v=34"></script>
-<script src="./enfoque.js?v=36"></script>
+<script src="./enfoque.js?v=37"></script>
 <script src="./environment-art.js"></script>
 <script src="./distrito.js?v=35"></script>
 <script src="./impactos.js?v=35"></script>
 <script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
 <script src="./actores.js?v=35"></script>
-<script src="./tormenta.js?v=36"></script>
-<script src="./onda.js?v=36"></script>
-<script src="./pulso.js?v=36"></script>
-<script src="./avenida.js?v=36"></script>
-<script src="./sin-red.js?v=36"></script>
+<script src="./tormenta.js?v=37"></script>
+<script src="./onda.js?v=37"></script>
+<script src="./pulso.js?v=37"></script>
+<script src="./avenida.js?v=37"></script>
+<script src="./sin-red.js?v=37"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

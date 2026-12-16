@@ -332,7 +332,7 @@ const TORMENTA=(()=>{
   if(held)return (held.kind==='nucleo'&&!pool.some(o=>o.phase==='in'&&o.alive)?'Lánzalo al cielo':'Apunta a otro núcleo')+
    (useCam?' · Abre la derecha para lanzar':IS_TOUCH?' · Toca Lanzar':' · Pulsa 2');
   if(stopOn)return useCam?'Cierra la derecha sobre un núcleo':'Sujeta un núcleo';
-  return useCam?'Abre la izquierda para detenerlos':IS_TOUCH?'Mantén Alto para detenerlos':'Mantén Espacio para detenerlos';
+  return useCam?'Levanta el índice izquierdo para detenerlos':IS_TOUCH?'Mantén Alto para detenerlos':'Mantén Espacio para detenerlos';
  }
  function draw(g,w,h){
   const aim=held&&closest(H.x,H.y);

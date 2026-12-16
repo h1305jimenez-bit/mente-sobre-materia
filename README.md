@@ -29,7 +29,7 @@ En Duelo, espera a que Nyra suelte la esfera y cambia de altura. Una diferencia 
 
 ### Cómo superar Tormenta
 
-Entra en [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta). Abre la izquierda para detener los núcleos, cierra la derecha sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Abre la derecha para lanzar y relaja la izquierda para que corra el tiempo. Cuando quede uno, lánzalo al cielo. Si haces una V con la derecha, el núcleo vuelve a su trayectoria.
+Entra en [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta). Levanta solo el índice izquierdo para detener los núcleos, cierra la derecha sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Abre la derecha para lanzar y baja el índice izquierdo para que corra el tiempo. Cuando quede uno, lánzalo al cielo. Si haces una V con la derecha, el núcleo vuelve a su trayectoria.
 
 - Prueba a lanzar una lata a un núcleo. Con un coche o una órbita cargada puedes neutralizar dos de un golpe.
 - Si esperas a que el anillo se ponga naranja y lo atrapas en movimiento, lanzar ese núcleo vale 250 puntos en vez de 100. Cada intercepción da 150 puntos y un bloqueo con un objeto da 75.
@@ -38,7 +38,7 @@ Entra en [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#torm
 
 ### Cómo cargar una onda
 
-Practica en [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre). Con las manos vacías, muestra las dos palmas abiertas a la cámara. Acércalas a la misma altura, una junto a la otra, sin que se tapen. Las latas se levantarán y verás crecer una esfera entre los guantes.
+Practica en [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre). Con las manos vacías, muestra las dos palmas abiertas a la cámara. Acércalas a la misma altura, una junto a la otra, sin que se tapen. El tiempo sigue corriendo mientras cargas la onda. Las latas se levantarán y verás crecer una esfera entre los guantes.
 
 Separa las palmas cuando oigas el tono o veas **Separa las palmas**. Puedes lanzar desde los 0,57 segundos. La carga llega al 100 % en 1,28 segundos. Si cierras una mano o la cámara deja de verla, se cancela la carga. Después de lanzar, relaja la mano de apoyo antes de volver a usarla.
 
@@ -46,7 +46,7 @@ En **Libre**, la onda empuja los objetos calle abajo. Los coches se desplazan me
 
 ### Cómo vencer a Nyra
 
-Nyra se acerca al cargar una esfera azul y retrocede al lanzarla. Atrapa la esfera antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la izquierda con las manos separadas y sigue moviendo la derecha. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
+Nyra se acerca al cargar una esfera azul y retrocede al lanzarla. Atrapa la esfera antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, levanta solo el índice izquierdo y sigue moviendo la derecha. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
 
 Para sujetar a Nyra, apunta al centro de su cuerpo y cierra la mano derecha. El escudo se vuelve dorado. Acerca ese puño a la cámara para atraerla o retíralo para alejarla. Abre la derecha para repelerla antes de que se agote el anillo de 2,8 segundos. Si sueltas a Nyra o se libera, su escudo queda intacto.
 
@@ -94,7 +94,7 @@ La copia se limita a La avenida. La versión clásica necesita su propia conexi�
 | Acción | Cómo hacerla |
 | --- | --- |
 | Agarrar y mover | Apunta con la derecha abierta. Cierra el puño cuando veas el nombre del objeto y muévelo para guiarlo. |
-| Detener el tiempo | Abre la izquierda durante un máximo de 3,5 segundos. Puedes seguir moviendo objetos con la derecha. Relaja la izquierda para reanudar el tiempo. |
+| Detener el tiempo | Apunta hacia arriba con el índice izquierdo y dobla los demás dedos. El tiempo se detiene tras unos 0,3 segundos. Puedes seguir moviendo objetos con la derecha. Baja el índice para continuar o espera el límite de 3,5 segundos. |
 | Lanzar | Apunta y abre la derecha por completo. Puedes hacerlo con la izquierda fuera de cuadro. Si el tiempo está detenido, el objeto saldrá al reanudarlo. |
 | Soltar sin lanzar | Mantén un instante la derecha en V, con solo el índice y el medio extendidos. |
 | Onda en Duelo y Libre | Acerca las dos palmas abiertas y vacías, espera el tono y sepáralas. |
@@ -148,7 +148,7 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los cuatro modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los cuatro modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban que solo el índice izquierdo apuntando hacia arriba detenga el tiempo por cámara, la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Modelos y animación
 

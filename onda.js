@@ -100,12 +100,11 @@ const ONDA=(()=>{
  function input(dt){
   if(!PULSO.duel&&!PULSO.free)return;
   cooldown=Math.max(0,cooldown-dt);
-  // Al abrir la derecha con el tiempo detenido quedan dos palmas abiertas.
+  // Al lanzar un objeto con la izquierda abierta quedan dos palmas abiertas.
   // Para cargar otra onda hay que separar las manos o relajar la izquierda.
   if(useCam&&held)afterGrip=true;
   else if(!useCam||!H.offPresent||H.offG!=='open')afterGrip=false;
   if(!H.offPresent||H.offG!=='open')rearm=false;
-  if(rearm)mind.freeze=false;
   if(held||arenaMenu.over||casting||cooldown>0||rearm||P.st<COST){
    cancel();
    return;
@@ -139,14 +138,11 @@ const ONDA=(()=>{
     if(gather<MIN){cancel();return}
     if(fresh)spreadFrames=gap>=2.85?spreadFrames+1:0;
     if(spreadFrames>=2)launch();
-    mind.freeze=false;
     return;
    }
    if(fresh){nearFrames++;spreadFrames=0}
    if(gap<.48){cancel();return}
    if(nearFrames<3)return;
-   // Un cruce breve de manos conserva el alto durante una captura.
-   if(!stopOn||gather>=MIN)mind.freeze=false;
   }
   if(gather<MIN&&gather+dt>=MIN)tone(590,.17,'sine',.04,0,890);
   gather=Math.min(FULL,gather+dt);

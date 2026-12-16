@@ -323,7 +323,7 @@ const PULSO = (() => {
   const charging=d.phase==='charge'&&!locked&&d.stagger<=0;
   const power=charging?Math.min(1,d.clock/(d.turn===0?2:1.35)):0;
   // La mano recoge la esfera y se extiende justo antes de soltarla.
-  // Todos los movimientos comparten el reloj que se detiene con la palma.
+  // Todos los movimientos comparten el reloj que se detiene con el índice.
   const reach=charging?THREE.MathUtils.smoothstep(power,.78,1):
    d.phase==='incoming'?1-THREE.MathUtils.smoothstep(d.clock,.08,.84):0;
   const gather=THREE.MathUtils.smoothstep(power,0,.75)*(1-reach);
@@ -677,7 +677,7 @@ const PULSO = (() => {
   if(duel&&rivalAt(H.x,H.y))return useCam?'Cierra la derecha sobre Nyra':IS_TOUCH?'Mantén pulsada a Nyra':'Mantén el clic sobre Nyra';
   if((!duel||duel.turn===0)&&!ONDA.cooldown)return useCam?'Acerca las dos palmas abiertas para cargar':IS_TOUCH?'Mantén Onda y suelta para empujar':'Mantén Q y suelta para lanzar una onda';
   if(duel)return duel.turn===0?'Atrapa su esfera o levanta un objeto para bloquearla':
-   useCam?'Abre la izquierda para ganar tiempo':IS_TOUCH?'Mantén Alto para ganar tiempo':'Mantén Espacio para ganar tiempo';
+   useCam?'Levanta el índice izquierdo para ganar tiempo':IS_TOUCH?'Mantén Alto para ganar tiempo':'Mantén Espacio para ganar tiempo';
   return 'Sostén un objeto un segundo para levantar varios';
  }
 

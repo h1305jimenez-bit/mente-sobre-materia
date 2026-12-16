@@ -143,9 +143,16 @@ async function installHands(page) {
       for(const [i,dx] of [[5,-.04],[9,0],[13,.02],[17,.04]]){
         points[i]={x:x+dx,y};
         points[i+1]={x:x+dx,y:y-.035};
-        const bent=pose==='fist'||(pose==='relaxed'&&i>=13);
+        const bent=pose==='fist'||(pose==='relaxed'&&i>=13)||
+          ((pose==='indexUp'||pose==='sideways')&&i!==5)||(pose==='middle'&&i!==9);
         points[i+2]={x:x+dx,y:y+(bent?-.026:-.068),z:bent?-.02:0};
         points[i+3]={x:x+dx,y:y+(bent?.012:-.10)};
+      }
+      if(pose==='sideways'){
+        for(let j=6;j<=8;j++){
+          points[j].x=points[5].x+(points[j].y-y);
+          points[j].y=y;
+        }
       }
       return points;
     };
@@ -193,10 +200,10 @@ test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar t
     return held===can && AVENIDA.state().throws===0;
   }),true,'Mover la mano deprisa conserva el agarre');
   assert.equal(await page.evaluate(() => {
-    pose(30,[600,260],'fist','open');
+    pose(30,[600,260],'fist','indexUp');
     const other=objs.find(o=>o.kind==='avBotella');
     const fixed=other.p.clone(),start=held.p.clone();
-    pose(36,[380,160],'fist','open');
+    pose(36,[380,160],'fist','indexUp');
     return !!stopOn && other.rb.isFixed() && fixed.equals(other.p) && held.p.distanceTo(start)>.5;
   }),true);
   assert.equal(await page.evaluate(() => {
@@ -246,11 +253,11 @@ test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar t
     requireStage(2);
     const car=objs.find(o=>o.avDrive);
     pose(75,[440,300]);
-    pose(28,[440,300],'open','open');
+    pose(28,[440,300],'open','indexUp');
     const z=car.p.z;
-    pose(65,[440,300],'open','open');
+    pose(65,[440,300],'open','indexUp');
     if(!stopOn||car.p.z!==z)throw Error('La patrulla avanzó durante el alto');
-    pose(150,[440,300],'open','open');
+    pose(150,[440,300],'open','indexUp');
     if(stopOn||car.p.z<=z)throw Error('El tiempo debe volver a correr tras 3,5 s');
     pose(180,[440,300]);
     take(car);
@@ -319,16 +326,16 @@ test('Duelo vertical con gestos, tiempo detenido, órbita y revancha', async t =
     const rest=[210,355];
     for(let turn=0;turn<6 && state==='play';turn++){
       for(let i=0;i<50 && PULSO.state().phase!=='incoming';i++)pose(6,rest);
-      pose(30,rest,'open','open');
+      pose(30,rest,'open','indexUp');
       const {sphere}=PULSO.state();
       if(!sphere || sphere[0]<48 || sphere[0]>innerWidth-48)throw Error('Esfera fuera de alcance');
-      pose(25,sphere,'open','open');
+      pose(25,sphere,'open','indexUp');
       if(!stopOn||PULSO.state().sphere[0]!==sphere[0])throw Error('El vuelo no se detuvo');
-      pose(14,sphere,'fist','open');
+      pose(14,sphere,'fist','indexUp');
       if(held?.kind!=='esfera')throw Error('No atrapó la esfera');
       if(held.plasma.uniforms.caught.value!==1)throw Error('La captura no se iluminó al detener el tiempo');
       if(!turn){
-        pose(80,rest,'fist','open');
+        pose(80,rest,'fist','indexUp');
         if(PULSO.state().orbit!==4)throw Error('La órbita no reunió cuatro objetos');
       }
       pose(18,rest,'open','relaxed');
@@ -550,7 +557,9 @@ test('Las manos usan esqueletos independientes y desaparecen al perder el seguim
     pose(12,[520,280],'fist','open');
     const flex=finger(right).rotation.x;
     const independent=finger(right)!==finger(left)&&Math.abs(finger(left).rotation.x-rest)<.05;
-    const drops=S.getObjectByName('Gotas suspendidas').visible;
+    const normal=!stopOn&&!S.getObjectByName('Gotas suspendidas').visible;
+    pose(22,[520,280],'fist','indexUp');
+    const drops=normal&&S.getObjectByName('Gotas suspendidas').visible;
     pose(5,[520,280],'open',null);
     const lost=right.visible&&!left.visible;
     const model=S.getObjectByName('NyraRig');
@@ -659,14 +668,14 @@ test('Tormenta en vertical con dos manos, suspensión, lanzamiento y salida',asy
   });
   const status=await page.evaluate(()=>{
     const middle=[200,300];
-    pose(30,middle,'open','open');
+    pose(30,middle,'open','indexUp');
     const frozen=PULSO.state();
     const [a,b]=frozen.cores;
-    pose(40,a.xy,'open','open');
+    pose(40,a.xy,'open','indexUp');
     const still=stopOn&&PULSO.state().cores.every((o,i)=>o.time===frozen.cores[i].time);
-    pose(12,a.xy,'fist','open');
+    pose(12,a.xy,'fist','indexUp');
     const caught=held?.kind==='nucleo';
-    pose(26,b.xy,'fist','open');
+    pose(26,b.xy,'fist','indexUp');
     pose(22,b.xy,'open','relaxed');
     pose(60,middle);
     return {still,caught,cleared:PULSO.state().cleared,throws:AVENIDA.state().throws};
@@ -815,7 +824,7 @@ test('El puño derecho atrae y aleja a Nyra y al abrirlo la repele sin crear sat
     const start=PULSO.state();
     pose(42,point,'fist','relaxed',scale(1.55));
     const close=PULSO.state();
-    pose(56,point,'fist','open',scale(.79));
+    pose(56,point,'fist','indexUp',scale(.79));
     const far=PULSO.state();
     pose(14,point,'open','relaxed',scale(.79));
     pose(43,point);
@@ -1120,11 +1129,11 @@ test('Abrir la derecha durante el alto conserva el impulso sin cargar una onda',
     pose(22,xy,'open',null);
     pose(12,xy,'fist',null);
     if(held!==can)throw Error('Faltó agarrar la lata con la derecha');
-    pose(39,near,'fist','open');
+    pose(39,near,'fist','indexUp');
     const paused=!!stopOn;
-    pose(5,near,'open','open');
+    pose(5,near,'open','indexUp');
     const position=can.p.clone();
-    pose(52,near,'open','open');
+    pose(52,near,'open','indexUp');
     const frozen=!!stopOn&&can.rb.isFixed()&&position.equals(can.p);
     const wave=ONDA.amount;
     pose(15,near,'open','relaxed');
@@ -1155,5 +1164,42 @@ test('Perder la derecha y recuperarla abierta no lanza el objeto',async t=>{
     return [AVENIDA.state().throws,PULSO.state().total];
   });
   assert.deepEqual(result,[0,0]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Solo el índice izquierdo hacia arriba detiene el tiempo al alternar con la carga',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('libre');hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    const far=[780,310],near=[444,310];
+    for(const left of ['open','relaxed','sideways','middle','fist']){
+      pose(28,far,'open',left);
+      if(stopOn||ONDA.amount)throw Error('Activación involuntaria con '+left);
+    }
+    pose(4,far,'open','indexUp');
+    advance(25);
+    if(stopOn)throw Error('Una lectura antigua completó el gesto');
+    pose(30,far,'open','open');
+    if(stopOn)throw Error('Dos palmas separadas no deben detener el tiempo');
+    pose(52,near,'open','open');
+    const ready=ONDA.ready&&!stopOn;
+    pose(25,near,'open','indexUp');
+    const frozen=!!stopOn&&!ONDA.amount&&!ONDA.cast;
+    pose(1,near,'open','open');
+    const resumed=!stopOn;
+    pose(45,near,'open','open');
+    const charging=ONDA.ready&&!stopOn;
+    pose(10,far,'open','open');
+    const wave=!!ONDA.cast&&!stopOn;
+    pose(25,far,'open','indexUp');
+    const independent=!!stopOn;
+    pose(1,far,'open',null);
+    return {ready,frozen,resumed,charging,wave,independent,lost:!stopOn};
+  });
+  assert.deepEqual(result,{ready:true,frozen:true,resumed:true,charging:true,wave:true,independent:true,lost:true});
   assert.deepEqual(errors,[]);
 });

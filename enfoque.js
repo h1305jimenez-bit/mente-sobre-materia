@@ -1,7 +1,7 @@
 // La izquierda controla el tiempo. El puño solo interviene en la fachada.
 const mind = {pose:'', since:0, sample:null, frames:0, freeze:false, grip:false, missing:0};
 const arenaMenu = {target:null, since:0, anchor:null, over:false};
-const MAX_STOP = 3.5;
+const STOP_HOLD=.28, MAX_STOP=3.5;
 function resetOffState(){
  Object.assign(mind,{pose:'',since:0,sample:null,frames:0,freeze:false,grip:false,missing:0});
 }
@@ -19,10 +19,15 @@ function offLogic(dt){
  }
  mind.since+=dt;
  // Varias imágenes del juego pueden mostrar una sola lectura de la cámara.
- if(mind.sample!==H.offRaw){mind.sample=H.offRaw;mind.frames++}
- if(mind.frames<2)return;
- mind.freeze=pose==='open'&&mind.since>=.28&&mind.since<MAX_STOP+.28;
- mind.grip=!!H.leadPresent&&pose==='fist'&&mind.since>=.16;
+ if(mind.sample!==H.offRaw){
+  mind.sample=H.offRaw;
+  mind.frames++;
+  // Exigir una lectura nueva al completar el gesto. Una transición fugaz
+  // entre puño y palma no debe detener el tiempo si la cámara se retrasa.
+  if(pose==='indexUp'&&mind.frames>=3&&mind.since>=STOP_HOLD)mind.freeze=true;
+ }
+ if(mind.since>=STOP_HOLD+MAX_STOP)mind.freeze=false;
+ mind.grip=!!H.leadPresent&&pose==='fist'&&mind.frames>=2&&mind.since>=.16;
 }
 
 function resetArenaMenu(){
@@ -37,7 +42,7 @@ function pauseGame(reason=''){
  cancelArenaInput();
  $('pauseTitle').textContent=reason||'Pausa';
  $('pauseHelp').textContent=useCam
-  ? 'Derecha cerrada para agarrar, abierta para lanzar y en V para soltar. Abre la izquierda para detener el tiempo.'
+  ? 'Derecha cerrada para agarrar, abierta para lanzar y en V para soltar. Levanta solo el índice izquierdo para detener el tiempo.'
   : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
  $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
  $('centerGaze').hidden=!VUELO.active;
@@ -155,7 +160,7 @@ function updateGuide(){
  let text='';
  if(state==='play'){
   if(useCam&&!H.leadPresent)text='Muestra la mano derecha';
-  else if(useCam&&stopOn&&!held&&H.relAgo<1.5)text='Tiempo detenido · Relaja la izquierda para continuar';
+  else if(useCam&&stopOn&&!held&&H.relAgo<1.5)text='Tiempo detenido · Baja el índice izquierdo para continuar';
   else if(PULSO.active)text=PULSO.hint();
   else if(held?.avPanel&&!held.avPanel.loose)text=useCam?'Cierra también la izquierda':IS_TOUCH?'Mantén Alto':'Mantén F';
   else if(held?.avTree&&useCam)text='Árbol horizontal · Haz una V con la derecha para soltar';
@@ -194,7 +199,7 @@ function drawFocus(g,w,h){
  if(useCam){
   g.beginPath();g.arc(H.x,H.y,10,0,Math.PI*2);g.stroke();
   if(mind.freeze){
-   const remaining=1-(mind.since-.28)/MAX_STOP;
+   const remaining=1-(mind.since-STOP_HOLD)/MAX_STOP;
    g.beginPath();g.arc(H.x,H.y,17,-Math.PI/2,Math.PI*(2*remaining-.5));g.stroke();
   }
  }

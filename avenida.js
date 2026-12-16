@@ -1013,7 +1013,7 @@
   tone(310, 0.12, 'square', 0.02, 0.2);
   const token = startToken;
   setTimeout(function () {
-   if (token === startToken && active && mission.stage === 2) say(useCam ? 'Abre la izquierda para detener el tiempo' : IS_TOUCH ? 'Mantén Alto para detener el tiempo' : 'Mantén Espacio para detener el tiempo');
+   if (token === startToken && active && mission.stage === 2) say(useCam ? 'Levanta el índice izquierdo para detener el tiempo' : IS_TOUCH ? 'Mantén Alto para detener el tiempo' : 'Mantén Espacio para detener el tiempo');
   }, 600);
  }
 
@@ -1230,7 +1230,7 @@
  }
 
  // Durante el alto solo el cuerpo sujeto responde al tiempo real. Los demás
- // conservan su velocidad para continuar la trayectoria al retirar la palma.
+ // conservan su velocidad para continuar la trayectoria al bajar el índice.
  function suspendBody(data, suspend) {
   const body = data.rb;
   if (suspend && !data.suspended) {
