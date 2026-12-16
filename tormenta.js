@@ -330,9 +330,9 @@ const TORMENTA=(()=>{
  function hint(){
   if(run.delay)return run.round===5?'Se despeja el cielo':'Prepárate para el siguiente grupo';
   if(held)return (held.kind==='nucleo'&&!pool.some(o=>o.phase==='in'&&o.alive)?'Lánzalo al cielo':'Apunta a otro núcleo')+
-   (useCam?' · Abre y cierra la otra mano':IS_TOUCH?' · Toca Lanzar':' · Pulsa 2');
-  if(stopOn)return useCam?'Cierra la mano sobre un núcleo':'Sujeta un núcleo';
-  return useCam?'Abre la otra palma para detenerlos':IS_TOUCH?'Mantén Alto para detenerlos':'Mantén Espacio para detenerlos';
+   (useCam?' · Abre la derecha para lanzar':IS_TOUCH?' · Toca Lanzar':' · Pulsa 2');
+  if(stopOn)return useCam?'Cierra la derecha sobre un núcleo':'Sujeta un núcleo';
+  return useCam?'Abre la izquierda para detenerlos':IS_TOUCH?'Mantén Alto para detenerlos':'Mantén Espacio para detenerlos';
  }
  function draw(g,w,h){
   const aim=held&&closest(H.x,H.y);

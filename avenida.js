@@ -925,7 +925,7 @@
     break;
    case 4:
     text = mission.facadeStarted ? 'Paneles caídos ' + Math.min(16, mission.panelsFallen) + '/16'
-     : 'Sujeta un panel a la derecha y ' + (useCam ? 'cierra el otro puño' : IS_TOUCH ? 'mantén Alto' : 'mantén F');
+     : 'Sujeta un panel a la derecha y ' + (useCam ? 'cierra la izquierda' : IS_TOUCH ? 'mantén Alto' : 'mantén F');
     break;
    case 5:
     text = 'Misión cumplida';
@@ -942,9 +942,9 @@
   const token = startToken;
   if (number === 1) {
    big('DESPERTAR', 1.1);
-   say(useCam ? 'Cierra la mano para agarrar' : 'Mantén pulsado para agarrar');
+   say(useCam ? 'Cierra la derecha para agarrar' : 'Mantén pulsado para agarrar');
    setTimeout(function () {
-    if (token === startToken && active && mission.stage === 1) say(useCam ? 'Cierra el otro puño para lanzar' : IS_TOUCH ? 'Toca Lanzar con otro dedo' : 'Pulsa 2 para lanzar');
+    if (token === startToken && active && mission.stage === 1) say(useCam ? 'Abre la derecha para lanzar' : IS_TOUCH ? 'Toca Lanzar con otro dedo' : 'Pulsa 2 para lanzar');
    }, 3200);
   } else if (number === 2) {
    big('EL COCHE', 1.1);
@@ -1013,7 +1013,7 @@
   tone(310, 0.12, 'square', 0.02, 0.2);
   const token = startToken;
   setTimeout(function () {
-   if (token === startToken && active && mission.stage === 2) say(useCam ? 'Abre la otra mano para detener el tiempo' : IS_TOUCH ? 'Mantén Alto para detener el tiempo' : 'Mantén Espacio para detener el tiempo');
+   if (token === startToken && active && mission.stage === 2) say(useCam ? 'Abre la izquierda para detener el tiempo' : IS_TOUCH ? 'Mantén Alto para detener el tiempo' : 'Mantén Espacio para detener el tiempo');
   }, 600);
  }
 
@@ -1283,7 +1283,7 @@
     if ((mission.stage === 4 || PULSO.free) && bothHandsForFacade()) beginFacade(object);
     else if (performance.now() > hintAt) {
      hintAt = performance.now() + 1800;
-     say(useCam ? 'Cierra el otro puño' : IS_TOUCH ? 'Mantén Alto con otro dedo' : 'Mantén F');
+     say(useCam ? 'Cierra también la izquierda' : IS_TOUCH ? 'Mantén Alto con otro dedo' : 'Mantén F');
     }
    }
    if (playerHeld && data.type === 'kinematic' && !object.avCop) {

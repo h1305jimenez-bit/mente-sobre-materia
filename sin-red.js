@@ -3,13 +3,13 @@
 (()=>{
  const base=new URL('./',location.href);
  const prefix='mente-avenida:'+base.pathname+':';
- const key=prefix+'35';
+ const key=prefix+'36';
  const url=path=>new URL(path,base).href;
  const assets=[
-  'index.html','juego.webmanifest','sin-red.js?v=35',
+  'index.html','juego.webmanifest','sin-red.js?v=36',
   'cinematic.css?v=26','enfoque.css?v=35','portrait-head.js','cinematic.js?v=30',
-  'vehicles.js?v=35','humans.js?v=30','rainy-avenue.js?v=35','enfoque.js?v=35','camara.js?v=34','vuelo.js?v=34',
-  'environment-art.js','resonancia.js?v=33','actores.js?v=35','tormenta.js?v=32','onda.js?v=35','pulso.js?v=35','avenida.js?v=35',
+  'vehicles.js?v=35','humans.js?v=30','rainy-avenue.js?v=35','enfoque.js?v=36','camara.js?v=34','vuelo.js?v=34',
+  'environment-art.js','resonancia.js?v=33','actores.js?v=35','tormenta.js?v=36','onda.js?v=36','pulso.js?v=36','avenida.js?v=36',
   'distrito.js?v=35','impactos.js?v=35','lluvia.js?v=35',
   'vendor/three-r128.min.js','vendor/GLTFLoader-r128.js','vendor/rapier.mjs',
   ...['icono-192.png','icono-512.png','simbolo.svg','guante.glb?v=35','nyra.glb','avenida.webp','acera.webp',
@@ -81,7 +81,7 @@
     {credentials:'omit',integrity:'sha256-'+vision.get(path)}:{cache:'reload',redirect:'error'}));
    // addAll es atómico. Un fallo de red conserva la última copia completa.
    await cache.addAll(requests);
-   await navigator.serviceWorker.register(url('sin-red.js?v=35'),{scope:base.href,updateViaCache:'none'});
+   await navigator.serviceWorker.register(url('sin-red.js?v=36'),{scope:base.href,updateViaCache:'none'});
    await navigator.serviceWorker.ready;
    for(const prev of await caches.keys()){
     if(prev.startsWith(prefix)&&prev!==key)await caches.delete(prev);

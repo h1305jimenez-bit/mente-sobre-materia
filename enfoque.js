@@ -1,14 +1,14 @@
-// La mano de juego guía los objetos. La otra mano controla el tiempo y el lanzamiento.
-const mind = {pose:'', since:0, sample:null, frames:0, freeze:false, armed:false, grip:false, missing:0};
+// La izquierda controla el tiempo. El puño solo interviene en la fachada.
+const mind = {pose:'', since:0, sample:null, frames:0, freeze:false, grip:false, missing:0};
 const arenaMenu = {target:null, since:0, anchor:null, over:false};
 const MAX_STOP = 3.5;
 function resetOffState(){
- Object.assign(mind,{pose:'',since:0,sample:null,frames:0,freeze:false,armed:false,grip:false,missing:0});
+ Object.assign(mind,{pose:'',since:0,sample:null,frames:0,freeze:false,grip:false,missing:0});
 }
 function offLogic(dt){
  if(!useCam)return;
- if(!H.leadPresent || !H.offPresent || arenaMenu.over){
-  mind.freeze=mind.grip=mind.armed=false;
+ if(!H.offPresent || arenaMenu.over){
+  mind.freeze=mind.grip=false;
   mind.pose='';mind.since=0;mind.sample=null;mind.frames=0;
   return;
  }
@@ -19,20 +19,10 @@ function offLogic(dt){
  }
  mind.since+=dt;
  // Varias imágenes del juego pueden mostrar una sola lectura de la cámara.
- // Un puño fugaz o una imagen duplicada nunca deben lanzar un objeto.
  if(mind.sample!==H.offRaw){mind.sample=H.offRaw;mind.frames++}
  if(mind.frames<2)return;
- // Hay que ver la mano relajada antes de aceptar un puño nuevo.
- if(pose!=='fist' && mind.since>=.12)mind.armed=true;
- if(pose==='open' && mind.since>=.28){
-  mind.freeze=mind.since<MAX_STOP+.28;
- }else if(pose==='fist' && mind.since>=.16){
-  mind.grip=true;
-  if(mind.armed && held && !held.avPanel && H.pinch && H.heldT>.12){
-   throwHeld(true);
-  }
-  mind.armed=false;
- }
+ mind.freeze=pose==='open'&&mind.since>=.28&&mind.since<MAX_STOP+.28;
+ mind.grip=!!H.leadPresent&&pose==='fist'&&mind.since>=.16;
 }
 
 function resetArenaMenu(){
@@ -47,7 +37,7 @@ function pauseGame(reason=''){
  cancelArenaInput();
  $('pauseTitle').textContent=reason||'Pausa';
  $('pauseHelp').textContent=useCam
-  ? 'Apunta con la mano de juego y mantén el cursor un segundo para elegir.'
+  ? 'Derecha cerrada para agarrar, abierta para lanzar y en V para soltar. Abre la izquierda para detener el tiempo.'
   : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
  $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
  $('centerGaze').hidden=!VUELO.active;
@@ -164,18 +154,19 @@ function updateGuide(){
  if(!showDepth)kb.depth=0;
  let text='';
  if(state==='play'){
-  if(useCam&&!H.leadPresent)text='Muestra tu mano de juego';
+  if(useCam&&!H.leadPresent)text='Muestra la mano derecha';
+  else if(useCam&&stopOn&&!held&&H.relAgo<1.5)text='Tiempo detenido · Relaja la izquierda para continuar';
   else if(PULSO.active)text=PULSO.hint();
-  else if(held?.avPanel&&!held.avPanel.loose)text=useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
-  else if(held&&useCam&&!mind.armed)text='Abre la otra mano y ciérrala para lanzar';
-  else if(held)text=useCam?'Abre para soltar · Otro puño para lanzar':IS_TOUCH?'Toca Lanzar con otro dedo':'Rueda para acercar · 2 para lanzar';
+  else if(held?.avPanel&&!held.avPanel.loose)text=useCam?'Cierra también la izquierda':IS_TOUCH?'Mantén Alto':'Mantén F';
+  else if(held?.avTree&&useCam)text='Árbol horizontal · Haz una V con la derecha para soltar';
+  else if(held)text=useCam?'Abre la derecha para lanzar · V para soltar':IS_TOUCH?'Toca Lanzar con otro dedo':'Rueda para acercar · 2 para lanzar';
   else if(stopOn)text='Tiempo detenido';
   else if(gestT>0)text=gestTxt;
-  else if(useCam)text=H.pinch?'Abre la mano para apuntar':'Cierra la mano sobre un objeto';
+  else if(useCam)text=H.pinch?'Abre la derecha para apuntar':'Cierra la derecha sobre un objeto';
   else text=IS_TOUCH?'Mantén pulsado un objeto':'Mantén el clic sobre un objeto';
  }
  if($('gest').textContent!==text)$('gest').textContent=text;
- const status=H.leadPresent?(H.offPresent?'Dos manos':'Mano de juego'):'Buscando tu mano';
+ const status=H.leadPresent?(H.offPresent?'Dos manos':'Derecha'):'Buscando la derecha';
  if(useCam&&$('camst').textContent!==status)$('camst').textContent=status;
 }
 

@@ -656,28 +656,28 @@ const PULSO = (() => {
   if(waveHint)return waveHint;
   if(held===link){
    if(duel.grip>1.95)return '¡Nyra se libera! Lánzala ya';
-   return useCam?'Acerca o aleja el puño · Lanza con la otra mano':IS_TOUCH?'Ajusta la distancia o toca Lanzar':'Rueda para mover a Nyra · Pulsa 2 para empujar';
+   return useCam?'Acerca o aleja el puño · Abre la derecha para repeler':IS_TOUCH?'Ajusta la distancia o toca Lanzar':'Rueda para mover a Nyra · Pulsa 2 para empujar';
   }
-  if(held?.avPanel&&!held.avPanel.loose)return useCam?'Cierra también el otro puño':IS_TOUCH?'Mantén Alto':'Mantén F';
+  if(held?.avPanel&&!held.avPanel.loose)return useCam?'Cierra también la izquierda':IS_TOUCH?'Mantén Alto':'Mantén F';
   if(held){
-   const launch=useCam?(mind.armed?'Cierra el otro puño para lanzar':'Abre y cierra la otra mano para lanzar'):IS_TOUCH?'Toca Lanzar con otro dedo':'Pulsa 2 para lanzar';
+   const launch=useCam?'Abre la derecha para lanzar · V para soltar':IS_TOUCH?'Toca Lanzar con otro dedo':'Pulsa 2 para lanzar';
    return (satellites.length?'En órbita · ':'')+launch;
   }
   if(P.st<5)return 'Recuperando energía…';
-  if(useCam&&H.pinch)return 'Abre la mano para apuntar';
+  if(useCam&&H.pinch)return 'Abre la derecha para apuntar';
   if(counter)return 'Atrapa el objeto que Nyra te devuelve';
   if(duel?.phase==='incoming'){
    const offset=cam.position.y-duel.aimHeight;
    if(Math.abs(offset)>1.8)return offset>0?'La esfera pasará por debajo':'La esfera pasará por encima';
    if(!duel.turn&&!stopOn)return 'Atrapa la esfera o cambia de altura para esquivarla';
-   return useCam?'Cierra la mano sobre la esfera':IS_TOUCH?'Mantén pulsada la esfera':'Mantén el clic sobre la esfera';
+   return useCam?'Cierra la derecha sobre la esfera':IS_TOUCH?'Mantén pulsada la esfera':'Mantén el clic sobre la esfera';
   }
   if(stopOn)return 'Tiempo detenido';
   if(duel?.phase==='return')return 'Devolviendo la esfera';
-  if(duel&&rivalAt(H.x,H.y))return useCam?'Cierra la mano sobre Nyra':IS_TOUCH?'Mantén pulsada a Nyra':'Mantén el clic sobre Nyra';
+  if(duel&&rivalAt(H.x,H.y))return useCam?'Cierra la derecha sobre Nyra':IS_TOUCH?'Mantén pulsada a Nyra':'Mantén el clic sobre Nyra';
   if((!duel||duel.turn===0)&&!ONDA.cooldown)return useCam?'Acerca las dos palmas abiertas para cargar':IS_TOUCH?'Mantén Onda y suelta para empujar':'Mantén Q y suelta para lanzar una onda';
   if(duel)return duel.turn===0?'Atrapa su esfera o levanta un objeto para bloquearla':
-   useCam?'Muestra la otra palma para ganar tiempo':IS_TOUCH?'Mantén Alto para ganar tiempo':'Mantén Espacio para ganar tiempo';
+   useCam?'Abre la izquierda para ganar tiempo':IS_TOUCH?'Mantén Alto para ganar tiempo':'Mantén Espacio para ganar tiempo';
   return 'Sostén un objeto un segundo para levantar varios';
  }
 

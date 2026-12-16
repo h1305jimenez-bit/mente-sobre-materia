@@ -11,17 +11,17 @@
 - **Misión** conserva las cinco etapas de La avenida. La primera te enseña a levantar tres objetos distintos y lanzar uno.
 - **Libre** te deja experimentar con coches, árboles y la fachada sin rivales ni límite de tiempo. Abre la pausa y pulsa **Restablecer calle** para recuperar los objetos.
 
-En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la mano para dejarlos caer o lánzalos todos juntos.
+En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la derecha para lanzarlos juntos o haz una V con el índice y el medio para dejarlos caer.
 
 ### Cómo levitar
 
 En [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre) y [Duelo](https://h1305jimenez-bit.github.io/mente-sobre-materia/#duelo) puedes subir cuatro metros, mantenerte en el aire y seguir usando las manos. Para probarlo con la cámara, marca **Levitar con la mirada** en el inicio antes de elegir **Jugar con cámara**.
 
-1. Cuando aparezca **Mira al frente**, mira al centro de la pantalla durante un segundo. Mantén la mano de juego a la vista.
+1. Cuando aparezca **Mira al frente**, mira al centro de la pantalla durante un segundo. Mantén la mano derecha a la vista.
 2. Levanta la mirada o inclina ligeramente la cabeza hacia arriba durante medio segundo. Al despegar, vuelve a mirar al frente. La altura aparece junto a **Aterrizar**.
 3. Mira hacia abajo durante medio segundo y vuelve al frente para aterrizar. Si cambias de postura o mueves la cámara, usa **Pausa → Centrar mirada y continuar**.
 
-El detector necesita varias lecturas consecutivas. Si parpadeas o sales del encuadre, vuelve al frente antes de repetir el gesto. La partida se pausa si la cámara pierde de vista la mano de juego por más de 1,6 segundos.
+El detector necesita varias lecturas consecutivas. Si parpadeas o sales del encuadre, vuelve al frente antes de repetir el gesto. La partida se pausa si la cámara pierde de vista la mano derecha por más de 1,6 segundos.
 
 También puedes apuntar con la mano abierta al botón **Levitar** o **Aterrizar** durante un segundo. Con el ratón o la pantalla táctil, pulsa el botón. El atajo de teclado es **L**. Estos controles funcionan aunque dejes desactivada la lectura facial.
 
@@ -29,7 +29,7 @@ En Duelo, espera a que Nyra suelte la esfera y cambia de altura. Una diferencia 
 
 ### Cómo superar Tormenta
 
-Entra en [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta). Abre una palma para detener los núcleos, cierra la mano de juego sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Cierra el otro puño para lanzar. Cuando quede uno, lánzalo al cielo. Al abrir la mano de juego, el núcleo suelto vuelve a su trayectoria.
+Entra en [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta). Abre la izquierda para detener los núcleos, cierra la derecha sobre uno y apunta al siguiente. Las marcas doradas indican cuál recibirá el impacto. Abre la derecha para lanzar y relaja la izquierda para que corra el tiempo. Cuando quede uno, lánzalo al cielo. Si haces una V con la derecha, el núcleo vuelve a su trayectoria.
 
 - Prueba a lanzar una lata a un núcleo. Con un coche o una órbita cargada puedes neutralizar dos de un golpe.
 - Si esperas a que el anillo se ponga naranja y lo atrapas en movimiento, lanzar ese núcleo vale 250 puntos en vez de 100. Cada intercepción da 150 puntos y un bloqueo con un objeto da 75.
@@ -46,9 +46,9 @@ En **Libre**, la onda empuja los objetos calle abajo. Los coches se desplazan me
 
 ### Cómo vencer a Nyra
 
-Nyra se acerca al cargar una esfera azul y retrocede al lanzarla. Atrapa la esfera antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la otra palma con las manos separadas y sigue moviendo la mano de juego. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
+Nyra se acerca al cargar una esfera azul y retrocede al lanzarla. Atrapa la esfera antes de que se vacíe el anillo que la rodea. Si necesitas tiempo, abre la izquierda con las manos separadas y sigue moviendo la derecha. También puedes interponer un objeto para bloquear la esfera o lanzar un objeto de la calle. En este modo el escudo atrae tus lanzamientos.
 
-Para sujetar a Nyra, apunta al centro de su cuerpo y cierra la mano de juego. El escudo se vuelve dorado. Acerca ese puño a la cámara para atraerla o retíralo para alejarla. Abre y cierra la otra mano para repelerla antes de que se agote el anillo de 2,8 segundos. Si sueltas a Nyra o se libera, su escudo queda intacto.
+Para sujetar a Nyra, apunta al centro de su cuerpo y cierra la mano derecha. El escudo se vuelve dorado. Acerca ese puño a la cámara para atraerla o retíralo para alejarla. Abre la derecha para repelerla antes de que se agote el anillo de 2,8 segundos. Si sueltas a Nyra o se libera, su escudo queda intacto.
 
 Si lanzas varios objetos ligeros seguidos sin órbita, Nyra esquiva el segundo y puede devolverte el tercero. Detén el tiempo y atrápalo en el aire. Para romper su defensa puedes devolver una esfera, lanzar un coche o esperar a que otros objetos giren alrededor del que sujetas.
 
@@ -80,8 +80,8 @@ Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las
 **Levitar con la mirada** usa la misma cámara. El detector facial se inicia solo al activar esta opción y jugar con cámara en Duelo o Libre. Estima el movimiento vertical de los ojos y la cabeza. La referencia de mirada se descarta al terminar la partida. El juego no graba ni envía tus imágenes. Si tu dispositivo va lento al analizar cara y manos a la vez, vuelve al inicio y desmarca la opción.
 
 1. Con luz de frente, muestra las dos manos abiertas hasta que avance la barra.
-2. Cierra solo la mano con la que quieres mover objetos. Mantén las dos manos quietas.
-3. Recorre con esa mano el espacio en que puedas moverte cómodamente. La partida empezará al terminar.
+2. Cierra solo la derecha. Mantén la izquierda abierta y ambas manos quietas.
+3. Recorre con la derecha el espacio en que puedas moverte cómodamente. La partida empezará al terminar.
 
 ### Instalar y jugar sin conexión
 
@@ -93,17 +93,18 @@ La copia se limita a La avenida. La versión clásica necesita su propia conexi�
 
 | Acción | Cómo hacerla |
 | --- | --- |
-| Mover y soltar | Apunta con la mano de juego abierta. Ciérrala cuando veas el nombre del objeto y muévela. Acércala a la cámara para atraerlo. Ábrela para soltarlo. |
-| Detener el tiempo | Mantén separadas las manos y muestra la palma de la otra mano hasta 3,5 segundos. Aún puedes mover el objeto sujeto. Relaja la mano para reanudar el tiempo. |
-| Lanzar | Mantén el agarre con la mano de juego. Abre la otra mano y ciérrala en un puño. |
+| Agarrar y mover | Apunta con la derecha abierta. Cierra el puño cuando veas el nombre del objeto y muévelo para guiarlo. |
+| Detener el tiempo | Abre la izquierda durante un máximo de 3,5 segundos. Puedes seguir moviendo objetos con la derecha. Relaja la izquierda para reanudar el tiempo. |
+| Lanzar | Apunta y abre la derecha por completo. Puedes hacerlo con la izquierda fuera de cuadro. Si el tiempo está detenido, el objeto saldrá al reanudarlo. |
+| Soltar sin lanzar | Mantén un instante la derecha en V, con solo el índice y el medio extendidos. |
 | Onda en Duelo y Libre | Acerca las dos palmas abiertas y vacías, espera el tono y sepáralas. |
 | Levitar en Duelo y Libre | Mira arriba medio segundo y vuelve al frente. Para aterrizar, mira abajo. |
 
-Para ajustar la distancia, acerca o aleja la mano de juego sin abrirla. El juego usa el tamaño de la palma en tres dimensiones para distinguir ese movimiento de un giro de muñeca. Prueba a levantar una lata y después un coche en **Libre**. El coche tarda más en seguirte, se inclina al acelerar y se estabiliza cuando mantienes quieta la mano.
+Para ajustar la distancia, acerca o aleja la mano derecha sin abrirla. El juego usa el tamaño de la palma en tres dimensiones para distinguir ese movimiento de un giro de muñeca. Prueba a levantar una lata y después un coche en **Libre**. El coche tarda más en seguirte, se inclina al acelerar y se estabiliza cuando mantienes quieta la mano.
 
-En los menús y para pausar, apunta con la mano de juego a un botón durante un segundo. La cámara se mantiene activa al volver al inicio para navegar con gestos. Puedes apagarla ahí mismo. Si la mano de juego sale de cuadro durante 1,6 segundos, la partida se pausa. Al volver, abre la mano antes de recoger algo.
+En los menús y para pausar, apunta con la mano derecha a un botón durante un segundo. La cámara se mantiene activa al volver al inicio para navegar con gestos. Puedes apagarla ahí mismo. Si la mano derecha sale de cuadro durante 1,6 segundos, la partida se pausa. Al volver, abre la mano antes de recoger algo.
 
-En la misión, para cruzar un árbol, llévalo al centro de la calle y suéltalo cuando se incline. Para desprender la fachada, agarra un panel de la derecha y cierra también el otro puño.
+En la misión, para cruzar un árbol, llévalo al centro de la calle y haz una V con la derecha cuando se incline. Para desprender la fachada, agarra un panel de la derecha y cierra también la izquierda.
 
 En **Ajustes y controles** puedes ocultar los guantes con **Manos en primera persona**, probar la puntería o elegir otra cámara. Los guantes siguen la inclinación de las muñecas y la flexión de los dedos. Con auriculares puedes localizar un objeto por el sonido al levantarlo o lanzarlo. **Música dinámica** controla la partitura que acompaña las oleadas y se atenúa al detener el tiempo.
 

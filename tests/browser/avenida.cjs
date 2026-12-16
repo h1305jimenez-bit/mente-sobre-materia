@@ -201,8 +201,10 @@ test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar t
   }),true);
   assert.equal(await page.evaluate(() => {
     pose(35,[380,160],'fist','fist');
+    if(!held||stopOn||AVENIDA.state().throws!==0)return false;
+    pose(35,[380,160],'open',null);
     return !held && !stopOn && AVENIDA.state().throws===1;
-  }),true,'Un puño sostenido solo lanza una vez');
+  }),true,'Cerrar la izquierda reanuda el tiempo. Abrir solo la derecha lanza una vez');
   await page.evaluate(() => pose(106,null,null,null));
   await stateIs('paused');
   await page.evaluate(() => hover('resume'));
@@ -215,7 +217,7 @@ test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar t
     pose(18,point);
     pose(18,point,'fist');
     if(!held)return false;
-    pose(10,point);
+    pose(12,point,'relaxed');
     return !held && AVENIDA.state().throws===1;
   }),true,'Tras perder la mano hay que abrirla antes de volver a agarrar');
   await page.evaluate(() => hover('pauseButton'));
@@ -231,8 +233,8 @@ test('Dos manos permiten calibrar, jugar, pausar, reiniciar y salir sin pulsar t
       if(held!==o)throw Error('Se esperaba '+o.kind+', seleccionado '+held?.kind);
       return p;
     };
-    const letGo=p=>pose(10,p);
-    const send=p=>pose(18,p,'fist','fist');
+    const letGo=p=>pose(12,p,'relaxed');
+    const send=p=>pose(18,p,'open',null);
     const requireStage=n=>{
       if(AVENIDA.state().stage!==n)throw Error('Falta la etapa '+n+' '+JSON.stringify(AVENIDA.state()));
     };
@@ -329,7 +331,7 @@ test('Duelo vertical con gestos, tiempo detenido, órbita y revancha', async t =
         pose(80,rest,'fist','open');
         if(PULSO.state().orbit!==4)throw Error('La órbita no reunió cuatro objetos');
       }
-      pose(18,rest,'fist','fist');
+      pose(18,rest,'open','relaxed');
       pose(65,rest);
       if(!turn && PULSO.state().shield!==7)throw Error('Faltó la bonificación por la órbita');
     }
@@ -665,7 +667,7 @@ test('Tormenta en vertical con dos manos, suspensión, lanzamiento y salida',asy
     pose(12,a.xy,'fist','open');
     const caught=held?.kind==='nucleo';
     pose(26,b.xy,'fist','open');
-    pose(22,b.xy,'fist','fist');
+    pose(22,b.xy,'open','relaxed');
     pose(60,middle);
     return {still,caught,cleared:PULSO.state().cleared,throws:AVENIDA.state().throws};
   });
@@ -724,7 +726,7 @@ test('El detector mantiene un solo fotograma en curso e ignora respuestas tras e
   assert.deepEqual(errors,[]);
 });
 
-test('Un solo fotograma con el puño cerrado no dispara al repetir el dibujo',async t=>{
+test('Una sola imagen de la derecha abierta no lanza al repetir el dibujo',async t=>{
   const {page,errors}=await openGame(t);
   await installHands(page);
   await page.evaluate(()=>{
@@ -735,14 +737,16 @@ test('Un solo fotograma con el puño cerrado no dispara al repetir el dibujo',as
   const launch=await page.evaluate(()=>{
     const can=objs.find(o=>o.kind==='avLata'),xy=toScreen(can.p);
     pose(32,xy);
-    pose(16,xy,'fist','open');
-    pose(1,xy,'fist','fist');
+    pose(16,xy,'fist',null);
+    pose(1,xy,'open',null);
     advance(13);
     const safe=held===can&&AVENIDA.state().throws===0;
-    pose(6,xy,'fist','fist');
-    return {safe,throws:AVENIDA.state().throws};
+    pose(6,xy,'fist',null);
+    if(held!==can)throw Error('Soltó con una lectura fugaz');
+    pose(40,xy,'open',null);
+    return {safe,throws:AVENIDA.state().throws,stop:!!stopOn};
   });
-  assert.deepEqual(launch,{safe:true,throws:1});
+  assert.deepEqual(launch,{safe:true,throws:1,stop:false});
   assert.deepEqual(errors,[]);
 });
 
@@ -792,7 +796,7 @@ test('Dos palmas cargan una sola onda y el escudo retrocede al impacto',async t=
   assert.deepEqual(errors,[]);
 });
 
-test('El puño atrae y aleja a Nyra y un segundo puño la repele sin crear satélites',async t=>{
+test('El puño derecho atrae y aleja a Nyra y al abrirlo la repele sin crear satélites',async t=>{
   const {page,errors}=await openGame(t);
   await installHands(page);
   await page.evaluate(()=>{
@@ -813,7 +817,7 @@ test('El puño atrae y aleja a Nyra y un segundo puño la repele sin crear saté
     const close=PULSO.state();
     pose(56,point,'fist','open',scale(.79));
     const far=PULSO.state();
-    pose(14,point,'fist','fist',scale(.79));
+    pose(14,point,'open','relaxed',scale(.79));
     pose(43,point);
     return {start,close,far,end:PULSO.state(),released:!held};
   });
@@ -1101,5 +1105,55 @@ test('El coche desplaza agua al caer, se agrieta al chocar y se restaura al rein
     return !objs.find(o=>o.kind==='coche').m.getObjectByName('Parabrisas agrietado').visible
       &&S.children.filter(m=>m.name==='Contacto con el suelo').length===1;
   }));
+  assert.deepEqual(errors,[]);
+});
+
+test('Abrir la derecha durante el alto conserva el impulso sin cargar una onda',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('libre');hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    const can=objs.find(o=>o.kind==='avLata'),xy=toScreen(can.p),near=[395,310];
+    pose(22,xy,'open',null);
+    pose(12,xy,'fist',null);
+    if(held!==can)throw Error('Faltó agarrar la lata con la derecha');
+    pose(39,near,'fist','open');
+    const paused=!!stopOn;
+    pose(5,near,'open','open');
+    const position=can.p.clone();
+    pose(52,near,'open','open');
+    const frozen=!!stopOn&&can.rb.isFixed()&&position.equals(can.p);
+    const wave=ONDA.amount;
+    pose(15,near,'open','relaxed');
+    return {paused,frozen,wave,resumed:!stopOn&&can.p.z<position.z-.5,throws:AVENIDA.state().throws};
+  });
+  assert.deepEqual(result,{paused:true,frozen:true,wave:0,resumed:true,throws:1});
+  assert.deepEqual(errors,[]);
+});
+
+test('Perder la derecha y recuperarla abierta no lanza el objeto',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    hover('libre');hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    for(const [i,gap] of [3,23].entries()){
+      const can=objs.filter(o=>o.kind==='avLata')[i],xy=toScreen(can.p);
+      pose(35,xy,'open',null);
+      pose(12,xy,'fist',null);
+      if(held!==can)throw Error('Faltó el agarre');
+      pose(1,xy,'open',null);
+      pose(gap,null,null,null);
+      pose(15,xy,'open',null);
+      if(held)throw Error('El agarre sigue activo');
+    }
+    return [AVENIDA.state().throws,PULSO.state().total];
+  });
+  assert.deepEqual(result,[0,0]);
   assert.deepEqual(errors,[]);
 });

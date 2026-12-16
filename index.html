@@ -136,9 +136,9 @@ button.sec{background:#ffffff1f}
  </label>
  <p id="msg" role="status"></p>
  <div class="guide">
-  <div><b>Mover</b><span>Cierra una mano sobre un objeto. Ábrela para soltar.</span></div>
-  <div><b>Detener el tiempo</b><span>Muestra la palma de la otra mano.</span></div>
-  <div><b>Lanzar</b><span>Sujeta el objeto. Abre y cierra la otra mano.</span></div>
+  <div><b>Agarrar</b><span>Apunta y cierra la mano derecha.</span></div>
+  <div><b>Lanzar</b><span>Abre la derecha hacia el objetivo.</span></div>
+  <div><b>Detener el tiempo</b><span>Abre la izquierda. Relájala para continuar.</span></div>
  </div>
  <details id="options"><summary>Ajustes y controles</summary>
   <p>En Duelo y Libre, apunta a Levitar o Aterrizar durante un segundo, toca el botón o pulsa L. Cambia de altura cuando la esfera de Nyra esté en el aire para esquivarla.</p>
@@ -148,7 +148,7 @@ button.sec{background:#ffffff1f}
   <p>Sin cámara, mantén Q o el botón Onda y suéltalo al cargar. Arrastra el objeto, usa la rueda para ajustar la distancia y pulsa 2 o haz clic derecho para lanzar. Mantén Espacio para detener el tiempo. En pantalla táctil, usa los botones con el otro dedo.</p>
   <p>En Duelo, Nyra aprende si repites lanzamientos ligeros. Puedes atrapar lo que te devuelve o cargar una órbita para romper su defensa.</p>
   <p>En Tormenta, lanza los núcleos contra otros o al cielo. Un coche o una órbita permiten el doble impacto. El anillo naranja indica una captura al límite.</p>
-  <p>En Duelo, Tormenta y Libre, sostén un objeto durante un segundo para atraer otros a su alrededor. Lánzalos todos a la vez o abre la mano para soltarlos.</p>
+  <p>Para dejar caer un objeto sin lanzarlo, mantén solo el índice y el medio de la derecha en V. En Duelo, Tormenta y Libre, sostén un objeto un segundo para atraer otros a su alrededor. Abre la derecha para lanzarlos juntos.</p>
   <label class="chk"><input type="checkbox" id="showHands" checked> Manos en primera persona</label>
   <label class="chk"><input type="checkbox" id="music" checked> Música dinámica</label>
   <label class="chk"><input type="checkbox" id="liteChk"> Modo ligero</label>
@@ -451,13 +451,54 @@ function readCam(){
 }
 const CAL={pinOn:.3,pinOff:.48,fOn:.62,fOff:.74,openG:.78,x0:.15,x1:.85,y0:.15,y1:.85,mc:1,hand:'',supHand:'',handSide:0,done:0};try{Object.assign(CAL,JSON.parse(localStorage.getItem('pm_cal4')||'{}'))}catch(e){}
 function otherLab(l){return l==='Left'?'Right':l==='Right'?'Left':''}
+// Una calibración antigua podía tener el lado izquierdo como principal.
+// Los nombres de MediaPipe dependen del espejo de la cámara, por eso se
+// cambia el par de etiquetas aprendido en vez de imponer una etiqueta fija.
+if(CAL.done&&!CAL.rightCalibrated&&CAL.handSide===-1){
+ [CAL.hand,CAL.supHand]=[CAL.supHand||otherLab(CAL.hand),CAL.hand];
+ CAL.handSide=1;
+}
 function getLeadLab(){return CAL.hand||''}
 function getSupLab(){return CAL.supHand||otherLab(CAL.hand)}
 if(CAL.hand&&!CAL.supHand)CAL.supHand=otherLab(CAL.hand);
 function handScreen(p){const dx=Math.max(.1,CAL.x1-CAL.x0),dy=Math.max(.1,CAL.y1-CAL.y0);let nx=(1-p.x-CAL.x0)/dx,ny=(p.y-CAL.y0)/dy;return[Math.min(1,Math.max(0,nx))*innerWidth,Math.min(1,Math.max(0,ny))*innerHeight]}
-let handSeen=0,openN=0,closeN=0,grabOff=0;
+let handSeen=0,openN=0,closeN=0;
+// Solo las lecturas nuevas de la cámara cuentan como confirmación.
+// Guardar el objeto evita que un gesto pendiente se aplique al siguiente.
+const releaseGesture={armed:false,open:0,partial:0,since:0,target:null};
+function resetRelease(){
+ releaseGesture.armed=false;
+ releaseGesture.open=releaseGesture.partial=releaseGesture.since=0;
+ releaseGesture.target=null;
+}
+function readGrip(hand,now,closed,open){
+ const r=releaseGesture;
+ if(closed){
+  r.open=r.partial=r.since=0;
+  if(H.armed&&++H.gripFrames>=2)H.pinch=1;
+  if(H.pinch)r.armed=true;
+  return;
+ }
+ H.gripFrames=0;
+ if(hand.ext>=3)H.armed=true;
+ if(!H.pinch)return;
+ if(open){
+  r.partial=r.since=0;
+  if(++r.open<2)return;
+  if(r.armed&&held&&(!held.avPanel||held.avPanel.loose))r.target=held;
+ }else{
+  // Una V estable permite colocar el objeto. Dar tiempo a los dedos de
+  // extenderse antes de interpretar una apertura parcial como soltar.
+  r.open=0;
+  const peace=hand.ext===2&&hand.ef[0]&&hand.ef[1];
+  if(!r.partial)r.since=now;
+  if(++r.partial<3||now-r.since<(peace?120:250))return;
+ }
+ H.pinch=0;
+ r.armed=false;
+}
 const ROLE={leadSeen:0,leadX:innerWidth/2,leadY:innerHeight/2,leadLab:'',supSeen:0,supX:innerWidth/2,supY:innerHeight/2,supLab:'',twoSeen:0};
-function clearLead(){H.gripFrames=0;H.armed=false;H.ok=0;H.f=0;H.leadPresent=0;H.lm=null;H.raw=null;H.pinch=0;H.open=0;H.vx=H.vy=H.vpk=0;H.fdx=H.fdy=0;H.sz=0;H.dz=0;openN=closeN=grabOff=0}
+function clearLead(){resetRelease();H.gripFrames=0;H.armed=false;H.ok=0;H.f=0;H.leadPresent=0;H.lm=null;H.raw=null;H.pinch=0;H.open=0;H.vx=H.vy=H.vpk=0;H.fdx=H.fdy=0;H.sz=0;H.dz=0;openN=closeN=0}
 function clearSup(){H.offOk=0;H.offPresent=0;H.offG='';H.lm2=null;H.offRaw=null}
 function resetRoles(){ROLE.leadSeen=ROLE.supSeen=ROLE.twoSeen=0;ROLE.leadLab=ROLE.supLab=''}
 function classifyOff(B){const f=B.ef;return B.ext===4?'open':(B.ext===0||(B.g<CAL.fOn&&!f[0]&&!f[1]))?'fist':f[0]&&!f[1]&&!f[2]&&!f[3]?'one':f[0]&&f[1]&&!f[2]&&!f[3]?'two':''}
@@ -495,7 +536,9 @@ function assignHands(hs,now){
   if(haveLead){const sc=h=>Math.hypot(h.sx-ROLE.leadX,h.sy-ROLE.leadY)-(H.pinch&&(h.g<CAL.fOff||h.pr<CAL.pinOff)?400:0);return sc(h1)<sc(h0)?[h1,h0]:[h0,h1]}
   if(haveSup){const d0=Math.hypot(h0.sx-ROLE.supX,h0.sy-ROLE.supY),d1=Math.hypot(h1.sx-ROLE.supX,h1.sy-ROLE.supY);return d0<d1?[h1,h0]:[h0,h1]}
   if(CAL.handSide){const s0=h0.x>=.5?1:-1,s1=h1.x>=.5?1:-1;if(s0!==s1)return s0===CAL.handSide?[h0,h1]:[h1,h0]}
-  return[h0,h1];
+  // Si se omitió el escaneo, usar la derecha en la imagen de espejo
+  // antes de conocer las etiquetas. Después se siguen aunque se crucen.
+  return h0.x>=h1.x?[h0,h1]:[h1,h0];
  }
  const h=hs[0];
  if(hasCal){
@@ -527,16 +570,10 @@ function readHands(L,now,HD){HD=HD||[];
   const hadLead=H.ok&&H.leadPresent;
   ROLE.leadSeen=now;ROLE.leadX=A.sx;ROLE.leadY=A.sy;
   if(A.lab){ROLE.leadLab=A.lab;if(!ROLE.supLab&&!CAL.hand)ROLE.supLab=otherLab(A.lab)}
-  const grabNow=H.pinch?(A.g<CAL.fOff||A.pr<CAL.pinOff||A.ext<=1):A.fist,openNow=!grabNow&&A.ext>=4&&A.g>CAL.openG;
-  // Una mano que reaparece cerrada debe abrirse antes de volver a agarrar.
-  if(!grabNow){
-   H.gripFrames=0;
-   if(A.ext>=3)H.armed=true;
-   if(H.pinch&&++grabOff>=3)H.pinch=0;
-  }else{
-   grabOff=0;
-   if(H.armed&&++H.gripFrames>=2)H.pinch=1;
-  }
+  const peace=A.ext===2&&A.ef[0]&&A.ef[1]&&A.pr>=CAL.pinOn;
+  const grabNow=!peace&&(H.pinch?(A.g<CAL.fOff||A.pr<CAL.pinOff||A.ext<=1):A.fist);
+  const openNow=!grabNow&&A.ext===4&&A.g>CAL.openG;
+  readGrip(A,now,grabNow,openNow);
   if(H.pinch){H.open=0;openN=0}else if(openNow){closeN=0;if(!H.open&&++openN>=3)H.open=1}else{openN=0;if(H.open&&++closeN>=3)H.open=0}
   const t=now/1000,dtt=Math.max(.01,t-(H.lt||t-.03)),px=H.x,py=H.y;
   if(!H.f||!hadLead||dtt>.25){H.f=1;H.x=A.sx;H.y=A.sy;H.fdx=H.fdy=0;H.vx=H.vy=H.vpk=0}
@@ -546,6 +583,8 @@ function readHands(L,now,HD){HD=HD||[];
   H.dz=H.dz&&hadLead?H.dz+(A.dz-H.dz)*(1-Math.exp(-dtt/.085)):A.dz;
  }else{
   H.leadPresent=0;H.vx=0;H.vy=0;H.vpk=0;
+  resetRelease();
+  H.gripFrames=0;
   if(!ROLE.leadSeen||now-ROLE.leadSeen>=220)clearLead();
  }
  if(B){
@@ -778,8 +817,8 @@ let megaThrowV=0,flash=0;
 // ================= escaneo de manos (calibración por usuario)
 let cal=null,calNext=null,calBackup=null;
 const CALS=[{i:'🙌',h:'1. Muestra tus DOS manos abiertas',p:'Aléjate un poco (que se vean tus hombros) y levanta las dos manos con los dedos separados, a la altura del pecho.',dur:2.5},
- {i:'✊',h:'2. Cierra la mano con la que vas a jugar',p:'Deja la otra mano abierta y mantén ambas quietas un momento.',dur:2},
- {i:'🔄',h:'3. Recorre tu espacio',p:'Mueve tu mano de juego arriba, abajo y hacia los lados hasta donde te resulte cómodo.',dur:4}];
+ {i:'✊',h:'2. Cierra la mano derecha',p:'Mantén la izquierda abierta. La derecha agarra y lanza. La izquierda controla el tiempo.',dur:2},
+ {i:'🔄',h:'3. Recorre tu espacio',p:'Mueve la derecha arriba, abajo y hacia los lados hasta donde te resulte cómodo.',dur:4}];
 const TPOS=[[.2,.25],[.8,.25],[.5,.5],[.2,.75],[.8,.75]];
 function calShow(){const s=CALS[cal.i];$('calI').textContent=s.i;$('calH').textContent=s.h;$('calP').textContent=s.p;$('calBar').style.width='0%';$('calRes').hidden=true;$('calMain').hidden=false}
 function startCal(m,testOnly){if(state!=='cal'||!calBackup)calBackup=Object.assign({},CAL);calNext=m;cal={i:0,t:0,w:0,s:[],labs:{},supLabs:{},sides:[],supXs:[],supYs:[],mx:[1,0,1,0],open:.9,fist:.4,jit:[],testOnly:!!testOnly};if(!testOnly){CAL.hand='';CAL.supHand='';CAL.handSide=0;resetRoles()}$('menu').hidden=true;$('end').hidden=true;$('cal').hidden=false;$('calCard').hidden=false;$('calVid').srcObject=vid.srcObject;$('calVid').play().catch(()=>{});state='cal';if(testOnly)testStart();else calShow()}
@@ -798,7 +837,7 @@ function calLogic(dt){if(!cal||cal.i>=4)return;if(cal.i===3){testLogic(dt);retur
  if(hs.length){let good=0;
   if(cal.i===0){const op=hs.filter(h=>h.ext>=3);if(op.length===2){good=1;op.forEach(h=>cal.s.push(h.g))}
    if(hs.length<2)msg+=' Abre también la otra mano frente a la cámara.'}
-  else if(cal.i===1){const f=hs.filter(h=>h.g<cal.open*.65||h.ext<=1);if(hs.length===2&&f.length===1&&hs.find(h=>h!==f[0]).ext>=3){good=1;cal.s.push(f[0].g);cal.jit.push([f[0].sx,f[0].sy]);const L=f[0].lab||'?';cal.labs[L]=(cal.labs[L]||0)+1;cal.sides.push(f[0].x>=.5?1:-1);const oth=hs.find(h=>h!==f[0]);if(oth){cal.supXs.push(oth.x);cal.supYs.push(oth.y);if(oth.lab)cal.supLabs[oth.lab]=(cal.supLabs[oth.lab]||0)+1}}msg=good?'✔ Esa es tu mano de juego. Quieto…':f.length>1?'Cierra solo UNA mano':'Cierra la mano con la que vas a jugar'}
+  else if(cal.i===1){const f=hs.filter(h=>h.g<cal.open*.65||h.ext<=1);if(hs.length===2&&f.length===1&&hs.find(h=>h!==f[0]).ext>=3){good=1;cal.s.push(f[0].g);cal.jit.push([f[0].sx,f[0].sy]);const L=f[0].lab||'?';cal.labs[L]=(cal.labs[L]||0)+1;cal.sides.push(f[0].x>=.5?1:-1);const oth=hs.find(h=>h!==f[0]);if(oth){cal.supXs.push(oth.x);cal.supYs.push(oth.y);if(oth.lab)cal.supLabs[oth.lab]=(cal.supLabs[oth.lab]||0)+1}}msg=good?'✔ Mantén la derecha cerrada. Quieto…':f.length>1?'Cierra solo la derecha':'Cierra la mano derecha'}
   else{const A=CAL.hand?(H.leadPresent&&H.raw?H.raw:hs.find(h=>h.lab===CAL.hand)):(H.raw||hs[0]);if(A){good=1;cal.mx[0]=Math.min(cal.mx[0],A.x);cal.mx[1]=Math.max(cal.mx[1],A.x);cal.mx[2]=Math.min(cal.mx[2],A.y);cal.mx[3]=Math.max(cal.mx[3],A.y);msg='✔ Mueve tu mano de juego por todo tu espacio'}else msg='Muestra tu mano de juego para recorrer tu espacio'}
   if(good)cal.t+=dt}
  $('calS').textContent=msg;$('calBar').style.width=Math.min(100,cal.t/st.dur*100)+'%';
@@ -824,7 +863,11 @@ function testEnd(){cal.i=4;$('calTv').hidden=true;$('calCard').hidden=false;$('c
  $('calI').textContent=pct>=80?'🏆':pct>=55?'👍':'🔧';$('calH').textContent='Precisión: '+pct+'%';
  $('calP').textContent='Aciertos '+hits+' de '+TPOS.length+(ok.length?' · error promedio '+Math.round(err)+' px · '+tm.toFixed(1)+' s por diana':'')+'.'+fix+' '+(pct>=80?'¡Excelente control!':pct>=55?'Bien. Repite la prueba para afinar más.':'Prueba con más luz de frente, la mano un poco más cerca, o escanea de nuevo.');tone(pct>=55?990:330,.3,'sine',.05)}
 function calFinish(save){const wasTestOnly=!!(cal&&cal.testOnly);
- if(save){CAL.done=wasTestOnly?(calBackup?calBackup.done:CAL.done):1;try{localStorage.setItem('pm_cal4',JSON.stringify(CAL))}catch(e){}}
+ if(save){
+  CAL.done=wasTestOnly?(calBackup?calBackup.done:CAL.done):1;
+  if(!wasTestOnly||CAL.done)CAL.rightCalibrated=true;
+  try{localStorage.setItem('pm_cal4',JSON.stringify(CAL))}catch(e){}
+ }
  else if(calBackup){Object.assign(CAL,calBackup)}
  cal=null;calBackup=null;resetRoles();$('calVid').srcObject=null;resetArenaMenu();
  $('cal').hidden=true;$('calTv').hidden=true;if(save)big('¡Manos listas!',1.4);if(calNext==='resume')resumeGame();else if(calNext)startMode(calNext);else{state='menu';$('menu').hidden=false}}
@@ -1015,7 +1058,11 @@ function loop(now){requestAnimationFrame(loop);
     if(useCam&&holdS0)updateHandDepth(dt);
     if(!useCam&&kb.depth)holdD=holdD0=THREE.MathUtils.clamp(holdD+kb.depth*dt*10,Math.max(1.8,held.r*1.6),holdMax);
     const EQ=held.kind==='espada'||held.kind==='pistola';const t=camRayPoint(H.x,H.y,holdD);if(!held._av&&held.kind!=='vinculo')held.p.lerp(t,Math.min(1,dt*(EQ?22:12)/Math.max(1,Math.sqrt(held.mass/15))));if(!EQ&&!held._av&&held.kind!=='vinculo')held.m.rotation.y+=dt;if(!EQ&&!useCam&&!PULSO.active&&Math.hypot(H.vx,H.vy)>1600){throwHeld(1);ev('flick')}if(held&&held.mass>60){P.st-=dt*held.mass/50;if(P.st<=0){P.st=0;throwHeld(0)}}}}
-  if(held&&(!H.ok||!H.pinch||!held.alive)){if(held.alive)throwHeld(!useCam&&!PULSO.active&&H.ok&&H.vpk>650);else held=null}
+  if(held&&(!H.ok||!H.pinch||!held.alive)){
+   const launch=useCam?H.leadPresent&&releaseGesture.target===held:!PULSO.active&&H.ok&&H.vpk>650;
+   if(held.alive)throwHeld(launch);else held=null;
+  }
+  releaseGesture.target=null;
   prevPinch=H.pinch;
   offLogic(dt);ONDA.input(dt);megaLogic(dt);stopLogic(dt);pullLogic(dt);levLogic(dt);gunLogic(dt);tornLogic(sdt);iceLogic(sdt);bladeLogic(sdt);equipLogic(sdt);extRun(EXT.update,sdt,dt);if(EXT.modes[MODE]&&EXT.modes[MODE].update)extRun([EXT.modes[MODE].update],sdt,dt);tutLogic(dt);policeLogic(stopOn?0:sdt);clutterLogic(stopOn?0:sdt);
   if(isFight())rivalAI(sdt);
@@ -1105,18 +1152,18 @@ liteChk.addEventListener('change',applyQ);applyQ();
 <script src="./rainy-avenue.js?v=35"></script>
 <script src="./camara.js?v=34"></script>
 <script src="./vuelo.js?v=34"></script>
-<script src="./enfoque.js?v=35"></script>
+<script src="./enfoque.js?v=36"></script>
 <script src="./environment-art.js"></script>
 <script src="./distrito.js?v=35"></script>
 <script src="./impactos.js?v=35"></script>
 <script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
 <script src="./actores.js?v=35"></script>
-<script src="./tormenta.js?v=32"></script>
-<script src="./onda.js?v=35"></script>
-<script src="./pulso.js?v=35"></script>
-<script src="./avenida.js?v=35"></script>
-<script src="./sin-red.js?v=35"></script>
+<script src="./tormenta.js?v=36"></script>
+<script src="./onda.js?v=36"></script>
+<script src="./pulso.js?v=36"></script>
+<script src="./avenida.js?v=36"></script>
+<script src="./sin-red.js?v=36"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

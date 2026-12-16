@@ -9,6 +9,7 @@ const ONDA=(()=>{
  const touched=new Set(),velocity=new V(),origin=new V(),direction=new V(),front=new V();
  let elapsed=0,gather=0,cooldown=0,travel=0,power=0,impact=false;
  let sample=null,nearFrames=0,spreadFrames=0,rearm=false,casting=false,armedKey=false;
+ let afterGrip=false;
 
  // Superficie luminosa en volumen, filamentos de plasma y dos corrientes
  // de chispas. Todas las geometrías se reutilizan en cada lanzamiento.
@@ -72,7 +73,7 @@ const ONDA=(()=>{
   if(!casting)group.visible=false;
  }
  function reset(){
-  casting=rearm=impact=false;
+  casting=rearm=impact=afterGrip=false;
   cooldown=power=travel=elapsed=0;
   touched.clear();
   cancel();
@@ -99,6 +100,10 @@ const ONDA=(()=>{
  function input(dt){
   if(!PULSO.duel&&!PULSO.free)return;
   cooldown=Math.max(0,cooldown-dt);
+  // Al abrir la derecha con el tiempo detenido quedan dos palmas abiertas.
+  // Para cargar otra onda hay que separar las manos o relajar la izquierda.
+  if(useCam&&held)afterGrip=true;
+  else if(!useCam||!H.offPresent||H.offG!=='open')afterGrip=false;
   if(!H.offPresent||H.offG!=='open')rearm=false;
   if(rearm)mind.freeze=false;
   if(held||arenaMenu.over||casting||cooldown>0||rearm||P.st<COST){
@@ -122,6 +127,11 @@ const ONDA=(()=>{
    const size=T.MathUtils.clamp((a.dz+b.dz)/2,.045,.17);
    const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
    const gap=Math.abs(a.x-b.x)/size, height=Math.abs(a.y-b.y)/aspect/size;
+   if(afterGrip){
+    if(gap>2.15||height>1.65)afterGrip=false;
+    cancel();
+    return;
+   }
    const fresh=sample!==a;
    sample=a;
    if(height>1.65){cancel();return}
