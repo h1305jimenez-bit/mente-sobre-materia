@@ -24,6 +24,7 @@ const VUELO=(()=>{
  }
 
  function interrupt(){
+  if(PULSO.city)URBE.observe(0,0);
   epoch++;
   clearGesture();
   rest=[];
@@ -70,7 +71,7 @@ const VUELO=(()=>{
   button.classList.toggle('aloft',up);
   tone(up?95:310,.68,'sine',.05,0,up?420:82);
   noise(.72,.078,up?870:410);
-  if(up)flatRing(new V(cam.position.x,.06,-1.2),'#83e6ff',6,.66);
+  if(up)flatRing(camRayPoint(innerWidth/2,innerHeight/2,1.2).setY(.06),'#83e6ff',6,.66);
  }
 
  function shift(side){
@@ -91,6 +92,7 @@ const VUELO=(()=>{
   if(lastSample!==null&&ts-lastSample>380)interrupt();
   lastSample=ts;
   if(!look){
+   if(PULSO.city)URBE.observe(0,0);
    clearGesture();
    rest=[];
    armed=false;
@@ -100,13 +102,13 @@ const VUELO=(()=>{
   if(!base){
    const first=rest[0];
    if(first&&(Math.abs(look.pitch-first.pitch)>.10||Math.abs(look.eyes-first.eyes)>.23))rest=[];
-   rest.push({roll:0,...look,ts});
+   rest.push({roll:0,span:0,...look,ts});
    if(rest.length<6||ts-rest[0].ts<720){
     show('Mira al frente un segundo');
     return;
    }
    const median=key=>rest.map(r=>r[key]).sort((a,b)=>a-b)[Math.floor(rest.length/2)];
-   base={eyes:median('eyes'),pitch:median('pitch'),roll:median('roll')};
+   base={eyes:median('eyes'),pitch:median('pitch'),roll:median('roll'),span:median('span')};
    rest=[];
    armed=true;
    show(guide());
@@ -115,11 +117,20 @@ const VUELO=(()=>{
 
   const sign=up?-1:1;
   const gaze=sign*(look.eyes-base.eyes),pitch=sign*(look.pitch-base.pitch);
-  const tilt=PULSO.timed?(look.roll||0)-base.roll:0;
+  const tilt=PULSO.timed||PULSO.city?(look.roll||0)-base.roll:0;
+  const zoom=PULSO.city&&base.span>.02&&look.span>.02?look.span/base.span-1:0;
   if(!armed){
-   if(Math.abs(gaze)<.13&&Math.abs(pitch)<.115&&Math.abs(tilt)<.11)armed=true;
+   if(Math.abs(gaze)<.13&&Math.abs(pitch)<.115&&Math.abs(tilt)<.11&&Math.abs(zoom)<.08)armed=true;
    show(armed?guide():'Vuelve al frente');
    return;
+  }
+  if(PULSO.city){
+   URBE.observe(tilt,zoom);
+   if(Math.abs(tilt)>.115||Math.abs(zoom)>.085){
+    clearGesture();
+    show('Vuelve al centro para parar');
+    return;
+   }
   }
   // Un paso por inclinación. Las manos pueden seguir sujetando o cargando.
   if(Math.abs(tilt)>.18&&!arenaMenu.over){
@@ -176,7 +187,7 @@ const VUELO=(()=>{
  function step(dt){
   if(!enabled())return;
   const dx=lane*spacing-cam.position.x;
-  if(dx){
+  if(dx&&!PULSO.city){
    cam.position.x+=Math.abs(dx)<.003?dx:dx*(1-Math.exp(-dt*9));
    cam.updateMatrixWorld();
   }
@@ -191,7 +202,7 @@ const VUELO=(()=>{
    height=target;
    speed=0;
    if(!up){
-    flatRing(new V(cam.position.x,.05,-1.3),'#ffce95',4,.47);
+    flatRing(camRayPoint(innerWidth/2,innerHeight/2,1.3).setY(.05),'#ffce95',4,.47);
     tone(89,.25,'sine',.046,0,46);
    }
   }

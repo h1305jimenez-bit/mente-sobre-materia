@@ -87,41 +87,7 @@ function crearDistrito(){
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  geo.setAttribute('slice',new T.Float32BufferAttribute(slices,2));
  geo.setIndex(indices);
- const facade=new T.ShaderMaterial({
-  side:T.DoubleSide,uniforms:{photo:{value:photo},night:{value:0}},
-  vertexShader:`
-   attribute vec2 slice;
-   varying vec2 coord,block;
-   varying float depth;
-   void main(){
-    coord=uv;block=slice;
-    vec4 view=modelViewMatrix*vec4(position,1.);
-    depth=-view.z;
-    gl_Position=projectionMatrix*view;
-   }`,
-  fragmentShader:`
-   uniform sampler2D photo;
-   uniform float night;
-   varying vec2 coord,block;
-   varying float depth;
-   void main(){
-    vec2 uv=vec2((block.x+.004+coord.x*.992)/3.,coord.y);
-    vec3 c=texture2D(photo,uv).rgb;
-    float bay=floor(coord.x*3.);
-    float row=step(.35,coord.y)+step(.645,coord.y);
-    // La interpolación de la semilla varía unas ulp en triángulos oblicuos.
-    float lit=fract(sin(floor(block.y+.5)*36.4+bay*4.7+row*8.31)*194.37);
-    vec2 p=vec2(fract(coord.x*3.)-.5,coord.y-(row<.5?.171:row<1.5?.498:.787));
-    float windowMask=1.-smoothstep(.91,1.,max(abs(p.x)*3.18,abs(p.y)*9.55));
-    float storefront=(1.-smoothstep(.26,.322,coord.y))*smoothstep(.045,.10,coord.y);
-    float illumination=max(storefront,step(.61,lit)*windowMask);
-    vec3 base=c*mix(vec3(.48,.57,.67),vec3(.23,.33,.48),night);
-    vec3 warm=vec3(1.,.68,.35)*(.31+.82*lit);
-    base+=illumination*(warm*(c.r+.1));
-    vec3 haze=mix(vec3(.52,.61,.68),vec3(.20,.31,.45),night);
-    gl_FragColor=vec4(mix(base,haze,.88*smoothstep(11.,113.,depth)),1.);
-   }`
- });
+ const facade=materialFachadas(photo);
  block.add(new T.Mesh(geo,facade));
  const board=(s,z,text,color)=>{
   const x=11.84*s;
@@ -184,4 +150,44 @@ function crearDistrito(){
   facade.uniforms.night.value=PULSO.selected==='tormenta'?1:0;
   rails.visible=!$('liteChk').checked;
  };
+}
+
+// Los dos trazados comparten el atlas, la luz de los escaparates y la niebla.
+function materialFachadas(photo){
+ const T=THREE;
+ return new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:{photo:{value:photo},night:{value:0}},
+  vertexShader:`
+   attribute vec2 slice;
+   varying vec2 coord,block;
+   varying float depth;
+   void main(){
+    coord=uv;block=slice;
+    vec4 view=modelViewMatrix*vec4(position,1.);
+    depth=-view.z;
+    gl_Position=projectionMatrix*view;
+   }`,
+  fragmentShader:`
+   uniform sampler2D photo;
+   uniform float night;
+   varying vec2 coord,block;
+   varying float depth;
+   void main(){
+    vec2 uv=vec2((block.x+.004+coord.x*.992)/3.,coord.y);
+    vec3 c=texture2D(photo,uv).rgb;
+    float bay=floor(coord.x*3.);
+    float row=step(.35,coord.y)+step(.645,coord.y);
+    // La interpolación de la semilla varía unas ulp en triángulos oblicuos.
+    float lit=fract(sin(floor(block.y+.5)*36.4+bay*4.7+row*8.31)*194.37);
+    vec2 p=vec2(fract(coord.x*3.)-.5,coord.y-(row<.5?.171:row<1.5?.498:.787));
+    float windowMask=1.-smoothstep(.91,1.,max(abs(p.x)*3.18,abs(p.y)*9.55));
+    float storefront=(1.-smoothstep(.26,.322,coord.y))*smoothstep(.045,.10,coord.y);
+    float illumination=max(storefront,step(.61,lit)*windowMask);
+    vec3 base=c*mix(vec3(.48,.57,.67),vec3(.23,.33,.48),night);
+    vec3 warm=vec3(1.,.68,.35)*(.31+.82*lit);
+    base+=illumination*(warm*(c.r+.1));
+    vec3 haze=mix(vec3(.52,.61,.68),vec3(.20,.31,.45),night);
+    gl_FragColor=vec4(mix(base,haze,.88*smoothstep(11.,113.,depth)),1.);
+   }`
+ });
 }

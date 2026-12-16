@@ -25,7 +25,7 @@ const CAMARA=(()=>{
   }
  }
 
- // Se comunican tres señales de movimiento, nunca la imagen del rostro.
+ // La separación aparente de los ojos permite estimar el avance relativo.
  // Descartar parpadeos y vistas de perfil antes de evaluar un gesto.
  function gaze(result){
   const shapes=result.faceBlendshapes?.[0]?.categories;
@@ -37,7 +37,9 @@ const CAMARA=(()=>{
   if(![left,right,pitch].every(Number.isFinite)||
     score('eyeBlinkLeft')>.52||score('eyeBlinkRight')>.52||Math.abs(left-right)>.36)return null;
   const roll=Math.atan2(matrix[1],matrix[0]);
-  return {eyes:(left+right)/2,pitch,roll:Number.isFinite(roll)?roll:0};
+  const points=result.faceLandmarks?.[0];
+  const span=points?.[33]&&points[263]?Math.abs(points[33].x-points[263].x):0;
+  return {eyes:(left+right)/2,pitch,roll:Number.isFinite(roll)?roll:0,span};
  }
 
  function detect(detector,image,ts,face){

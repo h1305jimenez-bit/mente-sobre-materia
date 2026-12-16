@@ -112,15 +112,19 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
   for(let i=0;i<count;i++){const v=[Math.random()*18,Math.random()*9,Math.random()*18];coords.set(v,i*6);coords.set(v,i*6+3);ends[i*2+1]=1;}
   geom.setAttribute('end',new T.BufferAttribute(ends,1));rain.frustumCulled=false;rain.userData.effect=true;scene.add(rain);
   let lastReflection=-Infinity;
-  function render(now,dt,lite=false){
+  function render(now,dt,lite=false,city=false){
+    if(alongZ){
+      water.scale.x=city?6.5:1;
+      water.position.z=city?-40:-48;
+    }
     water.material.uniforms.grain.value=asphalt.normalMap||asphalt.map;
     for(const b of bulbs){b.sprite.visible=!b.lamp.dead;b.sprite.getWorldPosition(b.pos);b.distance=b.lamp.dead?Infinity:b.pos.distanceToSquared(camera.position);}
     bulbs.sort((a,b)=>a.distance-b.distance);
     lights.forEach((l,i)=>{const b=bulbs[i];l.visible=b.distance<28*28;if(l.visible)l.position.copy(b.pos);water.material.uniforms.litPosts.value[i].copy(b.pos);});
     rain.material.uniforms.origin.value.copy(camera.position);rain.material.uniforms.clock.value+=dt;
     water.material.uniforms.time.value+=dt;
-    rain.visible=camera.position.z < -13;
-    if(Math.abs(camera.position.z+21.5)>44||now-lastReflection<(lite?350:small?150:90)||camera.position.y<.06)return;
+    rain.visible=city||camera.position.z < -13;
+    if((!city&&Math.abs(camera.position.z+21.5)>44)||now-lastReflection<(lite?350:small?150:90)||camera.position.y<.06)return;
     lastReflection=now;
     mirror.position.copy(camera.position);mirror.position.y=2*water.position.y-camera.position.y;
     camera.getWorldDirection(direction);direction.y*=-1;

@@ -91,7 +91,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=38">
+<link rel="stylesheet" href="./enfoque.css?v=39">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -108,6 +108,14 @@ button.sec{background:#ffffff1f}
   <span id="flightAction">Levitar</span><span id="altitude"></span>
  </button>
  <div id="lanes" hidden><button id="laneLeft" aria-label="Esquivar a la izquierda">←</button><button id="laneRight" aria-label="Esquivar a la derecha">→</button></div>
+ <div id="cityPad" role="group" aria-label="Moverse por la ciudad" hidden>
+  <button data-move="arrowleft" aria-label="Girar a la izquierda">↶</button>
+  <button data-move="w" aria-label="Avanzar">▲</button>
+  <button data-move="arrowright" aria-label="Girar a la derecha">↷</button>
+  <button data-move="a" aria-label="Paso a la izquierda">◂</button>
+  <button data-move="s" aria-label="Retroceder">▼</button>
+  <button data-move="d" aria-label="Paso a la derecha">▸</button>
+ </div>
  <span id="gazeStatus" role="status" hidden></span>
 </div>
 <div id="gest"></div><div id="big"></div>
@@ -122,6 +130,7 @@ button.sec{background:#ffffff1f}
  <div id="partidas" role="group" aria-label="Elige cómo jugar">
   <button type="button" id="duelo" aria-pressed="true">Duelo</button>
   <button type="button" id="reto" aria-pressed="false" aria-label="Reto de 60 segundos">Reto 60 s</button>
+  <button type="button" id="ciudad" aria-pressed="false">Ciudad</button>
   <button type="button" id="tormenta" aria-pressed="false">Tormenta</button>
   <button type="button" id="mision" aria-pressed="false">Misión</button>
   <button type="button" id="libre" aria-pressed="false">Libre</button>
@@ -137,12 +146,19 @@ button.sec{background:#ffffff1f}
   <span>Levitar con la mirada<small>Opcional · La cámara analiza tu rostro en este dispositivo.</small><small id="leanHelp" hidden>En el reto, inclina la cabeza al hombro para esquivar (experimental).</small></span>
  </label>
  <p id="msg" role="status"></p>
- <div class="guide">
+ <div class="guide" id="basicGuide">
   <div><b>Agarrar</b><span>Apunta y cierra la mano derecha.</span></div>
   <div><b>Lanzar</b><span>Abre la derecha hacia el objetivo.</span></div>
   <div><b>Detener el tiempo</b><span>Levanta solo el índice izquierdo. Bájalo para continuar.</span></div>
  </div>
+ <div class="guide" id="cityGuide" hidden>
+  <div><b>Moverte</b><span>Haz una V izquierda. Sube para avanzar o mueve a los lados para girar.</span></div>
+  <div><b>Despejar</b><span>Agarra con la derecha. Abre y cierra la izquierda para aplastar.</span></div>
+  <div><b>Combinar</b><span>Detén la ráfaga con el índice izquierdo. Junta y separa las palmas para contraatacar.</span></div>
+ </div>
  <details id="options"><summary>Ajustes y controles</summary>
+  <p>Ciudad · Haz una V con la izquierda y espera un instante. Sube o baja esa mano para caminar y muévela a los lados para girar. Relájala para parar. La V derecha sigue soltando objetos. Con la mirada activada, prueba acercar el rostro para avanzar e inclinar la cabeza para girar.</p>
+  <p>Sin cámara, mantén los botones de dirección o usa WASD y las flechas para girar. Busca las cruces verdes para liberar los taxis y el punto naranja para encontrar a Nyra.</p>
   <p>Reto 60 s · Rompe el escudo de Nyra. Sostén el índice izquierdo arriba hasta que las balas se vuelvan azules y bájalo para dejarlas caer. Contra su esfera, carga la onda al 85 % o más y separa las palmas para ganar el choque.</p>
   <p>En Reto y Libre, agarra un coche, barril o caja con la derecha. Después cierra también la izquierda hasta aplastarlo. Abre la derecha para lanzar. Sin cámara, mantén el clic y C o el botón Aplastar. Usa las flechas del reto para esquivar.</p>
   <p>En Duelo y Libre, apunta a Levitar o Aterrizar durante un segundo, toca el botón o pulsa L. Cambia de altura cuando la esfera de Nyra esté en el aire para esquivarla.</p>
@@ -323,6 +339,7 @@ const H={vpk:0,ok:0,leadPresent:0,offOk:0,offPresent:0,offG:'',offRaw:null,raw:n
 let kb={},mouseDown=0;
 function cancelArenaInput(){
  VUELO.interrupt();
+ URBE.resetInput();
  ONDA.cancel();
  PRENSA.reset();
  kb={};mouseDown=0;prevPinch=0;lastHandTarget=null;
@@ -348,7 +365,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape'&&!e.r
   else if(state==='paused')resumeGame();
   else if(state==='play')pauseGame();
   return;
- }if(state==='play'&&k===' ')e.preventDefault();if(kb[k])return;kb[k]=1;audio();tapKey(k)});
+ }if(state==='play'&&(k===' '||PULSO.city&&k.startsWith('arrow')))e.preventDefault();if(kb[k])return;kb[k]=1;audio();tapKey(k)});
 addEventListener('keyup',e=>{kb[e.key.toLowerCase()]=0});
 for(const button of document.querySelectorAll('#depthPad button')){
  button.onpointerdown=e=>{
@@ -629,6 +646,7 @@ function underCursor(rad){
  const focal=innerHeight*cam.projectionMatrix.elements[5]/2;
  for(const o of objs){
   if(!o.alive||o.kind==='frag'||o.held==='r'||o.held==='lev'||(o.own==='p'&&o.fly)||o.locked)continue;
+  if(PULSO.city&&!MANZANAS.clearLine(cam.position,o.p))continue;
   const depth=o.p.distanceTo(cam.position);
   if(depth>=(BIG?70:24))continue;
   const [x,y,z]=toScreen(o.p);
@@ -1054,7 +1072,10 @@ function loop(now){requestAnimationFrame(loop);
   camTiming.frames++;camTiming.frameMs+=now-last;
  }
  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
- if(state==='play')VUELO.step(dt);
+ if(state==='play'){
+  VUELO.step(dt);
+  if(PULSO.city)URBE.move(dt);
+ }
  if(useCam&&!document.hidden)readCam();
  updateArenaMenu(now,dt);
  updateRainSound();RESONANCIA.refresh();RESONANCIA.music();
@@ -1070,10 +1091,13 @@ function loop(now){requestAnimationFrame(loop);
    if(gripping){
     H.heldT=0;
     // Al cerrar la mano, el agarre tiene prioridad sobre la carga de las palmas.
-    if(useCam&&ONDA.amount)ONDA.cancel();
+    if(useCam&&ONDA.amount){
+     ONDA.cancel();
+     if(PULSO.city)H.armed=false;
+    }
    }
    H.heldT=(H.heldT||0)+dt;
-   if(gripping&&!arenaMenu.over&&!ONDA.amount&&!held&&!pull&&!mega)tryGrab();
+   if(gripping&&!arenaMenu.over&&!ONDA.amount&&!held&&!pull&&!mega&&(!PULSO.city||!useCam||H.armed))tryGrab();
    if(held&&held.alive&&H.pinch){
     if(useCam&&holdS0)updateHandDepth(dt);
     if(!useCam&&kb.depth)holdD=holdD0=THREE.MathUtils.clamp(holdD+kb.depth*dt*10,Math.max(1.8,held.r*1.6),holdMax);
@@ -1169,22 +1193,24 @@ function applyQ(){
 liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
-<script src="./rainy-avenue.js?v=35"></script>
-<script src="./camara.js?v=38"></script>
-<script src="./vuelo.js?v=38"></script>
-<script src="./enfoque.js?v=38"></script>
+<script src="./rainy-avenue.js?v=39"></script>
+<script src="./camara.js?v=39"></script>
+<script src="./vuelo.js?v=39"></script>
+<script src="./enfoque.js?v=39"></script>
 <script src="./environment-art.js"></script>
-<script src="./distrito.js?v=35"></script>
+<script src="./distrito.js?v=39"></script>
 <script src="./impactos.js?v=35"></script>
 <script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
 <script src="./actores.js?v=35"></script>
 <script src="./tormenta.js?v=37"></script>
-<script src="./onda.js?v=38"></script>
-<script src="./rafaga.js?v=38"></script>
-<script src="./pulso.js?v=38"></script>
-<script src="./avenida.js?v=38"></script>
-<script src="./sin-red.js?v=38"></script>
+<script src="./onda.js?v=39"></script>
+<script src="./rafaga.js?v=39"></script>
+<script src="./manzanas.js?v=39"></script>
+<script src="./ciudad-libre.js?v=39"></script>
+<script src="./pulso.js?v=39"></script>
+<script src="./avenida.js?v=39"></script>
+<script src="./sin-red.js?v=39"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

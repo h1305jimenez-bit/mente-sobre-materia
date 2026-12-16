@@ -1,7 +1,7 @@
 // Cinco trazos reutilizables. La ráfaga es un solo ataque, con su destino
 // fijado al salir. Su reloj se para mientras se confirma el gesto de Alto.
 const RAFAGA=(()=>{
- const T=THREE, group=new T.Group(),from=new V(),goal=new V();
+ const T=THREE, group=new T.Group(),from=new V(),goal=new V(),side=new V();
  const gold=col('#ff9e4a'),ice=col('#79eaff');
  const core=new T.MeshBasicMaterial({color:col('#fff1ca')});
  const trail=new T.MeshBasicMaterial({transparent:true,opacity:.63,depthWrite:false,
@@ -26,6 +26,7 @@ const RAFAGA=(()=>{
  function start(p){
   clear();
   from.copy(p);goal.copy(cam.position);
+  side.set(goal.z-from.z,0,from.x-goal.x).normalize();
   S.add(group);
   noise(.18,.12,1800);
   tone(315,.28,'triangle',.05,0,72);
@@ -53,7 +54,7 @@ const RAFAGA=(()=>{
    m.visible=true;
    m.position.copy(from).lerp(goal,t*.87);
    const spread=.31+Math.sin(t*Math.PI)*.72;
-   m.position.x+=(i-2)*.45*spread;
+   m.position.addScaledVector(side,(i-2)*.45*spread);
    m.position.y+=drops[i]*spread;
    m.lookAt(goal);
    m.scale.z=stopOn?.23:1;

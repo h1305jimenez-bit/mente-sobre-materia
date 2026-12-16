@@ -156,11 +156,11 @@ async function installHands(page) {
       }
       return points;
     };
-    window.pose = (count,point,lead='open',other='relaxed',transform=points=>points) => {
+    window.pose = (count,point,lead='open',other='relaxed',transform=points=>points,left=[230,310]) => {
       for(let i=0;i<count;i++){
         const hands=[];
         if(lead)hands.push(['Right',transform(hand(point,lead))]);
-        if(other)hands.push(['Left',hand([230,310],other)]);
+        if(other)hands.push(['Left',hand(left,other)]);
         if(i%2)hands.reverse();
         readHands(hands.map(h=>h[1]),last+17,hands.map(h=>[{categoryName:h[0],score:1}]));
         advance(1);
@@ -1387,5 +1387,230 @@ test('Reto · victoria, resumen, revancha limpia y derrota sin cámara',async t=
     return [d.points,d.shield,d.clashes,d.stops,state,$('endT').textContent];
   });
   assert.deepEqual(replay,[0,10,0,0,'end','Nyra ganó el duelo']);
+  assert.deepEqual(errors,[]);
+});
+
+async function startCity(page){
+  await page.evaluate(async()=>{
+    $('ciudad').click();$('m_avenida').click();
+    await AVENIDA.ready;advance(3);
+    if(!PULSO.city||state!=='play')throw Error(AVENIDA.state().error||'Ciudad no arrancó');
+    window.walk=(key,n,hz=30)=>{kb[key]=1;advance(n,hz);kb[key]=0;advance(1)};
+  });
+}
+
+test('Ciudad · caminar, girar y levitar en otra calle, límites y regreso al duelo original',async t=>{
+  const {page,errors}=await openGame(t);
+  await startCity(page);
+  const result=await page.evaluate(()=>{
+    const here=cam.position.clone();
+    walk('d',90);
+    const right=cam.position.x;
+    walk('w',100);
+    const wall=cam.position.z;
+    walk('d',98);
+    walk('w',125);
+    const street=cam.position.clone();
+    walk('arrowleft',29);
+    $('flightButton').click();advance(55,30);
+    const before=cam.position.clone();
+    walk('w',25);
+    const travel=before.x-cam.position.x;
+    const altitude=cam.position.y;
+    const yaw=cam.rotation.y;
+    const visible=MANZANAS.clearLine(new V(0,0,0),new V(0,0,-80));
+    const hidden=!MANZANAS.clearLine(new V(0,0,0),new V(40,0,-40));
+    pauseGame();$('bMenu').click();
+    const reset=cam.position.z===0&&cam.position.x===0&&!cam.rotation.y&&$('cityPad').hidden;
+    return {here,right,wall,street,altitude,travel,yaw,visible,hidden,reset};
+  });
+  assert.ok(result.right>18&&result.wall>-8&&result.wall< -6,JSON.stringify(result));
+  assert.ok(result.street.x>38&&result.street.z< -32&&result.altitude>5.4&&result.yaw>1.5&&result.travel>5,JSON.stringify(result));
+  assert.ok(result.visible&&result.hidden&&result.reset);
+  await page.evaluate(async()=>{$('duelo').click();$('m_avenida').click();await AVENIDA.ready;advance(5)});
+  assert.ok(await page.evaluate(()=>!PULSO.city&&PULSO.duel&&streetG.visible&&objs.every(o=>!o.rescue)));
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · V izquierda para conducir con carga en la derecha, alto, aplastar, órbita y un lanzamiento',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    $('ciudad').click();hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    const cargo=objs.find(o=>o.rescue&&o.p.x>0);
+    const point=toScreen(cargo.p);
+    pose(16,point,'open','open');
+    pose(12,point,'fist','open');
+    const caught=held===cargo;
+    const z=cam.position.z;
+    pose(21,point,'fist','relaxed');
+    pose(30,point,'fist','relaxed',undefined,[230,123]);
+    const moving=cam.position.z<z-2&&held===cargo&&URBE.steering;
+    pose(35,point,'fist','fist');
+    const safe=!cargo.crushed&&!ONDA.amount&&!stopOn&&!URBE.steering;
+    pose(22,point,'fist','indexUp');
+    const frozen=!!stopOn&&held===cargo&&!cargo.crushed;
+    pose(8,point,'fist','open');
+    pose(46,point,'fist','fist');
+    const pressed=cargo.crushed&&!stopOn&&PULSO.state().crushes===1&&PULSO.state().orbit>0;
+    pose(8,point,'fist','open');pose(33,[444,310],'open','open');
+    return {caught,moving,safe,frozen,pressed,released:!held&&!ONDA.amount&&!ONDA.cast,throws:AVENIDA.state().throws};
+  });
+  assert.deepEqual(result,{caught:true,moving:true,safe:true,frozen:true,pressed:true,released:true,throws:1});
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · una V incompleta, pérdida de manos y cruce de palmas cancelan sin acciones fantasma',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    $('ciudad').click();hover('arenaCam');
+  });
+  const result=await page.evaluate(()=>{
+    const near=[444,310],far=[780,310];
+    pose(5,near,'open','relaxed');advance(21);
+    const short=!URBE.steering;
+    pose(24,far,'open','relaxed');pose(20,far,'open','relaxed',undefined,[390,140]);
+    const changed=cam.rotation.y<-.25;
+    pose(2,far,'open',null);
+    const end=cam.position.clone(),yaw=cam.rotation.y;
+    pose(16,far,'open',null);
+    const still=end.equals(cam.position)&&yaw===cam.rotation.y&&!URBE.steering;
+    pose(70,near,'open','open');
+    const charging=ONDA.ready;
+    pose(12,[50,310],'open','open',undefined,[800,310]);
+    const crossed=!ONDA.cast&&!ONDA.amount&&!ONDA.cooldown;
+    pose(60,near,'open','open');pose(5,near,null,'open');
+    pose(5,far,'open','open');
+    return {short,changed,still,charging,crossed,lost:!ONDA.cast&&!ONDA.amount&&!stopOn&&!held};
+  });
+  assert.ok(Object.values(result).every(Boolean),JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · rescatar, detener la ráfaga en la plaza y ganar un choque tras desplazarse',async t=>{
+  const {page,errors}=await openGame(t);
+  await startCity(page);
+  const result=await page.evaluate(()=>{
+    const cargo=objs.filter(o=>o.rescue&&o.p.z>-20);
+    for(const o of cargo){grip(o);walk('c',25);release()}
+    const taxi=objs.find(o=>o.kind==='taxi');
+    const start=taxi.p.z;
+    advance(45,30);
+    const saved=PULSO.state().saved===1&&taxi.p.z>start;
+    kb[' ']=1;advance(5);
+    const parked=taxi.p.clone();advance(14);
+    const frozen=taxi.p.equals(parked);
+    kb[' ']=0;advance(30);
+    $('flightButton').click();advance(68,30);
+    walk('w',108);
+    const z=cam.position.z;
+    const until=(phase)=>{
+      for(let i=0;i<180&&PULSO.state().phase!==phase;i++)advance(1,30);
+      if(PULSO.state().phase!==phase)throw Error('Falta '+phase+' en z='+z+' '+JSON.stringify(PULSO.state()));
+    };
+    until('volley');walk(' ',25);
+    const bullets=PULSO.state().stops;
+    until('incoming');walk('q',42);
+    until('clash');advance(44,30);
+    return {saved,frozen,bullets,z,won:PULSO.state().wonClashes,shield:PULSO.state().shield};
+  });
+  assert.ok(result.saved&&result.frozen&&result.bullets===5&&result.won===1&&result.shield===6,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · la inclinación y el avance simulados permiten cargar con dos palmas y paran al perder el rostro',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    CAMARA.open=()=>({started:Promise.resolve(true),threaded:true,
+      read(video,ts,done){done({look:video.look})},close(){}});
+    $('ciudad').click();$('gaze').click();hover('arenaCam');
+  });
+  const outcome=await page.evaluate(()=>{
+    const video={readyState:3,currentTime:0};
+    let ts=performance.now()+300;
+    function feed(n,span,tilt){
+      for(let i=0;i<n;i++){
+        ts+=110;video.currentTime+=.11;
+        video.look=span?{eyes:0,pitch:0,span,roll:tilt}:null;
+        VUELO.read(video,ts);
+        pose(6,[444,310],'open','open');
+      }
+    }
+    feed(9,.2,0);
+    const start=cam.position.clone();
+    feed(6,.25,.22);
+    const moved=cam.position.distanceTo(start)>2&&cam.rotation.y<-.25;
+    const ready=ONDA.ready&&ONDA.amount===1&&!held&&!stopOn;
+    feed(1,null,0);
+    const p=cam.position.clone(),heading=cam.rotation.y;
+    feed(4,.25,.22);
+    const stopped=cam.position.equals(p)&&heading===cam.rotation.y;
+    pose(6,[780,310],'open','open');
+    return [moved,ready,stopped,!!ONDA.cast,VUELO.height];
+  });
+  assert.deepEqual(outcome,[true,true,true,true,0]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · recorrer una calle transversal, lanzar la onda hacia el este y soltar el botón de giro',async t=>{
+  const {page,errors}=await openGame(t,{touch:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>resize());
+  await startCity(page);
+  const button=page.locator('#cityPad [data-move="arrowright"]');
+  const r=await button.boundingBox();
+  assert.ok(r&&r.width>=42&&r.height>=42);
+  const client=await page.context().newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});
+  await page.evaluate(()=>advance(57));
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const result=await page.evaluate(()=>{
+    const yaw=cam.rotation.y;
+    advance(10);
+    const stopped=cam.rotation.y===yaw;
+    walk('q',42);advance(10,30);
+    return {yaw,stopped,wave:ONDA.point?.toArray(),hp:P.hp};
+  });
+  assert.ok(result.yaw< -1.5&&result.stopped&&result.wave[0]>8&&Math.abs(result.wave[2]-2)<1&&result.hp===100,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · una partida continua con dos rescates, plaza liberada y exploración después del combate',async t=>{
+  const {page,errors}=await openGame(t);
+  await startCity(page);
+  const result=await page.evaluate(()=>{
+    const freeTaxi=zone=>{
+      for(const o of objs.filter(o=>o.rescue&&o.name.includes(zone))){
+        grip(o);walk('c',26);release();
+      }
+      advance(20,30);
+    };
+    freeTaxi('Cine');
+    $('flightButton').click();advance(60,30);walk('w',108);
+    for(let turn=0;turn<7&&!PULSO.state().cleared;turn++){
+      for(let i=0;i<120&&PULSO.state().phase==='charge';i++)advance(1,30);
+      if(PULSO.state().phase==='volley')walk(' ',25);
+      else if(PULSO.state().phase==='incoming'){walk('q',44);advance(48,30)}
+    }
+    const plaza=PULSO.state();
+    if(!plaza.cleared)throw Error('Combate incompleto '+JSON.stringify(plaza));
+    walk('w',166);
+    walk('arrowright',57,60);
+    $('flightButton').click();advance(70,30);
+    freeTaxi('Taller');
+    const before=cam.position.clone();
+    walk('s',12);
+    return {playing:state==='play',saved:PULSO.state().saved,finished:PULSO.state().finished,
+      shield:plaza.shield,free:!S.getObjectByName('Nyra')&&cam.position.distanceTo(before)>1,
+      lives:P.hp};
+  });
+  assert.deepEqual(result,{playing:true,saved:2,finished:true,shield:0,free:true,lives:100});
   assert.deepEqual(errors,[]);
 });

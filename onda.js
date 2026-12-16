@@ -7,6 +7,8 @@ const ONDA=(()=>{
  ball.name='Energía entre las palmas';
  const blue='#69deff',gold='#ffbc68';
  const touched=new Set(),velocity=new V(),origin=new V(),direction=new V(),front=new V();
+ const course=new V(),reach=new V();
+ let tracking=false;
  let elapsed=0,gather=0,cooldown=0,travel=0,power=0,impact=false;
  let sample=null,nearFrames=0,spreadFrames=0,rearm=false,casting=false,armedKey=false;
  let afterGrip=false,clashing=false;
@@ -90,8 +92,11 @@ const ONDA=(()=>{
   origin.copy(ball.position);
   // El duelo fija el rumbo hacia la rival. En Libre la onda abre un
   // corredor por la avenida y desvía objetos hacia los lados.
-  const aim=PULSO.target()||new V(0,1.3,-16);
+  const rival=PULSO.target();
+  tracking=!!rival;
+  const aim=rival||(PULSO.city?camRayPoint(innerWidth/2,innerHeight/2,19):new V(0,1.3,-16));
   direction.copy(aim).sub(origin).normalize();
+  course.copy(direction);
   touched.clear();
   cancel();
   RESONANCIA.wave(origin,power);
@@ -103,8 +108,8 @@ const ONDA=(()=>{
   cooldown=Math.max(0,cooldown-dt);
   // Al lanzar un objeto con la izquierda abierta quedan dos palmas abiertas.
   // Para cargar otra onda hay que separar las manos o relajar la izquierda.
-  if(useCam&&held)afterGrip=true;
-  else if(!useCam||!H.offPresent||H.offG!=='open')afterGrip=false;
+  if(useCam&&(held||PULSO.city&&URBE.steering))afterGrip=true;
+  else if(!useCam||!H.offPresent||!PULSO.city&&H.offG!=='open')afterGrip=false;
   if(!H.offPresent||H.offG!=='open')rearm=false;
   if(held||arenaMenu.over||casting||cooldown>0||rearm||P.st<COST){
    cancel();
@@ -127,6 +132,9 @@ const ONDA=(()=>{
    const size=T.MathUtils.clamp((a.dz+b.dz)/2,.045,.17);
    const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
    const gap=Math.abs(a.x-b.x)/size, height=Math.abs(a.y-b.y)/aspect/size;
+   // Al cruzarse las palmas durante la carga, cancelar antes de que la
+   // distancia vuelva a crecer por el lado contrario y parezca un lanzamiento.
+   if(PULSO.city&&a.x<=b.x){cancel();return}
    if(afterGrip){
     if(gap>2.15||height>1.65)afterGrip=false;
     cancel();
@@ -179,9 +187,9 @@ const ONDA=(()=>{
    // Guiar la onda hasta la esfera en vuelo. Barrer el tramo del fotograma
    // evita atravesar el núcleo a baja frecuencia. Un contacto consume la onda.
    const stride=tick*26;
-   const intercept=!impact&&enemy&&enemy.z<ball.position.z+.28;
+   const intercept=!impact&&enemy&&front.copy(enemy).sub(ball.position).dot(course)>-.28;
    if(intercept)direction.copy(enemy).sub(ball.position).normalize();
-   else if(!impact&&PULSO.timed)direction.copy(target).sub(ball.position).normalize();
+   else if(!impact&&target&&(PULSO.timed||PULSO.city&&tracking))direction.copy(target).sub(ball.position).normalize();
    const gap=intercept?ball.position.distanceTo(enemy)-.28-ball.scale.x:Infinity;
    const advance=Math.max(0,Math.min(stride,gap));
    travel+=advance;
@@ -196,7 +204,8 @@ const ONDA=(()=>{
     wake.visible=false;
     plasma.uniforms.caught.value=1;
     hit={clash:power};
-   }else if(!intercept&&!impact&&target&&-ball.position.z>=-target.z-.55){
+   }else if(!intercept&&!impact&&target&&tracking&&
+     (PULSO.city?target.distanceTo(ball.position)<1.05:-ball.position.z>=-target.z-.55)){
     impact=true;
     hit={direct:power};
     burst(target,blue,22,7);
@@ -240,7 +249,31 @@ const ONDA=(()=>{
  // flotan objetos ligeros. Los vehículos conservan su inercia y su peso.
  function affect(o,dt){
   if(clashing||(!casting&&gather<.22)||o.held||o.fly||o.avTree||o.avPanel||o.locked||o._av.suspended)return;
-  const body=o.rb,p=o.p,depth=-p.z;
+  const body=o.rb,p=o.p;
+  if(PULSO.city){
+   if(!casting)cam.getWorldDirection(course);
+   const base=casting?origin:cam.position;
+   const depth=reach.copy(p).sub(base).dot(course);
+   if(depth<.2||depth>23||!MANZANAS.clearLine(base,p))return;
+   if(casting){
+    if(touched.has(o)||depth>travel+.65)return;
+    reach.addScaledVector(course,-depth);
+    const span=2.5+depth*.27;
+    if(reach.length()>span+o.r)return;
+    touched.add(o);
+    const speed=(10+power*14)*Math.min(1,6/Math.sqrt(Math.max(.5,o.mass)));
+    velocity.copy(course).addScaledVector(reach,.68/span);
+    velocity.y=Math.max(.28,velocity.y);
+    body.setLinvel(velocity.multiplyScalar(speed),true);
+    body.setAngvel(velocity.set(-.23,.16,.12).multiplyScalar(speed),true);
+   }else if(o.mass<12&&depth<10&&reach.lengthSq()<105){
+    velocity.copy(base).addScaledVector(course,3.4).sub(p).multiplyScalar(2).clampLength(0,8);
+    velocity.multiplyScalar(gather/FULL);velocity.y+=1.6;
+    body.setLinvel(velocity.lerp(body.linvel(),Math.exp(-dt*7)),true);
+   }
+   return;
+  }
+  const depth=-p.z;
   if(depth<.8||depth>23)return;
   if(casting){
    if(touched.has(o)||depth>-ball.position.z+.25)return;
@@ -264,10 +297,11 @@ const ONDA=(()=>{
  }
 
  function hint(){
+  if(PULSO.city&&afterGrip&&!held&&!casting&&H.open&&H.offG==='open')return 'Separa las manos antes de volver a cargar';
   if(gather>.1){
    const percent=Math.floor(gather/FULL*100);
    const how=useCam?'Separa las palmas':IS_TOUCH?'Suelta Onda':'Suelta Q';
-   const threshold=PULSO.timed&&PULSO.incoming?.85*FULL:MIN;
+   const threshold=(PULSO.timed||PULSO.city)&&PULSO.incoming?.85*FULL:MIN;
    return 'Onda '+percent+' % · '+(gather>=threshold?how:threshold>MIN?'Llega al 85 %':'Sigue cargando');
   }
   if(casting)return 'Onda de energía';

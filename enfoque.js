@@ -46,7 +46,8 @@ const PRENSA=(()=>{
     reset();return false;
    }
    if(H.offG!=='fist'){
-    if(H.offG==='open'||H.offG==='two')armed=true;
+    if(PULSO.city&&(URBE.steering||mind.freeze))armed=false;
+    if(H.offG==='open'||!PULSO.city&&H.offG==='two')armed=true;
     press=0;
     return false;
    }
@@ -77,6 +78,9 @@ function pauseGame(reason=''){
  $('pauseHelp').textContent=useCam
   ? 'Derecha cerrada para agarrar, abierta para lanzar y en V para soltar. Levanta solo el índice izquierdo para detener el tiempo.'
   : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
+ if(PULSO.city)$('pauseHelp').textContent+=useCam
+  ?' Mantén una V izquierda y desplázala para caminar o girar. Con un objeto sujeto, abre y cierra la izquierda para aplastar.'
+  :' WASD para caminar y flechas para girar. Mantén C para aplastar o Q para cargar energía.';
  $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
  $('centerGaze').hidden=!VUELO.active;
  $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
@@ -161,6 +165,7 @@ function updateArenaMenu(now,dt){
  if(state==='end')scope=$('end');
  if(state==='paused')scope=$('pause');
  if(state==='play'&&!held&&!H.pinch&&!ONDA.amount)scope=$('side');
+ if(state==='play'&&PULSO.city&&(H.offG==='two'||mind.freeze))scope=null;
  if(state==='cal'&&cal.i===4)scope=$('calRes');
  if(state==='cal'&&cal.i<3&&H.open)scope=$('cal');
  const item=document.elementFromPoint(x,y)?.closest('button,summary,label.chk,a[href]');
@@ -262,7 +267,7 @@ function renderStreet(now,dt){
   wetRoad=createRainyAvenue({scene:S,renderer:R,camera:cam,lamps,asphalt:streetG.userData.road,alongZ:true});
  }
  drawField(dt);
- wetRoad.render(now,stopOn?0:dt*slow,liteChk.checked||R.getPixelRatio()<.98);
+ wetRoad.render(now,stopOn?0:dt*slow,liteChk.checked||R.getPixelRatio()<.98,PULSO.city);
 }
 
 // Un fondo suave de lluvia. Al detener el tiempo se apagan las gotas.

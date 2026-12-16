@@ -322,7 +322,7 @@
  function attachBody(object, options) {
   options = options || {};
   const kind = options.type || 'dynamic';
-  const vehicle = ['coche', 'patrulla', 'bus', 'avBlindado'].includes(object.kind);
+  const vehicle = ['coche', 'taxi', 'patrulla', 'bus', 'avBlindado'].includes(object.kind);
   const mass = Math.max(0.05, object.mass || 1);
   const quaternion = object.m.quaternion;
   const descriptor = bodyType(kind)
@@ -445,6 +445,7 @@
 
  function cleanupPhysics() {
   LLUVIA.hide();
+  MANZANAS.hide();
   for(const geometry of crushedGeometry)geometry.dispose();
   crushedGeometry.length=0;
   batches?.dispose();
@@ -632,9 +633,10 @@
  function resetDrop(array, index, initial) {
   const offset = index * 6;
   const near = index % 4 === 0;
-  const x = (Math.random() - 0.5) * (near ? 14 : 38);
+  const city=PULSO.selected==='ciudad';
+  const x = city?cam.position.x+(Math.random()-.5)*35:(Math.random() - 0.5) * (near ? 14 : 38);
   const y = initial ? Math.random() * 15 : 12 + Math.random() * 4;
-  const z = near ? -1.1 - Math.random() * 10 : 4 - Math.random() * 76;
+  const z = city?cam.position.z+(Math.random()-.5)*35:near ? -1.1 - Math.random() * 10 : 4 - Math.random() * 76;
   const length = near ? .045 + Math.random() * .09 : .18 + Math.random() * .32;
   array[offset] = x;
   array[offset + 1] = y;
@@ -923,7 +925,10 @@
   world.numInternalPgsIterations = 1;
   world.maxCcdSubsteps = 1;
   eventQueue = new RAPIER.EventQueue(true);
-  buildStreetObjects();
+  if(PULSO.selected==='ciudad'){
+   MANZANAS.boundaries(addStaticBox);
+   URBE.populate(spawnObject);
+  }else buildStreetObjects();
   batches=agruparPiezas(managed);
   if(!splashes)splashes=crearSalpicaduras();
   createRain();
@@ -1064,7 +1069,7 @@
  // fábrica se comparte entre vehículos, así que sólo se dobla la copia.
  const crushable=new Set(['coche','barril','caja','cajon','grande','avLata','avBotella','avCono','avPeriodico']);
  function canCrush(o){
-  return (PULSO.timed||PULSO.free)&&!!o?._av&&!o.crushed&&crushable.has(o.kind);
+  return (PULSO.timed||PULSO.free||PULSO.city)&&!!o?._av&&!o.crushed&&!o.locked&&crushable.has(o.kind);
  }
 
  function buckle(o){
@@ -1365,9 +1370,9 @@
    if (object === held && object.held === 'p' && H.ok) {
     // Objetivo directo de la mano: el resorte de Rapier ya da el peso; no sumar el retraso del lerp.
     const aim = camRayPoint(H.x, H.y, holdD);
-    data.target.x = Math.max(-12, Math.min(12, aim.x));
+    data.target.x = PULSO.city?THREE.MathUtils.clamp(aim.x,-49,49):Math.max(-12, Math.min(12, aim.x));
     data.target.y = Math.max(0.6 + (object.hh || 0.3), Math.min(30, aim.y));
-    data.target.z = Math.max(-104, Math.min(5, aim.z));
+    data.target.z = PULSO.city?THREE.MathUtils.clamp(aim.z,-89,9):Math.max(-104, Math.min(5, aim.z));
    } else if (object.orbit) {
     Object.assign(data.target, object.orbit);
    } else {
@@ -1639,6 +1644,10 @@
   if(!district)district=crearDistrito();
   district();
   applyOvercast();
+  if(PULSO.selected==='ciudad'){
+   streetG.visible=false;
+   MANZANAS.build(streetG.userData.road);
+  }
   $('rnd').textContent = 'LA AVENIDA';
   $('rname').textContent = '';
   $('br').style.visibility = 'hidden';
@@ -1759,7 +1768,7 @@
    try { updateMission(sdt, dt); } catch (error) { console.error('Avenida: fotograma omitido', error); }
   },
   finish: function (win) {
-   if (['duelo','reto','tormenta'].includes(PULSO.selected)) return PULSO.result;
+   if (['duelo','reto','tormenta','ciudad'].includes(PULSO.selected)) return PULSO.result;
    return win
     ? ['La avenida quedó en silencio', 'La lluvia se detuvo sobre una calle que ya responde a tu voluntad.']
     : ['La avenida te venció', 'Vuelve a intentarlo: detén el tiempo y usa el peso de la calle a tu favor.'];

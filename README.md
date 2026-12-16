@@ -7,12 +7,30 @@
 ## Formas de jugar
 
 - **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
+- **Ciudad** reúne exploración, rescates y combate en el barrio de Los Arcos. Elige Ciudad en el menú o abre la página con `#ciudad`.
 - **Reto 60 s** combina ráfagas y choques de energía en un duelo contrarreloj. También puedes abrir la página con `#reto`. El récord se guarda por separado en el navegador.
 - **Tormenta** es un reto diario de tres oleadas y 18 núcleos. Sobrevive con cuatro vidas y trata de superar tu récord del día.
 - **Misión** conserva las cinco etapas de La avenida. La primera te enseña a levantar tres objetos distintos y lanzar uno.
 - **Libre** te deja experimentar con coches, árboles y la fachada sin rivales ni límite de tiempo. Abre la pausa y pulsa **Restablecer calle** para recuperar los objetos.
 
 En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la derecha para lanzarlos juntos o haz una V con el índice y el medio para dejarlos caer.
+
+### Ciudad · Los Arcos
+
+Recorre seis calles conectadas. En el mapa, la flecha blanca es tu posición, las cruces verdes indican taxis bloqueados y el punto naranja marca a Nyra. Rescata los taxis y libera la plaza en el orden que prefieras. Puedes seguir explorando después.
+
+| Acción | Con cámara | Sin cámara |
+| --- | --- | --- |
+| Caminar y girar | Mantén una V con la izquierda un instante. Desde el centro del círculo, sube o baja la mano para avanzar o retroceder. Desplázala a los lados para girar. Relájala para parar. | WASD y flechas para girar, o mantén los botones de dirección. |
+| Levantar y mover | Apunta y cierra la derecha. Puedes caminar con la V izquierda mientras sujetas algo. | Arrastra con el clic o el dedo. |
+| Aplastar | Con el objeto sujeto, muestra la izquierda abierta y luego ciérrala medio segundo. | Mantén C o Aplastar. |
+| Lanzar o soltar | Abre la derecha para lanzar o haz una V derecha para soltar. | Pulsa 2 o Lanzar. Suelta el clic o el dedo para dejar caer. |
+| Detener la ráfaga | Levanta solo el índice izquierdo hasta ver las balas azules. Bájalo para reanudar el tiempo. | Mantén Espacio o Alto. |
+| Cargar y lanzar | Con las manos libres, separa las palmas, acércalas sin cruzarlas, espera el tono y sepáralas. | Mantén Q u Onda y suelta. |
+
+Despeja los dos contenedores marcados delante de cada taxi, moviéndolos o aplastándolos. Cada rescate recupera una vida y recarga la energía. En la plaza, detener una ráfaga potencia el siguiente golpe. Una onda al 85 % o más que choque con la esfera de Nyra devuelve la energía. También puedes aplastar un objeto, sostenerlo un segundo para reunir una órbita y lanzar el conjunto.
+
+Para moverte con ambas manos ocupadas activa **Levitar con la mirada** antes de jugar. Tras calibrar, prueba acercar el rostro para avanzar, alejarlo para retroceder e inclinar la cabeza hacia un hombro para girar. Vuelve al centro para parar. La lectura facial es opcional, experimental y sensible a la posición de la cámara.
 
 ### Reto 60 s
 
@@ -158,7 +176,7 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los cuatro modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban que solo el índice izquierdo apuntando hacia arriba detenga el tiempo por cámara, la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los seis modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban que solo el índice izquierdo apuntando hacia arriba detenga el tiempo por cámara, la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
 ## Modelos y animación
 
@@ -177,6 +195,7 @@ Para regenerar únicamente el guante articulado, añade `--guante` al comando de
 - `index.html` inicia La avenida y gestiona la calibración. `camara.js` ejecuta [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) y, si lo activas, [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) con Tasks Vision 0.10.14.
 - `vuelo.js` calibra la mirada, descarta gestos incompletos y mueve la cámara en altura. Las pruebas simulan la dirección de los ojos, la inclinación de la cabeza, parpadeos, pérdida del rostro y esquivas en el aire.
 - `sin-red.js` registra el servicio de caché bajo petición. Al cambiar archivos del juego, actualiza la lista de recursos y la versión de la caché. Los archivos externos se comprueban con SHA-256 al guardar la copia.
+- `manzanas.js` genera las calles, las fachadas y los límites del barrio. `ciudad-libre.js` gestiona el movimiento, los rescates y el mapa.
 - `tormenta.js` genera las oleadas diarias y gestiona los núcleos, los impactos en cadena y las marcas personales.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
 - `pulso.js` controla la rival, el escudo, las esferas, los choques, la puntuación y los objetos en órbita. `rafaga.js` gestiona las cinco balas del reto, la suspensión y la caída.
