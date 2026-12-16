@@ -85,7 +85,17 @@ window.upgradeVehicles = function(CIN, deps){
   return M;
  }
  const paintCache = {};
- function paint(c){ return paintCache[c] || (paintCache[c] = mat(c, {roughness: 0.22, metalness: 0.45, envMapIntensity: 1.25})); }
+ function paint(c){
+  if(paintCache[c])return paintCache[c];
+  const finish=mat(c,{roughness:.22,metalness:.45,envMapIntensity:1.25});
+  // El canal verde deja marcas finas en el barniz. El vehículo clásico
+  // también se construye con este archivo y puede omitir el mapa.
+  if(deps.desgaste){
+   finish.roughnessMap=deps.desgaste;
+   finish.roughness=.4;
+  }
+  return paintCache[c]=finish;
+ }
 
  // Las cuatro ruedas son rígidas respecto al chasis. Reutilizar una malla
  // por material y modelo también en las pasadas de sombras y reflejos.

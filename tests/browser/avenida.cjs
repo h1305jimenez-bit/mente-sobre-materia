@@ -28,6 +28,7 @@ async function openGame(t,{brokenModels=false,touch=false}={}) {
   await page.evaluate(async () => {
     await AVENIDA.ready;
     // Avanzar el reloj explícitamente, conservando la proyección 3D y la física real.
+    window.renderWebGL = R.render.bind(R);
     R.render = () => { cam.updateMatrixWorld(); S.updateMatrixWorld(); };
     window.advance = (frames, hz=60) => {
       for(let i=0;i<frames;i++) loop(last + 1000/hz);
@@ -1276,13 +1277,18 @@ test('Reto · clic, C y lanzamiento conservan la masa, deforman sólo el coche e
   await page.evaluate(()=>advance(12));
   await page.keyboard.down('c');
   const result=await page.evaluate(()=>{
-    advance(48);
+    advance(34);
+    const hood=car.m.children[0].geometry.attributes.position;
+    const partial=hood.array.slice();
+    advance(14);
+    const progressive=hood.array.some((v,i)=>Math.abs(partial[i]-v)>.001);
     const status=PULSO.state();
-    return {right:held===car,damaged:car.crushed,crack:car.m.getObjectByName('Parabrisas agrietado').visible,
+    return {progressive,right:held===car,damaged:car.crushed,crack:car.m.getObjectByName('Parabrisas agrietado').visible,
       height:car.m.scale.y,shape:car.rb.collider(0).halfExtents().y,unique:car.m.children[0].geometry!==cars[1].m.children[0].geometry,
       intact:cars[1].m.scale.y===1,weight:Math.abs(car.rb.mass()-original)<.1,crushes:status.crushes};
   });
   assert.ok(result.right&&result.damaged&&result.crack&&result.height<.5&&result.shape<.34&&result.unique&&result.intact&&result.weight&&result.crushes===1,JSON.stringify(result));
+  assert.ok(result.progressive);
   await page.keyboard.up('c');
   await page.keyboard.press('2');
   await page.mouse.up();
@@ -1398,6 +1404,96 @@ async function startCity(page){
     window.walk=(key,n,hz=30)=>{kb[key]=1;advance(n,hz);kb[key]=0;advance(1)};
   });
 }
+
+test('Ciudad · el taxi frena ante un obstáculo, vuelve a arrancar y gira en el cruce',async t=>{
+  const {page,errors}=await openGame(t);
+  await startCity(page);
+  const result=await page.evaluate(()=>{
+    const taxi=objs.find(o=>o.kind==='taxi');
+    for(const o of objs.filter(o=>o.rescue&&o.name.includes('Cine'))){
+      grip(o);walk('c',26);release();
+    }
+    const barrel=objs.find(o=>o.kind==='barril');
+    barrel.rb.setTranslation({x:0,y:.46,z:-5},true);
+    advance(140,30);
+    const stopped=taxi.p.clone();
+    advance(20,30);
+    const waiting=taxi.p.distanceTo(stopped)<.02&&stopped.z> -14&&stopped.z< -7;
+    barrel.rb.setTranslation({x:-5,y:.46,z:-5},true);
+    advance(180,30);
+    const east=new V(0,0,1).applyQuaternion(taxi.m.quaternion).x;
+    return {waiting,stopped,east,x:taxi.p.x,z:taxi.p.z};
+  });
+  assert.ok(result.waiting&&result.east>.98&&result.x>10&&Math.abs(result.z)<.1,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('Ciudad · el frente de presión espera durante el alto, empuja una vez y respeta los edificios',async t=>{
+  const {page,errors}=await openGame(t);
+  await startCity(page);
+  const result=await page.evaluate(()=>{
+    const box=objs.find(o=>o.kind==='cajon'&&o.p.distanceTo(cam.position)<8);
+    const start=box.p.clone();
+    const front=ENERGIA.uniforms.frontWave.value;
+    ENERGIA.detonate(start.clone().add(new V(-3,0,0)),1);
+    kb[' ']=1;advance(14);
+    const frozen=front.w===0&&box.p.distanceTo(start)<.01;
+    kb[' ']=0;advance(45);
+    const moved=box.p.x-start.x;
+    advance(40);
+    const expired=front.w<0;
+    // Aislar el impulso de las colisiones posteriores de Rapier.
+    let hits=0;
+    const probe={_av:{},p:new V(7,.4,-11),mass:4,r:.3,
+      rb:{linvel:()=>new V(),setLinvel:()=>hits++}};
+    ENERGIA.detonate(new V(11,.4,-7),1);
+    let sprays=0;
+    ENERGIA.step(.48,{hit(){sprays++}});ENERGIA.affect(probe);
+    const blocked=hits===0;
+    probe.p.set(6,.4,-7);
+    ENERGIA.affect(probe);ENERGIA.affect(probe);
+    pauseGame();$('bMenu').click();
+    return {frozen,moved,expired,blocked,hits,sprays,reset:front.w<0};
+  });
+  assert.ok(result.frozen&&result.moved>.6&&result.expired&&result.blocked&&result.hits===1&&result.sprays>0&&result.reset,JSON.stringify(result));
+  assert.deepEqual(errors,[]);
+});
+
+test('Reto · WebGL dibuja la carga y las 36 chispas en dos lotes, y el alto congela el choque',async t=>{
+  const {page,errors}=await openGame(t);
+  await startChallenge(page);
+  const result=await page.evaluate(()=>{
+    untilPhase('volley');$('laneLeft').click();untilPhase('incoming');
+    kb.q=1;advance(87);
+    const bands=S.getObjectByName('Corrientes de energía');
+    const charge=bands.visible&&ENERGIA.uniforms.pulse.value.w===1;
+    R.setPixelRatio(1);R.setSize(256,168,false);R.shadowMap.enabled=false;
+    renderWebGL(S,cam);
+    kb.q=0;advance(1);untilPhase('clash');
+    kb[' ']=1;advance(1);
+    const clock=bands.material.uniforms.clock.value;
+    const spark=fx.find(f=>f.type==='p'&&f.m.count===12);
+    const age=spark.t;
+    advance(20);
+    const frozen=ONDA.clashing&&clock===bands.material.uniforms.clock.value&&spark.t===age;
+    kb[' ']=0;untilPhase('return');
+    const batch=fx.filter(f=>f.type==='p');
+    // El impacto posterior contra el escudo reutiliza uno de estos lotes.
+    const counts=batch.map(f=>f.m.count);
+    renderWebGL(S,cam);
+    const calls=R.info.render.calls;
+    for(const f of batch)f.m.visible=false;
+    renderWebGL(S,cam);
+    const draws=calls-R.info.render.calls;
+    const shock=ENERGIA.uniforms.frontWave.value.w>=0;
+    for(const f of batch)f.m.visible=true;
+    advance(95);
+    const cleared=batch.every(f=>!f.m.parent)&&!bands.visible;
+    return {charge,frozen,shock,draws,counts,cleared,gl:R.getContext().getError()};
+  });
+  assert.deepEqual(result,{charge:true,frozen:true,shock:true,draws:2,counts:[12,24],cleared:true,gl:0});
+  assert.deepEqual(errors,[]);
+});
 
 test('Ciudad · caminar, girar y levitar en otra calle, límites y regreso al duelo original',async t=>{
   const {page,errors}=await openGame(t);

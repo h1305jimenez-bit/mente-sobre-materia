@@ -1,5 +1,12 @@
 # Materiales de Mente sobre materia
 
+## Energía y desgaste
+
+- `energia.js` adapta [CurlNoise::Get](https://github.com/effekseer/Effekseer/blob/b5700082b49bc5f919610880dafddc90211a9a4e/Dev/Cpp/Effekseer/Effekseer/Noise/Effekseer.CurlNoise.cpp) y [RandomDirection](https://github.com/effekseer/Effekseer/blob/b5700082b49bc5f919610880dafddc90211a9a4e/Dev/Cpp/EffekseerRendererDX11/EffekseerRendererDX11/Shader/gpu_particles_utils.fx) de Effekseer a JavaScript y Three.js. Los filamentos usan un campo periódico y las chispas comparten geometría. [Licencia MIT de Effekseer](../vendor/EFFEKSEER-LICENSE.txt).
+- `tools/desgaste.cjs` adapta los nodos [Voronoi](https://github.com/RodZill4/material-maker/blob/8ab66fa760e241a125cfcacf54a204778d349f51/addons/material_maker/nodes/voronoi.mmg) y [Scratches](https://github.com/RodZill4/material-maker/blob/8ab66fa760e241a125cfcacf54a204778d349f51/addons/material_maker/nodes/scratches.mmg) de Material Maker para generar `desgaste.png` con WebGL. El cálculo de Voronoi se basa en el trabajo de Inigo Quilez. [Licencia MIT y atribuciones](../vendor/MATERIAL-MAKER-LICENSE.txt).
+
+## Modelos y texturas
+
 `nyra.glb` y `guante.glb` se generaron en Blender con [el generador de este proyecto](../tools/actors.py). La malla base, las formas corporales, el esqueleto Game Engine y sus pesos proceden de los [datos de MPFB de MakeHuman Community](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data), publicados bajo [CC0](https://static.makehumancommunity.org/about/license.html). El vestuario, los accesorios y la animación de reposo se crearon para La avenida.
 
 La portada de la avenida, la mano de telequinesis y las tres fachadas son imágenes originales generadas con ImageGen para este juego.

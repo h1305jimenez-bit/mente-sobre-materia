@@ -75,6 +75,7 @@ const ONDA=(()=>{
   if(!casting)group.visible=false;
  }
  function reset(){
+  ENERGIA.clear();
   casting=rearm=impact=afterGrip=clashing=false;
   plasma.uniforms.caught.value=0;
   cooldown=power=travel=elapsed=0;
@@ -181,6 +182,7 @@ const ONDA=(()=>{
    const focal=height*cam.projectionMatrix.elements[5]*.5;
    const depth=-front.copy(ball.position).applyMatrix4(cam.matrixWorldInverse).z;
    ball.scale.setScalar((.027+.045*strength)*size*depth/focal);
+   ENERGIA.connect(ball.position,null,elapsed,strength);
   }else if(clashing){
    ball.scale.setScalar(.31+.075*Math.sin(elapsed*48));
   }else{
@@ -308,7 +310,7 @@ const ONDA=(()=>{
   return '';
  }
  return {input,step,affect,reset,cancel,endClash,hint,createPlasma:()=>plasma.clone(),get cooldown(){return cooldown},
-  get cost(){return COST},
+  get cost(){return COST},get clashing(){return clashing},
   get amount(){return gather/FULL},get ready(){return gather>=MIN},
   get cast(){return casting?Math.max(0,1-travel/12):0},
   get point(){return group.visible?ball.position:null}};

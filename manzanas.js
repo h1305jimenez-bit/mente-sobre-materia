@@ -45,6 +45,19 @@ const MANZANAS=(()=>{
   for(let i=0;i<tex.count;i++)tex.setXY(i,tex.getX(i)*6.5,tex.getY(i)*104/154);
   const floor=new T.Mesh(ground,road);
   floor.position.z=-40;floor.receiveShadow=true;city.add(floor);
+  const stoneMap=new T.TextureLoader().load('./assets/acera.webp');
+  stoneMap.wrapS=stoneMap.wrapT=T.RepeatWrapping;
+  stoneMap.repeat.set(7,7);stoneMap.encoding=T.sRGBEncoding;
+  stoneMap.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+  const walks=new T.InstancedMesh(new T.PlaneGeometry(28,28).rotateX(-Math.PI/2),
+   new T.MeshStandardMaterial({map:stoneMap,color:col('#94a5b5'),roughness:.42,metalness:.14}),blocks.length);
+  const pools=new T.InstancedMesh(new T.PlaneGeometry(5.8,5.8).rotateX(-Math.PI/2),
+   new T.MeshBasicMaterial({map:glowTex,color:col('#ffbc72'),opacity:.46,transparent:true,
+    blending:T.AdditiveBlending,depthWrite:false}),blocks.length*4);
+  walks.receiveShadow=true;
+  let litCorner=0;
+  blocks.forEach(({x,z},i)=>walks.setMatrixAt(i,new T.Matrix4().makeTranslation(x,.143,z)));
+  city.add(walks,pools);
   const faces=[],uv=[],slice=[],indices=[],solid=[],lit=[];
   const cube=(x,y,z,w,h,d,color,glow=false)=>(glow?lit:solid).push([x,y,z,w,h,d,color]);
   const stone=['#827970','#928777','#755c50','#465467'];
@@ -87,6 +100,7 @@ const MANZANAS=(()=>{
      cube(px+s*.68,4.7,pz,.87,.06,.28,'#fff4ca',true);
      const lamp=glowSprite('#ffdfac',2,.68);
      lamp.position.set(px+s*.68,4.67,pz);city.add(lamp);
+     pools.setMatrixAt(litCorner++,new T.Matrix4().makeTranslation(px+s*.68,.15,pz));
     }
    }
   }

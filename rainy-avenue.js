@@ -1,5 +1,5 @@
 /* The road reflects the world pass. First-person hands and the HUD render separately. */
-window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ=false}) {
+window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ=false,energy}) {
   const T=THREE, small=matchMedia('(pointer:coarse)').matches;
   const target=new T.WebGLRenderTarget(small?320:640,small?180:360,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
   target.texture.encoding=T.sRGBEncoding;
@@ -7,7 +7,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
   const matrix=new T.Matrix4(), plane=new T.Plane(), clip=new T.Vector4(), corner=new T.Vector4();
   const water=new T.Mesh(alongZ?new T.PlaneGeometry(16,104):new T.PlaneGeometry(240,8),new T.ShaderMaterial({
     defines:alongZ?{AVENIDA:1}:{},
-    uniforms:{reflection:{value:target.texture},projection:{value:matrix},grain:{value:asphalt.normalMap},time:{value:0},litPosts:{value:[new T.Vector3(),new T.Vector3(),new T.Vector3()]},beacon:{value:new T.Vector3()},beaconColor:{value:new T.Color(0,0,0)}},
+    uniforms:{...energy,reflection:{value:target.texture},projection:{value:matrix},grain:{value:asphalt.normalMap},time:{value:0},litPosts:{value:[new T.Vector3(),new T.Vector3(),new T.Vector3()]},beacon:{value:new T.Vector3()},beaconColor:{value:new T.Color(0,0,0)}},
     transparent:true,depthWrite:false,
     vertexShader:`uniform mat4 projection;
       varying vec4 projected;varying vec3 world;
@@ -20,6 +20,8 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
       }
       uniform sampler2D reflection,grain;uniform float time;varying vec4 projected;varying vec3 world;
       #ifdef AVENIDA
+      uniform vec4 pulse,frontWave;
+      uniform sampler2D wear;
       // Las zonas mojadas se ven completas al levitar. Variar su contorno
       // sobre el asfalto sin repetir las mismas bandas a lo largo de la calle.
       float atCorner(vec2 cell){
@@ -51,12 +53,18 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         vec2 n=texture2D(grain,world.xz*.38).rg-.5;
         float ripple=sin(16.*world.z+time*3.+n.y*9.);
         #ifdef AVENIDA
-        float wet=.68*damp(world.xz*vec2(.57,.39))+.32*damp(world.xz*1.74);
+        vec3 mask=texture2D(wear,world.xz*.123).rgb;
+        float wet=.64*damp(world.xz*vec2(.57,.39))+.36*mask.b;
         float pool=smoothstep(.22,.72,wet+n.x*.45);
         pool=mix(pool,.48,smoothstep(14.,55.,length(cameraPosition-world)));
         float nearWater=1.-smoothstep(4.,12.,length(cameraPosition-world));
         vec2 wave=drop(world.xz*1.65)*nearWater*pool;
         n+=wave*1.25;
+        // Intersección de la esfera de presión con el plano de los charcos.
+        vec3 offset=world-frontWave.xyz;
+        float d=length(offset)-frontWave.w;
+        float crest=(1.-smoothstep(.035,.52,abs(d)))*(1.-smoothstep(5.,9.,frontWave.w));
+        n+=offset.xz/max(.2,length(offset.xz))*crest*.89;
         uv+=n*vec2(.012,.026);
         ripple*=.35;
         #else
@@ -67,7 +75,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         vec3 c=texture2D(reflection,uv).rgb;
         #ifdef AVENIDA
         // Los charcos nítidos se intercalan con tramos de asfalto rugoso.
-        vec2 spread=(1.-pool)*vec2(.0023,.005);
+        vec2 spread=(1.-pool)*vec2(.0023,.005)*(.48+mask.g);
         c=.4*c+.15*(texture2D(reflection,uv+spread).rgb+texture2D(reflection,uv-spread).rgb+
           texture2D(reflection,uv+vec2(spread.x,-spread.y)).rgb+
           texture2D(reflection,uv+vec2(-spread.x,spread.y)).rgb);
@@ -79,7 +87,13 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         float grazing=1.-abs(eye.y);
         #ifdef AVENIDA
         c+=vec3(1.,.56,.23)*warm*1.8+vec3(.42,.54,.65)*length(wave);
-        gl_FragColor=vec4(c,(.106+.47*pool)*pow(grazing,1.22));
+        vec3 delta=pulse.xyz-world;
+        vec3 tint=frontWave.w>=0.?vec3(1.,.47,.14):vec3(.11,.63,1.);
+        float energy=pulse.w*(3.*glint(pulse.xyz,reflected,world)+1.25/(1.+.57*dot(delta,delta)));
+        float cracks=mask.r*(1.-smoothstep(5.,18.,length(cameraPosition-world)));
+        c+=tint*energy+vec3(.48,.81,1.)*crest;
+        float alpha=(.106+.47*pool)*pow(grazing,1.22)+.35*crest+.18*energy+.52*cracks;
+        gl_FragColor=vec4(c*(1.-cracks*.86),min(.85,alpha));
         #else
         gl_FragColor=vec4(c,(.11+.59*pool)*grazing);
         #endif

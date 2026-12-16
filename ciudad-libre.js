@@ -3,6 +3,34 @@
 const URBE=(()=>{
  const T=THREE,clamp=T.MathUtils.clamp;
  const rescues=[],buttons=new Set(),temp=new V();
+ // Los dos taxis se incorporan al mismo circuito en puntos diferentes.
+ // La longitud de arco fija la velocidad al girar y al cambiar de FPS.
+ const circuit=new T.CurvePath(),v=(x,z)=>new V(x,0,z);
+ let corner=v(0,-15);
+ function line(x,z){
+  const end=v(x,z);
+  circuit.add(new T.LineCurve3(corner,end));
+  corner=end;
+ }
+ function turn(x,z,tx,tz){
+  const end=v(tx,tz);
+  circuit.add(new T.QuadraticBezierCurve3(corner,v(x,z),end));
+  corner=end;
+ }
+ line(0,-4);turn(0,0,4,0);line(36,0);turn(40,0,40,-4);
+ line(40,-76);turn(40,-80,36,-80);line(23,-80);
+ const workshop=circuit.getLength();
+ line(4,-80);turn(0,-80,0,-76);line(0,-15);
+ const length=circuit.getLength(),ahead=new V(),next=new V();
+ const rotation=new T.Quaternion(),vertical=new V(0,1,0);
+ // CurvePath de Three r128 asigna un vector por consulta. Muestrear una
+ // sola vez y reutilizar el mismo búfer en las comprobaciones de tráfico.
+ const samples=1024;
+ const route=Array.from({length:samples+1},(_,i)=>circuit.getPoint(i/samples));
+ function follow(meters,out){
+  const s=meters%length/length*samples,i=Math.floor(s);
+  out.lerpVectors(route[i],route[i+1],s-i);
+ }
  let yaw=0,anchor=null,sample=null,age=0,face=null,finished=false;
  const pad=$('cityPad');
  for(const button of pad.querySelectorAll('button')){
@@ -38,7 +66,7 @@ const URBE=(()=>{
     o.rescue=true;
     return o;
    });
-   rescues.push({car,cargo,point,side,front,name,start:car.p.clone(),saved:false,clearTime:0,travel:0});
+   rescues.push({car,cargo,point,side,front,name,saved:false,clearTime:0,travel:dir?workshop:0,speed:0});
   }
   for(const [x,z] of [[-4.7,-9],[4.5,-19],[-4.5,-32],[4.5,-48],[-4,-69],
     [36,-18],[-36,-64],[-44,-20],[44,-68],[19,-36],[-18,-44],[21,4],[-23,-76]])parked('coche',x,z);
@@ -138,15 +166,39 @@ const URBE=(()=>{
   return Math.hypot(cam.position.x,cam.position.z+40)<19;
  }
 
+ function clearance(job){
+  // Comprobar la curva por delante del parachoques. Un obstáculo que el
+  // jugador eleva por encima del techo deja el paso libre de inmediato.
+  for(let look=2.4;look<8;look+=.85){
+   follow(job.travel+look,ahead);
+   const dx=cam.position.x-ahead.x,dz=cam.position.z-ahead.z;
+   if(cam.position.y<2.2&&dx*dx+dz*dz<1.6)return look-2.4;
+   for(const o of objs){
+    if(o===job.car||!o.alive||o.mass<5||o.p.y-o.hh>1.45||o.crushed&&o.hh<.4)continue;
+    const x=o.p.x-ahead.x,z=o.p.z-ahead.z;
+    const radius=1+Math.max(o.hx,o.hz);
+    if(x*x+z*z<radius*radius)return look-2.4;
+   }
+  }
+  return 6;
+ }
+ function drive(dt){
+  for(const job of rescues){
+   if(!job.saved)continue;
+   const free=clearance(job);
+   const limit=Math.min(6,Math.sqrt(2*5*free));
+   job.speed=Math.min(limit,job.speed+3.5*dt);
+   if(!job.speed)continue;
+   job.travel=(job.travel+job.speed*dt)%length;
+   follow(job.travel,next);follow(job.travel+.18,ahead);
+   rotation.setFromAxisAngle(vertical,Math.atan2(ahead.x-next.x,ahead.z-next.z));
+   job.car.rb.setNextKinematicRotation(rotation);
+   job.car.rb.setNextKinematicTranslation(next.setY(job.car.p.y));
+  }
+ }
  function update(dt,d){
   for(const job of rescues){
-   if(job.saved){
-    if(dt&&job.travel<18){
-     job.travel=Math.min(18,job.travel+dt*4.2);
-     job.car.rb.setNextKinematicTranslation(temp.copy(job.start).addScaledVector(job.front,job.travel));
-    }
-    continue;
-   }
+   if(job.saved)continue;
    let blocked=false;
    for(const o of job.cargo){
     temp.copy(o.p).sub(job.point);
@@ -221,6 +273,8 @@ const URBE=(()=>{
   for(const job of rescues)if(!job.saved){
    const x=job.point.x,y=job.point.z+40;
    g.fillStyle='#73ffd1';g.fillRect(x-5,y-1.5,10,3);g.fillRect(x-1.5,y-5,3,10);
+  }else{
+   g.fillStyle='#ffd278';g.fillRect(job.car.p.x-2,job.car.p.z+38,4,4);
   }
   if(d.shield){
    g.fillStyle='#ff965a';g.beginPath();g.arc(center.x,center.z+40,4,0,Math.PI*2);g.fill();
@@ -230,6 +284,6 @@ const URBE=(()=>{
   g.fillStyle='#fff';g.beginPath();g.moveTo(0,-6);g.lineTo(4,5);g.lineTo(0,3);g.lineTo(-4,5);g.fill();
   g.restore();
  }
- return {populate,start,clear,move,resetInput,observe,focus,nearPlaza,update,draw,hint,objective,
+ return {populate,start,clear,move,resetInput,observe,focus,nearPlaza,update,drive,draw,hint,objective,
   get steering(){return !!anchor},get saved(){return count()},get finished(){return finished}};
 })();

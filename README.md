@@ -4,6 +4,10 @@
 
 **[Jugar en GitHub Pages](https://h1305jimenez-bit.github.io/mente-sobre-materia/)** · [Duelo](https://h1305jimenez-bit.github.io/mente-sobre-materia/#duelo) · [Tormenta](https://h1305jimenez-bit.github.io/mente-sobre-materia/#tormenta) · [Misión](https://h1305jimenez-bit.github.io/mente-sobre-materia/#mision) · [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre) · [Ciudad y escuela](https://h1305jimenez-bit.github.io/mente-sobre-materia/ciudad.html)
 
+[![Cargando una onda entre las palmas en Los Arcos](docs/ciudad.png)](https://h1305jimenez-bit.github.io/mente-sobre-materia/#ciudad)
+
+**[Jugar en Ciudad](https://h1305jimenez-bit.github.io/mente-sobre-materia/#ciudad)** · [Reto de 60 segundos](https://h1305jimenez-bit.github.io/mente-sobre-materia/#reto)
+
 ## Formas de jugar
 
 - **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
@@ -28,7 +32,11 @@ Recorre seis calles conectadas. En el mapa, la flecha blanca es tu posición, la
 | Detener la ráfaga | Levanta solo el índice izquierdo hasta ver las balas azules. Bájalo para reanudar el tiempo. | Mantén Espacio o Alto. |
 | Cargar y lanzar | Con las manos libres, separa las palmas, acércalas sin cruzarlas, espera el tono y sepáralas. | Mantén Q u Onda y suelta. |
 
-Despeja los dos contenedores marcados delante de cada taxi, moviéndolos o aplastándolos. Cada rescate recupera una vida y recarga la energía. En la plaza, detener una ráfaga potencia el siguiente golpe. Una onda al 85 % o más que choque con la esfera de Nyra devuelve la energía. También puedes aplastar un objeto, sostenerlo un segundo para reunir una órbita y lanzar el conjunto.
+Despeja los dos contenedores marcados delante de cada taxi, moviéndolos o aplastándolos. Cada rescate recupera una vida y recarga la energía. Sigue el cuadrado amarillo en el mapa para ver el recorrido del taxi. Prueba a poner un barril delante de él y a levantarlo cuando frene.
+
+En la plaza, detener una ráfaga potencia el siguiente golpe. Una onda al 85 % o más que choque con la esfera de Nyra devuelve la energía. La onda expansiva levanta agua y empuja los objetos cercanos según su peso. Prueba a detener el tiempo en pleno choque, moverte y reanudarlo desde otro ángulo. El choque se resuelve sin otro gesto.
+
+También puedes aplastar un objeto, sostenerlo un segundo para reunir una órbita y lanzar el conjunto.
 
 Para moverte con ambas manos ocupadas activa **Levitar con la mirada** antes de jugar. Tras calibrar, prueba acercar el rostro para avanzar, alejarlo para retroceder e inclinar la cabeza hacia un hombro para girar. Vuelve al centro para parar. La lectura facial es opcional, experimental y sensible a la posición de la cámara.
 
@@ -178,6 +186,8 @@ node --test tests/browser/avenida.cjs
 
 Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los seis modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban que solo el índice izquierdo apuntando hacia arriba detenga el tiempo por cámara, la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
 
+La prueba de WebGL dibuja fotogramas reales en Chromium. Al devolver la esfera comprueba que las 36 chispas salen en dos llamadas de dibujo. También se comprueban el frenado y el giro de un taxi, los pliegues de la carrocería y el efecto de detener el tiempo sobre la onda expansiva.
+
 ## Modelos y animación
 
 El juego incluye los modelos listos para usar y una animación de reposo original. Para regenerar `assets/nyra.glb` y `assets/guante.glb` se usó Blender 4.3.2 y la revisión [2323214 de MPFB](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6). Desde la raíz del juego, indica la ruta a la copia de esa revisión. El comando sobrescribe los dos modelos.
@@ -190,6 +200,8 @@ Para usar una captura propia, añade `--reposo /ruta/a/captura.fbx` al final del
 
 Para regenerar únicamente el guante articulado, añade `--guante` al comando de Blender.
 
+Para regenerar `assets/desgaste.png` con el Chromium de las pruebas, ejecuta `node tools/desgaste.cjs`. El archivo combina grietas, rugosidad y humedad en los canales rojo, verde y azul. El juego carga el resultado directamente. Los códigos de origen y sus licencias están en los [créditos](assets/CREDITS.md).
+
 ## Archivos y licencias
 
 - `index.html` inicia La avenida y gestiona la calibración. `camara.js` ejecuta [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) y, si lo activas, [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) con Tasks Vision 0.10.14.
@@ -200,6 +212,7 @@ Para regenerar únicamente el guante articulado, añade `--guante` al comando de
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
 - `pulso.js` controla la rival, el escudo, las esferas, los choques, la puntuación y los objetos en órbita. `rafaga.js` gestiona las cinco balas del reto, la suspensión y la caída.
 - `onda.js` detecta la carga entre las palmas, dibuja la esfera de energía y aplica el impulso a los cuerpos de Rapier.
+- `energia.js` dibuja las corrientes entre las palmas y la rival, agrupa las chispas y sincroniza la luz, las salpicaduras y el avance de la onda expansiva.
 - `actores.js` anima las manos y a Nyra. Si falla la carga del modelo de Nyra, se usa la figura de `humans.js`.
 - `distrito.js` construye las fachadas, escaparates, marquesinas y semáforos. `impactos.js` agrupa las piezas de los vehículos y paneles, dibuja sombras de contacto y simula las salpicaduras.
 - `lluvia.js` añade la lluvia cercana con WebGPU. Si se pierde el dispositivo gráfico, desactiva su capa y conserva la lluvia de WebGL.

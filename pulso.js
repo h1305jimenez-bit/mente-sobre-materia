@@ -32,7 +32,7 @@ const PULSO = (() => {
 
  const BLUE = '#67deff', GOLD = '#ffc482', MAX_SHIELD = 10;
  const RECORD = 'mente.duelo.record.v1';
- const center = new V(), origin = new V(), tmp = new V();
+ const center = new V(), origin = new V(), tmp = new V(), clashHand = new V();
  // El escudo de Nyra es un blanco agarrable. El movimiento del personaje se
  // resuelve abajo, el resto del control comparte el agarre de los objetos.
  const link={kind:'vinculo',name:'Nyra',r:.87,mass:14,p:center,v:new V(),alive:true};
@@ -382,7 +382,7 @@ const PULSO = (() => {
   const power=charging?Math.min(1,d.clock/(d.turn===0?2:1.35)):0;
   // La mano recoge la esfera y se extiende justo antes de soltarla.
   // Todos los movimientos comparten el reloj que se detiene con el índice.
-  const reach=charging?THREE.MathUtils.smoothstep(power,.78,1):
+  const reach=d.phase==='clash'?1:charging?THREE.MathUtils.smoothstep(power,.78,1):
    d.phase==='incoming'?1-THREE.MathUtils.smoothstep(d.clock,.08,.84):0;
   const gather=THREE.MathUtils.smoothstep(power,0,.75)*(1-reach);
   const drift=Math.sin(t*.69), breath=Math.sin(t*2.35);
@@ -443,6 +443,7 @@ const PULSO = (() => {
   center.copy(nyra.g.position);
   center.y+=1.25;
   const hand=ACTORES.palm(nyra,d.side,t);
+  if(d.phase==='clash')hand.getWorldPosition(clashHand);
   if(charging){
    hand.getWorldPosition(tmp);
    nyra.g.worldToLocal(tmp);
@@ -547,9 +548,11 @@ const PULSO = (() => {
 
  function clashStep(){
   const d=duel;
+  ENERGIA.connect(orb.p,clashHand,d.clock,d.clashPower);
   light.intensity=3+2*Math.sin(d.clock*39);
   if(d.clock<.48)return;
   ONDA.endClash();
+  ENERGIA.detonate(orb.p,d.clashPower);
   d.blocks++;
   burst(orb.p,GOLD,24,7);
   flatRing(orb.p,BLUE,7,.48);

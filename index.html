@@ -202,7 +202,7 @@ button.sec{background:#ffffff1f}
 <script src="./vendor/GLTFLoader-r128.js"></script>
 <script src="./portrait-head.js"></script>
 <script src="./cinematic.js?v=30"></script>
-<script src="./vehicles.js?v=35"></script>
+<script src="./vehicles.js?v=40"></script>
 <script src="./humans.js?v=30"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3,col=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -249,25 +249,72 @@ const roofG=new THREE.Group();S.add(roofG);let FAC,EMI;
 const dust=(()=>{const n=IS_TOUCH?150:350,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*30;a[i*3+1]=Math.random()*8;a[i*3+2]=-Math.random()*30+4}const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(a,3));const p=new THREE.Points(gm,new THREE.PointsMaterial({map:glowTex,size:.07,color:col('#ffd9b0'),transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(p);return p})();
 // shared cinematic realism layer (PMREM, PBR .webp textures, moods, arenas & sculpted models)
 const CIN=window.createCinematic({THREE,R,S,cam,col,mat,box,cyl,sph,ctex,speck,stains,shade,tmat,woodDraw,metalDraw,concDraw,glowTex,glowSprite,fans,blinkers,sun,fill,hemi,amb,dust});
-window.upgradeVehicles&&upgradeVehicles(CIN,{THREE,col,mat,box,cyl,sph,glowSprite,ctex,tmat});window.upgradeHumans&&upgradeHumans(CIN,{THREE,col,mat,box,cyl,sph,glowSprite,ctex,tmat});
+const desgaste=new THREE.TextureLoader().load('./assets/desgaste.png');
+desgaste.wrapS=desgaste.wrapT=THREE.RepeatWrapping;
+desgaste.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
+window.upgradeVehicles&&upgradeVehicles(CIN,{THREE,col,mat,box,cyl,sph,glowSprite,ctex,tmat,desgaste});window.upgradeHumans&&upgradeHumans(CIN,{THREE,col,mat,box,cyl,sph,glowSprite,ctex,tmat});
 CIN.installSkyDome();
 {const res=CIN.buildRooftop(roofG);FAC=res.FAC;EMI=res.EMI}
 CIN.applyArenaMood('rooftop');
 // ================= fx & audio
 const fx=[];
-const ringGeometry=new THREE.RingGeometry(.4,.55,40);
-const particleGeometry=new THREE.SphereGeometry(.05,6,4);
+const ringGeometry=new THREE.RingGeometry(.31,.55,80);
+// El frente blanco se desvanece hacia el centro. Un único mapa para
+// las ondas, incluidas las que se reflejan en los charcos.
+const ringMap=ctex(512,512,g=>{
+ g.translate(256,256);
+ for(let j=0;j<7;j++){
+  g.beginPath();
+  for(let i=0;i<=512;i++){
+   const a=i*Math.PI/256;
+   const r=224-j*6+(1+j*.45)*(Math.sin(7*a+j)+.6*Math.sin(17*a)+.44*Math.cos(41*a+j));
+   g.lineTo(r*Math.cos(a),r*Math.sin(a));
+  }
+  g.closePath();
+  g.lineWidth=j?1.7:4;
+  g.strokeStyle=g.shadowColor='white';
+  g.globalAlpha=j?.43-j*.06:.95;
+  g.shadowBlur=j?4:22;
+  g.stroke();
+ }
+});
 function removeEffect(f){
  S.remove(f.m);
+ if(f.type==='p'){CHISPAS.recycle(f);return}
  f.m.material.dispose();
  // Los anillos, las partículas y los sprites reutilizan su geometría.
  if(f.type==='bolt'&&f.m.isMesh)f.m.geometry.dispose();
 }
-function ring(p,c,size,life){const m=new THREE.Mesh(ringGeometry,new THREE.MeshBasicMaterial({color:col(c),transparent:true,opacity:.8,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.copy(p);m.lookAt(cam.position);S.add(m);fx.push({m,t:0,life:life||.5,size:size||3,type:'ring'})}
-function flatRing(p,c,size,life){ring(p,c,size,life);const f=fx[fx.length-1];f.flat=1;f.m.rotation.set(-Math.PI/2,0,0)}
-function burst(p,c,n,sp){for(let i=0;i<(n||14);i++){const m=new THREE.Mesh(particleGeometry,new THREE.MeshBasicMaterial({color:col(c),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.copy(p);S.add(m);fx.push({m,t:0,life:.6,v:new V((Math.random()-.5),(Math.random()-.3),(Math.random()-.5)).multiplyScalar(sp||8),type:'p'})}}
-function fxUpdate(dt,ringDt=dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=f.type==='ring'?ringDt:dt;const k=f.t/f.life;if(k>=1){removeEffect(f);fx.splice(i,1);continue}
- if(f.type==='bolt'){f.m.material.opacity=(1-k)*(.5+Math.random()*.5)}else if(f.type==='ring'){f.m.scale.setScalar(1+k*f.size);f.m.material.opacity=.8*(1-k);if(!f.flat)f.m.lookAt(cam.position)}else{f.m.position.addScaledVector(f.v,dt);f.v.y-=9*dt;f.m.material.opacity=1-k}}}
+function ring(p,c,size=3,life=.5){
+ const m=new THREE.Mesh(ringGeometry,new THREE.MeshBasicMaterial({
+  map:ringMap,color:col(c),transparent:true,opacity:.8,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false
+ }));
+ m.position.copy(p);m.lookAt(cam.position);S.add(m);
+ const effect={m,t:0,life,size,type:'ring'};
+ fx.push(effect);
+ return effect;
+}
+function flatRing(p,c,size,life){const f=ring(p,c,size,life);f.flat=1;f.m.rotation.set(-Math.PI/2,0,0)}
+function burst(p,c,n,sp){CHISPAS.emit(p,c,n||14,sp||8)}
+function fxUpdate(dt,realDt){
+ for(let i=fx.length-1;i>=0;i--){
+  const f=fx[i];
+  // Solo la señal del propio alto sigue animada al detener el tiempo.
+  f.t+=f.local?realDt:dt;
+  const k=f.t/f.life;
+  if(k>=1){removeEffect(f);fx.splice(i,1);continue}
+  if(f.type==='p'){
+   if(dt)CHISPAS.update(f);
+  }else if(f.type==='bolt'){
+   if(dt)f.m.material.opacity=(1-k)*(.5+Math.random()*.5);
+  }else if(f.type==='ring'){
+   f.m.scale.setScalar(1+k*f.size);
+   f.m.material.opacity=.8*(1-k);
+   if(!f.flat)f.m.lookAt(cam.position);
+  }
+ }
+}
 let AC;function audio(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state==='suspended')AC.resume()}
 function tone(f,d,type,vol,delay,f2){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
 function noise(d,vol,freq){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=freq||900;g.gain.value=vol||.2;s.connect(f).connect(g).connect(AC.destination);s.start()}
@@ -732,7 +779,7 @@ function beamLogic(dt){beamOn=0;beamHit=null;if(!H.point||!H.ok||P.st<=1||held||
  if(Math.random()<dt*14)tone(1400+Math.random()*900,.05,'sawtooth',.015)}
 let stopOn=0,stopK=1,stopGrace=0;
 function stopLogic(dt){if(AVENIDA.finale)return;const want=state==='play'&&P.st>1&&!mega&&((!useCam&&H.open&&(!held||PULSO.active)&&!pull)||mind.freeze);
- if(want&&!stopOn){stopOn=1;tone(70,.9,'sine',.08,0,35);noise(.6,.15,250);ring(camRayPoint(H.x,H.y,2),'#cfe8ff',5,.6);say('Tiempo detenido');ev('timestop')}
+ if(want&&!stopOn){stopOn=1;tone(70,.9,'sine',.08,0,35);noise(.6,.15,250);ring(camRayPoint(H.x,H.y,2),'#cfe8ff',5,.6).local=true;say('Tiempo detenido');ev('timestop')}
  else if(!want&&stopOn){stopOn=0;stopGrace=.45;tone(50,.5,'sine',.06,0,140)}
  if(stopGrace>0)stopGrace-=dt;const RR=BIG?28:12;
  if(stopOn){P.st-=22*dt;
@@ -1123,9 +1170,9 @@ function loop(now){requestAnimationFrame(loop);
  if(shake>0)shake=Math.max(0,shake-dt);
  {const n2=performance.now()/1000;fans.forEach(f=>f.rotation.y+=dt*14);blinkers.forEach((b,i)=>b.material.opacity=((n2+i*.37)%1.8)<.25?1:.08);
   if(dust.visible){const a=dust.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*.08;if(y>8)y=0;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(n2*.3+i)*dt*.05)}a.needsUpdate=true}
-  const tp=ONDA.point||(held&&held.alive?held.p:levs.length?levs[0].p:null);
-  tkLight.color.setHex(ONDA.point?0x65caff:0xffcf91);if(tp){tkLight.position.copy(tp);tkLight.intensity+=(2.2-tkLight.intensity)*.2}else tkLight.intensity*=.85}
+ }
  physics(sdt,dt);
+ ENERGIA.light(dt);
  fxUpdate(stopOn&&MODE==='avenida'?0:sdt,dt);
  for(const T of targets){if(T.hit>0){T.hit-=dt;T.face.material.emissive.setRGB(Math.max(0,T.hit)*1.2,Math.max(0,T.hit)*.9,0);T.g.rotation.z=Math.sin(T.hit*30)*.15*T.hit}}
  $('hpP').style.width=P.hp+'%';$('stP').style.width=P.st+'%';if(riv)$('hpR').style.width=(riv.hp/riv.hpMax*100)+'%';else if(wave)$('hpR').style.width=Math.max(0,100-wave.down/wave.total*100)+'%';
@@ -1193,24 +1240,25 @@ function applyQ(){
 liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
-<script src="./rainy-avenue.js?v=39"></script>
+<script src="./rainy-avenue.js?v=40"></script>
 <script src="./camara.js?v=39"></script>
 <script src="./vuelo.js?v=39"></script>
-<script src="./enfoque.js?v=39"></script>
+<script src="./enfoque.js?v=40"></script>
 <script src="./environment-art.js"></script>
-<script src="./distrito.js?v=39"></script>
+<script src="./energia.js?v=40"></script>
+<script src="./distrito.js?v=40"></script>
 <script src="./impactos.js?v=35"></script>
 <script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
 <script src="./actores.js?v=35"></script>
 <script src="./tormenta.js?v=37"></script>
-<script src="./onda.js?v=39"></script>
+<script src="./onda.js?v=40"></script>
 <script src="./rafaga.js?v=39"></script>
-<script src="./manzanas.js?v=39"></script>
-<script src="./ciudad-libre.js?v=39"></script>
-<script src="./pulso.js?v=39"></script>
-<script src="./avenida.js?v=39"></script>
-<script src="./sin-red.js?v=39"></script>
+<script src="./manzanas.js?v=40"></script>
+<script src="./ciudad-libre.js?v=40"></script>
+<script src="./pulso.js?v=40"></script>
+<script src="./avenida.js?v=40"></script>
+<script src="./sin-red.js?v=40"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

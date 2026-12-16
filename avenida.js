@@ -1083,6 +1083,7 @@
    else if(part===o.m&&geo.type==='BoxGeometry')dent=new THREE.BoxGeometry(p.width,p.height,p.depth,6,4,5);
    else return;
    const pos=dent.attributes.position;
+   const initial=pos.array.slice();
    for(let i=0;i<pos.count;i++){
     let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
     if(car){
@@ -1098,7 +1099,11 @@
     }
     pos.setXYZ(i,x,y,z);
    }
-   dent.computeVertexNormals();
+   // Interpolar los pliegues sobre una copia privada del modelo. La
+   // progresión coincide con la reducción del colisionador de Rapier.
+   o._av.press.folds.push({dent,initial,end:pos.array.slice()});
+   pos.array.set(initial);
+   pos.setUsage(THREE.DynamicDrawUsage);
    crushedGeometry.push(dent);
    part.geometry=dent;
   });
@@ -1109,7 +1114,7 @@
   const collider=world.getCollider(o._av.colliders[0]);
   const round=['barril','avLata','avBotella'].includes(o.kind);
   o.crushed=true;
-  o._av.press={t:0,collider,round,h:o.hh,x:o.hx,z:o.hz,
+  o._av.press={t:0,collider,round,h:o.hh,x:o.hx,z:o.hz,folds:[],
    size:round?{y:collider.halfHeight(),x:collider.radius()}:collider.halfExtents()};
   buckle(o);
   const pane=o.m.getObjectByName('Parabrisas agrietado');
@@ -1129,6 +1134,13 @@
   const a=o._av.press;
   a.t=Math.min(1,a.t+dt/.32);
   const k=1-(1-a.t)**3;
+  for(const {dent,initial,end} of a.folds){
+   const pos=dent.attributes.position;
+   for(let i=0;i<initial.length;i++)pos.array[i]=initial[i]+(end[i]-initial[i])*k;
+   pos.needsUpdate=true;
+   dent.computeVertexNormals();
+   if(a.t===1)dent.computeBoundingSphere();
+  }
   const squash=1-k*(o._av.vehicle?.54:.7),spread=1+.11*k;
   o.m.scale.set(spread,squash,spread);
   o.hh=a.h*squash;o.hx=a.x*spread;o.hz=a.z*spread;
@@ -1219,6 +1231,7 @@
  }
 
  function updateDrivers(sdt) {
+  if(PULSO.city){URBE.drive(sdt);return}
   const block = mission.stage === 3 ? findBlockingTree() : null;
   mission.treeBlocked = !!block;
   for (const vehicle of patrols) {
@@ -1449,7 +1462,10 @@
   for (const object of managed) {
    if (!object.alive || !object._av || object._av.type !== 'dynamic') continue;
    if (object.held === 'p' || object.held === 'lev') springFor(object, object._av);
-   else if (!stopOn && (PULSO.duel || PULSO.free)) ONDA.affect(object, STEP);
+   else if (!stopOn && (PULSO.duel || PULSO.free)) {
+    ONDA.affect(object, STEP);
+    ENERGIA.affect(object);
+   }
   }
  }
 
@@ -1571,6 +1587,7 @@
  function updateMission(sdt, dt) {
   if (stopOn && mission.stage !== 5) sdt = 0;
   mission.stageT += sdt;
+  ENERGIA.step(sdt,splashes);
   updateFacade(sdt);
   if (PULSO.active) PULSO.update(sdt,dt);
   stepPhysics(sdt, dt);

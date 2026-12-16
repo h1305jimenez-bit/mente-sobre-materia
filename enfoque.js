@@ -264,7 +264,7 @@ function renderStreet(now,dt){
      box(.74,.09,.31,bulb,1.15,2.54,0),cyl(.15,.2,.7,post,0,-2.96,0));
    streetG.add(g);lamps.push({g});
   }
-  wetRoad=createRainyAvenue({scene:S,renderer:R,camera:cam,lamps,asphalt:streetG.userData.road,alongZ:true});
+  wetRoad=createRainyAvenue({scene:S,renderer:R,camera:cam,lamps,asphalt:streetG.userData.road,alongZ:true,energy:ENERGIA.uniforms});
  }
  drawField(dt);
  wetRoad.render(now,stopOn?0:dt*slow,liteChk.checked||R.getPixelRatio()<.98,PULSO.city);
