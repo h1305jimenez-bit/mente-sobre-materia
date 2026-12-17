@@ -21,6 +21,7 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
       uniform sampler2D reflection,grain;uniform float time;varying vec4 projected;varying vec3 world;
       #ifdef AVENIDA
       uniform vec4 pulse,frontWave;
+      uniform vec3 pulseTint;
       uniform sampler2D wear;
       // Las zonas mojadas se ven completas al levitar. Variar su contorno
       // sobre el asfalto sin repetir las mismas bandas a lo largo de la calle.
@@ -88,10 +89,9 @@ window.createRainyAvenue = function ({scene,renderer,camera,lamps,asphalt,alongZ
         #ifdef AVENIDA
         c+=vec3(1.,.56,.23)*warm*1.8+vec3(.42,.54,.65)*length(wave);
         vec3 delta=pulse.xyz-world;
-        vec3 tint=frontWave.w>=0.?vec3(1.,.47,.14):vec3(.11,.63,1.);
         float energy=pulse.w*(3.*glint(pulse.xyz,reflected,world)+1.25/(1.+.57*dot(delta,delta)));
         float cracks=mask.r*(1.-smoothstep(5.,18.,length(cameraPosition-world)));
-        c+=tint*energy+vec3(.48,.81,1.)*crest;
+        c+=pulseTint*energy+vec3(.48,.81,1.)*crest;
         float alpha=(.106+.47*pool)*pow(grazing,1.22)+.35*crest+.18*energy+.52*cracks;
         gl_FragColor=vec4(c*(1.-cracks*.86),min(.85,alpha));
         #else

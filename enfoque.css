@@ -150,6 +150,22 @@ body:not(.avenida) #side{display:none}
 }
 
 #tb #waveButton{display:none}
+#tb #rayButton,#tb #meteorButton{display:block;white-space:nowrap;font-size:12px}
+#tb #rayButton{color:#e3d9ff;background:#292347eb;border-color:#ad9de78c}
+#tb #meteorButton{color:#ffcb8b;background:#42281ded;border-color:#ffbd7c80}
+#elementStatus{
+ position:fixed;left:14px;bottom:18px;display:grid;gap:4px;z-index:5;
+ font:600 12px/1.35 system-ui;pointer-events:none;font-variant-numeric:tabular-nums;
+}
+#elementStatus span{border-left:2px solid;padding:4px 9px;background:#08111fcb;border-radius:2px 7px 7px 2px}
+#rayStatus{color:#d1c6ff}
+#meteorStatus{color:#ffc581}
+body:not(.duelo,.libre) #elementStatus,body:has(.ov:not([hidden])) #elementStatus{display:none}
+@media(max-width:760px),(max-height:500px){#elementStatus{display:none}}
+@media(min-width:601px) and (pointer:coarse){
+ body:is(.duelo,.libre) .tb.on{max-width:none}
+ body:is(.duelo,.libre):has(.tb.on) #gest{max-width:calc(100vw - 404px)}
+}
 body:is(.duelo,.libre) #tb #waveButton{display:block;background:#17364c;color:#aff1ff;border:1px solid #75cded7d}
 #depthPad{position:fixed;z-index:7;right:12px;bottom:128px;display:grid;gap:6px}
 #depthPad button{background:#0b1823d9;border:1px solid #a4d1de77;font-size:13px;margin:0;min-height:44px;color:#fff;padding:0 12px}

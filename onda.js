@@ -109,7 +109,7 @@ const ONDA=(()=>{
   cooldown=Math.max(0,cooldown-dt);
   // Al lanzar un objeto con la izquierda abierta quedan dos palmas abiertas.
   // Para cargar otra onda hay que separar las manos o relajar la izquierda.
-  if(useCam&&(held||PULSO.city&&URBE.steering))afterGrip=true;
+  if(useCam&&(held||ELEMENTOS.guardWave||PULSO.city&&URBE.steering))afterGrip=true;
   else if(!useCam||!H.offPresent||!PULSO.city&&H.offG!=='open')afterGrip=false;
   if(!H.offPresent||H.offG!=='open')rearm=false;
   if(held||arenaMenu.over||casting||cooldown>0||rearm||P.st<COST){
@@ -311,6 +311,7 @@ const ONDA=(()=>{
  }
  return {input,step,affect,reset,cancel,endClash,hint,createPlasma:()=>plasma.clone(),get cooldown(){return cooldown},
   get cost(){return COST},get clashing(){return clashing},
+  get busy(){return !!gather||casting},
   get amount(){return gather/FULL},get ready(){return gather>=MIN},
   get cast(){return casting?Math.max(0,1-travel/12):0},
   get point(){return group.visible?ball.position:null}};

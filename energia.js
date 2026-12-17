@@ -52,7 +52,8 @@ const CHISPAS=(()=>{
 const ENERGIA=(()=>{
  const T=THREE;
  const source=new T.Vector4(0,0,0,0),shock=new T.Vector4(0,0,0,-1);
- const uniforms={pulse:{value:source},frontWave:{value:shock},wear:{value:desgaste}};
+ const tint=new T.Color(.11,.63,1);
+ const uniforms={pulse:{value:source},pulseTint:{value:tint},frontWave:{value:shock},wear:{value:desgaste}};
  const impact=new V(),pushed=new Set(),range=9,life=.65;
  let flash=0,power=0;
  const streams=6,segments=32;
@@ -190,12 +191,19 @@ const ENERGIA=(()=>{
  function light(dt){
   const hot=flash*flash;
   const ball=ONDA.point,charging=ONDA.amount;
-  const p=hot?impact:ball;
-  const intensity=hot?hot*2.35:charging?.3+.7*charging:ball?1:0;
-  if(p)source.set(p.x,p.y,p.z,intensity);
+  const extra=ELEMENTOS.light;
+  const p=hot?impact:ball||(extra.amount>0?extra.p:null);
+  const intensity=hot?hot*2.35:charging?.3+.7*charging:ball?1:extra.amount;
+  if(p){
+   source.set(p.x,p.y,p.z,intensity);
+   if(hot)tint.setRGB(1,.47,.14);
+   else if(ball)tint.setRGB(.11,.63,1);
+   else if(extra.heat)tint.setRGB(1,.28,.045);
+   else tint.setRGB(.45,.36,1);
+  }
   else source.w=0;
   const obj=p||(held?.alive?held.p:levs[0]?.p);
-  tkLight.color.setHex(hot?0xffb653:ball?0x65caff:0xffcf91);
+  tkLight.color.setHex(hot?0xffb653:ball?0x65caff:p?(extra.heat?0xff701d:0x997aff):0xffcf91);
   if(obj)tkLight.position.copy(obj);
   tkLight.distance=p?12:7;
   const goal=p?intensity*4.3:obj?2.2:0;

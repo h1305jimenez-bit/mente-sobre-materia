@@ -91,7 +91,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=39">
+<link rel="stylesheet" href="./enfoque.css?v=41">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -122,7 +122,12 @@ button.sec{background:#ffffff1f}
 <div id="tut" hidden><div class="ic" id="tutI"></div><h3 id="tutH"></h3><p id="tutP"></p><small id="tutK"></small></div>
 <div id="cam" hidden><video id="vid" playsinline muted autoplay></video></div><div id="camst" hidden></div>
 <div id="cmds" hidden><button id="bLaunch"></button><button id="bReset"></button></div>
-<div class="tb" id="tb"><button data-k="f">Alto</button><button data-t="2">Lanzar</button><button data-k="q" id="waveButton">Onda</button><button data-k="c" id="crushButton" hidden>Aplastar</button></div>
+<div class="tb" id="tb">
+ <button data-k="f">Alto</button><button data-t="2" id="launchButton">Lanzar</button>
+ <button data-k="r" id="rayButton" hidden>Rayo</button><button data-t="m" id="meteorButton" hidden>Meteoritos</button>
+ <button data-k="q" id="waveButton">Onda</button><button data-k="c" id="crushButton" hidden>Aplastar</button>
+</div>
+<div id="elementStatus" hidden><span id="rayStatus"></span><span id="meteorStatus"></span></div>
 <div id="depthPad" hidden><button type="button" data-step="-1">Acercar</button><button type="button" data-step="1">Alejar</button></div>
 <div class="ov" id="menu"><main class="card menu">
  <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="20" cy="20" r="4"/><path d="M7 27a15 15 0 0 1 26-14M33 13l-6-1m6 1 1-6M33 23a14 14 0 0 1-23 8M13 15a8 8 0 0 1 14 8"/></svg>Mente sobre materia</div>
@@ -157,6 +162,9 @@ button.sec{background:#ffffff1f}
   <div><b>Combinar</b><span>Detén la ráfaga con el índice izquierdo. Junta y separa las palmas para contraatacar.</span></div>
  </div>
  <details id="options"><summary>Ajustes y controles</summary>
+  <p>En Ciudad, Duelo, Reto y Libre, con las manos vacías, apunta con solo el índice derecho para lanzar un rayo. Relaja la mano para cortar la corriente. El rayo salta entre objetos metálicos cercanos.</p>
+  <p>Para invocar meteoritos, cierra los dos puños arriba y separados. Espera el tono y bájalos juntos de golpe. Caen sobre Nyra si está a tu alcance o delante de ti. Cada lluvia cuesta 55 de energía y se recarga en 9 segundos.</p>
+  <p>Sin cámara, apunta con el ratón y mantén R para el rayo. Pulsa M para los meteoritos. En pantalla táctil mantén Rayo para apuntar al frente o toca Meteoritos.</p>
   <p>Ciudad · Haz una V con la izquierda y espera un instante. Sube o baja esa mano para caminar y muévela a los lados para girar. Relájala para parar. La V derecha sigue soltando objetos. Con la mirada activada, prueba acercar el rostro para avanzar e inclinar la cabeza para girar.</p>
   <p>Sin cámara, mantén los botones de dirección o usa WASD y las flechas para girar. Busca las cruces verdes para liberar los taxis y el punto naranja para encontrar a Nyra.</p>
   <p>Reto 60 s · Rompe el escudo de Nyra. Sostén el índice izquierdo arriba hasta que las balas se vuelvan azules y bájalo para dejarlas caer. Contra su esfera, carga la onda al 85 % o más y separa las palmas para ganar el choque.</p>
@@ -385,6 +393,7 @@ let gestTxt='',gestT=0;const say=t=>{gestTxt=t;gestT=1.4};
 const H={vpk:0,ok:0,leadPresent:0,offOk:0,offPresent:0,offG:'',offRaw:null,raw:null,raws:[],x:innerWidth/2,y:innerHeight/2,vx:0,vy:0,pinch:0,fist:0,open:0,two:0,point:0,peace:0,thumb:0,grow:1,lm:null,lm2:null,sz:0,dz:0,hist:[]};
 let kb={},mouseDown=0;
 function cancelArenaInput(){
+ ELEMENTOS.interrupt();
  VUELO.interrupt();
  URBE.resetInput();
  ONDA.cancel();
@@ -403,6 +412,7 @@ addEventListener('pointerup',e=>{if(useCam||!e.isPrimary)return;mouseDown=0});
 addEventListener('pointercancel',e=>{if(!useCam&&e.isPrimary)cancelArenaInput()});cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(held&&state==='play'){holdD=Math.max(1.8,Math.min(BIG?32:14,holdD+e.deltaY*.01));holdD0=holdD;ev('depth')}},{passive:true});
 function tapKey(k){
+ if(k==='m')ELEMENTOS.request();
  if(state==='play'&&k==='l')$('flightButton').click();
  if(state==='play'&&PULSO.timed&&(k==='arrowleft'||k==='arrowright'))VUELO.shift(k==='arrowleft'?-1:1);
  if(state==='play' && !useCam && k==='2' && held)throwHeld(true);
@@ -655,9 +665,14 @@ function readHands(L,now,HD){HD=HD||[];
   ROLE.leadSeen=now;ROLE.leadX=A.sx;ROLE.leadY=A.sy;
   if(A.lab){ROLE.leadLab=A.lab;if(!ROLE.supLab&&!CAL.hand)ROLE.supLab=otherLab(A.lab)}
   const peace=A.ext===2&&A.ef[0]&&A.ef[1]&&A.pr>=CAL.pinOn;
-  const grabNow=!peace&&(H.pinch?(A.g<CAL.fOff||A.pr<CAL.pinOff||A.ext<=1):A.fist);
+  const reserved=ELEMENTOS.reserve(A,B);
+  if(reserved){
+   H.gripFrames=H.pinch=H.open=openN=0;
+   resetRelease();
+  }
+  const grabNow=!reserved&&!peace&&(H.pinch?(A.g<CAL.fOff||A.pr<CAL.pinOff||A.ext<=1):A.fist);
   const openNow=!grabNow&&A.ext===4&&A.g>CAL.openG;
-  readGrip(A,now,grabNow,openNow);
+  if(!reserved)readGrip(A,now,grabNow,openNow);
   if(H.pinch){H.open=0;openN=0}else if(openNow){closeN=0;if(!H.open&&++openN>=3)H.open=1}else{openN=0;if(H.open&&++closeN>=3)H.open=0}
   const t=now/1000,dtt=Math.max(.01,t-(H.lt||t-.03)),px=H.x,py=H.y;
   if(!H.f||!hadLead||dtt>.25){H.f=1;H.x=A.sx;H.y=A.sy;H.fdx=H.fdy=0;H.vx=H.vy=H.vpk=0}
@@ -1240,25 +1255,27 @@ function applyQ(){
 liteChk.addEventListener('change',applyQ);applyQ();
 </script>
 <!--EXT-->
-<script src="./rainy-avenue.js?v=40"></script>
+<script src="./rainy-avenue.js?v=41"></script>
 <script src="./camara.js?v=39"></script>
 <script src="./vuelo.js?v=39"></script>
-<script src="./enfoque.js?v=40"></script>
+<script src="./enfoque.js?v=41"></script>
 <script src="./environment-art.js"></script>
-<script src="./energia.js?v=40"></script>
-<script src="./distrito.js?v=40"></script>
+<script src="./energia.js?v=41"></script>
+<script src="./distrito.js?v=41"></script>
 <script src="./impactos.js?v=35"></script>
 <script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
-<script src="./actores.js?v=35"></script>
+<script src="./actores.js?v=41"></script>
 <script src="./tormenta.js?v=37"></script>
-<script src="./onda.js?v=40"></script>
+<script src="./onda.js?v=41"></script>
 <script src="./rafaga.js?v=39"></script>
 <script src="./manzanas.js?v=40"></script>
 <script src="./ciudad-libre.js?v=40"></script>
-<script src="./pulso.js?v=40"></script>
+<script src="./elementos-fx.js?v=41"></script>
+<script src="./elementos.js?v=41"></script>
+<script src="./pulso.js?v=41"></script>
 <script src="./avenida.js?v=40"></script>
-<script src="./sin-red.js?v=40"></script>
+<script src="./sin-red.js?v=41"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

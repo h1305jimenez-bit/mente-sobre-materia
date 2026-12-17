@@ -42,7 +42,7 @@ const PRENSA=(()=>{
   if(!AVENIDA.canCrush(held)){reset();return false}
   if(target!==held){reset();target=held}
   if(useCam){
-   if(!H.leadPresent||!H.offPresent||!H.pinch||!H.raw.fist||arenaMenu.over){
+   if(!H.leadPresent||!H.offPresent||!H.pinch||!H.raw.fist||ELEMENTOS.points(H.raw)||arenaMenu.over){
     reset();return false;
    }
    if(H.offG!=='fist'){
@@ -81,6 +81,9 @@ function pauseGame(reason=''){
  if(PULSO.city)$('pauseHelp').textContent+=useCam
   ?' Mantén una V izquierda y desplázala para caminar o girar. Con un objeto sujeto, abre y cierra la izquierda para aplastar.'
   :' WASD para caminar y flechas para girar. Mantén C para aplastar o Q para cargar energía.';
+ if(ELEMENTOS.active)$('pauseHelp').textContent+=useCam
+  ?' Para el rayo, apunta con solo el índice derecho. Para los meteoritos, mantén ambos puños vacíos arriba y separados hasta el tono y bájalos de golpe.'
+  :' Mantén R o Rayo para electrificar. Pulsa M o Meteoritos para atacar la zona de enfrente.';
  $('previewToggle').hidden=$('recalibrate').hidden=!useCam;
  $('centerGaze').hidden=!VUELO.active;
  $('previewToggle').textContent=$('cam').hidden?'Mostrar cámara':'Ocultar cámara';
@@ -191,7 +194,26 @@ function updateArenaMenu(now,dt){
  }
 }
 
+function elementGuide(){
+ const active=state==='play'&&ELEMENTOS.active;
+ const touch=active&&IS_TOUCH&&!useCam;
+ const ready=touch&&!held;
+ $('launchButton').hidden=ready;
+ $('rayButton').hidden=$('meteorButton').hidden=!ready;
+ $('elementStatus').hidden=!active||touch;
+ if(!active)return;
+ const ray=ELEMENTOS.recovery,sky=ELEMENTOS.cooldown;
+ const a=touch?'Rayo':useCam?'Índice derecho · Rayo':'R · Rayo';
+ const b=touch?'Meteoritos':useCam?'Puños ↑ ↓ · Meteoritos':'M · Meteoritos';
+ const label=(id,txt)=>{
+  const node=$(id);
+  if(node.textContent!==txt)node.textContent=txt;
+ };
+ label(touch?'rayButton':'rayStatus',ray?'Rayo '+Math.ceil(ray)+' s':a);
+ label(touch?'meteorButton':'meteorStatus',sky?(touch?'☄ ':'Meteoritos ')+Math.ceil(sky)+' s':b);
+}
 function updateGuide(){
+ elementGuide();
  const crush=state==='play'&&IS_TOUCH&&!useCam&&AVENIDA.canCrush(held);
  $('crushButton').hidden=!crush;
  $('waveButton').hidden=crush;
@@ -220,6 +242,13 @@ function updateGuide(){
 // Un solo retículo. La marca sobre el objeto sigue su posición física, no el cursor.
 function drawFocus(g,w,h){
  if(!H.ok||arenaMenu.over||(useCam&&!H.leadPresent)||ONDA.amount||ONDA.cast)return;
+ if(ELEMENTOS.aiming){
+  if(!ELEMENTOS.raised&&!IS_TOUCH){
+   g.save();g.strokeStyle='#ddd2ff';g.lineWidth=1.8;
+   g.beginPath();g.arc(H.x,H.y,11,0,Math.PI*2);g.stroke();g.restore();
+  }
+  return;
+ }
  const obj=held||grabTarget();
  const color=stopOn?'#b6e1ff':held?'#ffd098':'#e6fff8';
  g.save();

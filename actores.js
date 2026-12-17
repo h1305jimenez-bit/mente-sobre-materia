@@ -163,13 +163,14 @@ const ACTORES = (() => {
   const gathering=ONDA.amount;
   const focus=THREE.MathUtils.smoothstep(gathering,0,.37);
   const thrust=ONDA.cast;
-  const down=main?!!H.pinch:useCam?H.offG==='fist':false;
+  const pointing=main&&ELEMENTOS.firing;
+  const down=ELEMENTOS.raised>0||(main?!!H.pinch:useCam?H.offG==='fist':false);
   const open=main?!!held:!!stopOn;
   const lm=info?.a;
   const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
   const aimX=main&&H.ok?H.x/w:info?info.sx/w:.5;
   const aimY=main&&H.ok?H.y/h:info?info.sy/h:.5;
-  const reach=open?.052:0;
+  const reach=pointing?.086:ELEMENTOS.raised?.11:open?.052:0;
   const roll=lm?clamp(Math.atan2((lm[9].x-lm[0].x)*aspect,lm[0].y-lm[9].y),-.7,.7):0;
   const size=Math.min(h,w*1.04);
   const depth=info&&main&&held?clamp(holdD0/holdD,.75,1.3):1;
@@ -190,16 +191,16 @@ const ACTORES = (() => {
   const idleRoll=side*(main?.43:.56)+(.5-aimX)*.34+roll*.43;
   group.rotation.z+=(THREE.MathUtils.lerp(idleRoll,side*(1.04-.52*thrust),align)-group.rotation.z)*blend;
   group.scale.set(side*scale,scale,scale);
-  const color=main?0xffc071:0x79deff;
+  const color=pointing?0xb29aff:ELEMENTOS.raised?0xff6c24:main?0xffc071:0x79deff;
   lamp.color.setHex(color);
-  lamp.intensity+=((open?1.9:.1)+align*3.2-lamp.intensity)*blend;
+  lamp.intensity+=((pointing?3.5:open?1.9:.1)+ELEMENTOS.raised*3+align*3.2-lamp.intensity)*blend;
   glow.emissive.setHex(color);
-  glow.emissiveIntensity=open?1.8:.32+align*2;
+  glow.emissiveIntensity=pointing?2.6:open?1.8:.32+align*2+ELEMENTOS.raised*2;
   for(let f=0;f<5;f++){
    const idle=down?1:stopOn&&!main?0:.04+f*.019;
    for(let k=0;k<3;k++){
     const bone=joints[f][k];
-    const bend=lm?curl(lm,f,k,aspect,down?1:0):idle;
+    const bend=pointing?(f===1?0:.93):lm?curl(lm,f,k,aspect,down?1:0):idle;
     const curlAmount=Math.max(bend,focus*(k===0?.2:.31));
     const angle=f===0?-.42*curlAmount:.36*(k===0?1:.25)-curlAmount*[1.29,1.43,.98][k];
     bone.rotation.x+=(angle-bone.rotation.x)*blend;
@@ -228,5 +229,14 @@ const ACTORES = (() => {
   }finally{R.autoClear=clear}
  }
 
- return {ready,draw,palm:(actor,side,t)=>animate?animate(actor,side,t):(side===1?actor.aR:actor.aL).userData.palm};
+ // Llevar la última falange de la cámara ortográfica a píxeles de pantalla.
+ const finger=new V(),pixel=new T.Vector2();
+ function fingertip(){
+  const lead=useCam?(CAL.handSide||1):1;
+  const hand=hands.find(h=>h.side===lead);
+  if(!enabled.checked||!hand?.group.visible)return null;
+  hand.joints[1][2].getWorldPosition(finger);
+  return pixel.set(innerWidth*.5+finger.x*innerHeight,(.5-finger.y)*innerHeight);
+ }
+ return {ready,draw,fingertip,palm:(actor,side,t)=>animate?animate(actor,side,t):(side===1?actor.aR:actor.aL).userData.palm};
 })();

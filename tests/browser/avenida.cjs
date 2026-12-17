@@ -1495,6 +1495,170 @@ test('Reto · WebGL dibuja la carga y las 36 chispas en dos lotes, y el alto con
   assert.deepEqual(errors,[]);
 });
 
+async function cityHands(page){
+  await installHands(page);
+  await page.evaluate(async()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    $('ciudad').click();hover('arenaCam');
+    await AVENIDA.ready;
+  });
+}
+
+test('Elementos · índice derecho, conducción entre metales, cruce y prioridad del alto',async t=>{
+  const {page,errors}=await openGame(t);
+  await cityHands(page);
+  const result=await page.evaluate(()=>{
+    const cargo=objs.filter(o=>o.rescue&&o.name.includes('Cine'));
+    const point=toScreen(cargo[0].p);
+    pose(20,point,'open',null);
+    pose(1,point,'indexUp',null);advance(23);
+    const stale=!ELEMENTOS.firing&&!held;
+    pose(36,point,'indexUp',null);
+    const on=ELEMENTOS.firing&&!held&&!stopOn&&!H.pinch;
+    const chain=cargo.length===2&&cargo.every(o=>o.rb.linvel().y>.1);
+    pose(2,[230,310],'indexUp','open',undefined,[800,300]);
+    const crossed=!ELEMENTOS.firing&&!held;
+    pose(95,point,'indexUp',null);
+    const again=ELEMENTOS.firing;
+    pose(22,point,'indexUp','indexUp');
+    const frozen=!!stopOn&&!ELEMENTOS.firing&&!held;
+    pose(12,point,null,null);
+    return {stale,on,chain,crossed,again,frozen,lost:!ELEMENTOS.aiming&&!ONDA.busy};
+  });
+  assert.deepEqual(result,{stale:true,on:true,chain:true,crossed:true,again:true,frozen:true,lost:true});
+  assert.deepEqual(errors,[]);
+});
+
+test('Elementos · los meteoritos requieren dos puños y descenso rápido, se congelan y se limpian',async t=>{
+  const {page,errors}=await openGame(t);
+  await cityHands(page);
+  const result=await page.evaluate(()=>{
+    const fists=(n,y)=>pose(n,[740,y],'fist','fist',undefined,[300,y]);
+    const rest=()=>pose(10,[740,340],'open','open',undefined,[300,340]);
+    fists(28,130);
+    const armed=ELEMENTOS.raised===1&&!held;
+    pose(2,[740,130],'fist',null);fists(6,425);
+    const lost=!ELEMENTOS.falling&&!ELEMENTOS.raised;
+    rest();fists(28,130);
+    for(let i=0;i<54;i++)fists(1,130+i*5);
+    const slow=!ELEMENTOS.falling&&!ELEMENTOS.cooldown;
+    rest();fists(28,130);fists(3,425);
+    const cast=ELEMENTOS.falling===5&&P.st>=44.9&&P.st<46&&ELEMENTOS.cooldown>8;
+    pose(22,[740,350],'open','indexUp');
+    const rock=S.getObjectByName('Meteorito 1');
+    const y=rock?.position.y,cool=ELEMENTOS.cooldown;
+    pose(34,[740,350],'open','indexUp');
+    const frozen=!!stopOn&&!!rock?.visible&&y===rock.position.y&&cool===ELEMENTOS.cooldown;
+    rest();advance(160);
+    const hit=!stopOn&&!ELEMENTOS.falling&&!rock?.visible&&ELEMENTOS.cooldown>0&&!ONDA.busy;
+    $('pauseButton').click();$('bMenu').click();
+    return {armed,lost,slow,cast,frozen,hit,reset:!ELEMENTOS.cooldown&&!ELEMENTOS.firing};
+  });
+  assert.deepEqual(result,{armed:true,lost:true,slow:true,cast:true,frozen:true,hit:true,reset:true});
+  assert.deepEqual(errors,[]);
+});
+
+test('Elementos · con un objeto en la mano se puede aplastar y lanzar sin invocar otro poder',async t=>{
+  const {page,errors}=await openGame(t);
+  await cityHands(page);
+  const result=await page.evaluate(()=>{
+    const o=objs.find(o=>o.rescue&&o.p.x>0),pt=toScreen(o.p);
+    pose(18,pt,'open','open');pose(10,pt,'fist','open');
+    pose(26,pt,'indexUp','fist');
+    const safe=held===o&&!o.crushed&&!ELEMENTOS.firing;
+    pose(10,pt,'fist','open');
+    pose(43,[740,135],'fist','fist',undefined,[280,135]);
+    const crush=held===o&&o.crushed&&!ELEMENTOS.raised;
+    pose(6,[740,420],'fist','fist',undefined,[280,420]);
+    pose(30,[444,310],'open','open');
+    const release=!held&&!ONDA.busy&&!ELEMENTOS.cooldown&&AVENIDA.state().throws===1;
+    pose(10,[800,310],'open','open');
+    pose(75,[444,310],'open','open');
+    const ready=ONDA.ready;
+    pose(4,[800,310],'open','open');
+    return {safe,crush,release,ready,wave:!!ONDA.cast&&!ELEMENTOS.firing&&!ELEMENTOS.falling};
+  });
+  assert.deepEqual(result,{safe:true,crush:true,release:true,ready:true,wave:true});
+  assert.deepEqual(errors,[]);
+});
+
+test('Elementos · Libre respeta la onda y el alto, agota el rayo y permite una segunda lluvia',async t=>{
+  const {page,errors}=await openGame(t);
+  const result=await page.evaluate(async()=>{
+    $('libre').click();$('m_avenida').click();await AVENIDA.ready;advance(3);
+    kb.q=kb.r=1;tapKey('m');advance(20);
+    const wave=!!ONDA.amount&&!ELEMENTOS.firing&&!ELEMENTOS.falling;
+    kb.q=kb.r=0;advance(2);
+    kb.f=1;tapKey('m');advance(4);
+    const blocked=!!stopOn&&!ELEMENTOS.falling;
+    kb.f=0;advance(15);kb.r=1;advance(134);
+    const limit=!ELEMENTOS.firing&&ELEMENTOS.recovery>1;
+    kb.r=0;tapKey('m');advance(2);
+    const first=ELEMENTOS.falling===5;
+    advance(290,30);tapKey('m');advance(2);
+    const next=ELEMENTOS.falling===5&&ELEMENTOS.cooldown>8&&P.st===100;
+    const groups=S.children.filter(o=>o.name==='Rayo y meteoritos').length;
+    return {wave,blocked,limit,first,next,groups};
+  });
+  assert.deepEqual(result,{wave:true,blocked:true,limit:true,first:true,next:true,groups:1});
+  assert.deepEqual(errors,[]);
+});
+
+test('Elementos · R y M en Reto sin cámara, energía, escudo, recarga y renderizado WebGL',async t=>{
+  const {page,errors}=await openGame(t);
+  await startChallenge(page);
+  await page.evaluate(()=>{P.st=5});
+  await page.keyboard.press('m');
+  assert.equal(await page.evaluate(()=>{advance(1);return ELEMENTOS.falling}),0);
+  await page.evaluate(()=>{P.st=100;H.ok=0});
+  await page.keyboard.down('r');
+  const ray=await page.evaluate(()=>{
+    advance(23);
+    R.setSize(256,168,false);R.shadowMap.enabled=false;
+    renderWebGL(S,cam);
+    return [ELEMENTOS.firing,PULSO.state().shield,P.st<90,R.getContext().getError()];
+  });
+  assert.deepEqual(ray,[true,9,true,0]);
+  await page.keyboard.up('r');
+  await page.evaluate(()=>advance(2));
+  await page.keyboard.press('m');
+  const rain=await page.evaluate(()=>{
+    advance(35);
+    renderWebGL(S,cam);
+    const y=S.getObjectByName('Meteorito 1').position.y;
+    const visible=S.getObjectByName('Zona de caída 5').visible;
+    P.st=100;tapKey('m');advance(1);
+    return [!ELEMENTOS.firing,ELEMENTOS.recovery>0,ELEMENTOS.falling,y>0,visible,P.st,R.getContext().getError()];
+  });
+  assert.deepEqual(rain,[true,true,5,true,true,100,0]);
+  assert.deepEqual(await page.evaluate(()=>{advance(128);return [PULSO.state().shield,ELEMENTOS.falling]}),[6,0]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Elementos · los botones táctiles se alternan con Lanzar al sujetar un objeto',async t=>{
+  const {page,errors}=await openGame(t,{touch:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>resize());
+  await startCity(page);
+  const client=await page.context().newCDPSession(page);
+  async function press(id){
+    const r=await page.locator(id).boundingBox();
+    assert.ok(r&&r.x>=0&&r.x+r.width<=390&&r.y+r.height<=844&&r.height>=42,id);
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});
+  }
+  const end=()=>client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await press('#rayButton');
+  assert.equal(await page.evaluate(()=>{advance(8);return ELEMENTOS.firing}),true);
+  await end();
+  assert.equal(await page.evaluate(()=>{advance(2);return ELEMENTOS.firing}),false);
+  await press('#meteorButton');await end();
+  assert.equal(await page.evaluate(()=>{advance(2);return ELEMENTOS.falling}),5);
+  await page.evaluate(()=>grip(objs.find(o=>o.rescue)));
+  assert.ok(await page.isVisible('#launchButton'));
+  assert.ok(await page.isHidden('#rayButton')&&await page.isHidden('#meteorButton'));
+  assert.deepEqual(errors,[]);
+});
+
 test('Ciudad · caminar, girar y levitar en otra calle, límites y regreso al duelo original',async t=>{
   const {page,errors}=await openGame(t);
   await startCity(page);

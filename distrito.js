@@ -156,7 +156,7 @@ function crearDistrito(){
 function materialFachadas(photo){
  const T=THREE;
  return new T.ShaderMaterial({
-  side:T.DoubleSide,uniforms:{photo:{value:photo},night:{value:0},pulse:ENERGIA.uniforms.pulse,frontWave:ENERGIA.uniforms.frontWave},
+  side:T.DoubleSide,uniforms:{photo:{value:photo},night:{value:0},pulse:ENERGIA.uniforms.pulse,pulseTint:ENERGIA.uniforms.pulseTint},
   vertexShader:`
    attribute vec2 slice;
    varying vec2 coord,block;
@@ -172,7 +172,8 @@ function materialFachadas(photo){
   fragmentShader:`
    uniform sampler2D photo;
    uniform float night;
-   uniform vec4 pulse,frontWave;
+   uniform vec4 pulse;
+   uniform vec3 pulseTint;
    varying vec3 world;
    varying vec2 coord,block;
    varying float depth;
@@ -191,8 +192,7 @@ function materialFachadas(photo){
     vec3 warm=vec3(1.,.68,.35)*(.31+.82*lit);
     base+=illumination*(warm*(c.r+.1));
     vec3 delta=pulse.xyz-world;
-    vec3 tint=frontWave.w>=0.?vec3(1.,.47,.14):vec3(.11,.63,1.);
-    base+=tint*(.17+c)*pulse.w*2.6/(2.+.19*dot(delta,delta));
+    base+=pulseTint*(.17+c)*pulse.w*2.6/(2.+.19*dot(delta,delta));
     vec3 haze=mix(vec3(.52,.61,.68),vec3(.20,.31,.45),night);
     gl_FragColor=vec4(mix(base,haze,.88*smoothstep(11.,113.,depth)),1.);
    }`

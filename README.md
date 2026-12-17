@@ -19,6 +19,20 @@
 
 En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la derecha para lanzarlos juntos o haz una V con el índice y el medio para dejarlos caer.
 
+### Rayo y lluvia de meteoritos
+
+Practica en [Libre](https://h1305jimenez-bit.github.io/mente-sobre-materia/#libre) con energía ilimitada. También puedes usarlos en Ciudad, Duelo y Reto 60 s. Empieza con las manos vacías y el tiempo en marcha.
+
+| [Rayo](docs/rayo.jpg) | [Lluvia de meteoritos](docs/meteoritos.jpg) |
+| --- | --- |
+| ![El rayo salta de un contenedor a un coche](docs/rayo.jpg) | ![Un impacto lanza por el aire un barril y dos contenedores](docs/meteoritos.jpg) |
+| **Con cámara** · Extiende solo el índice derecho y apunta con la mira. Mantén el gesto para seguir disparando y relaja la mano para cortar la corriente. | **Con cámara** · Levanta las manos separadas y cierra los puños en la parte alta de la pantalla. Espera el tono o el aviso de bajar los puños. Bájalos juntos de golpe y ábrelos para rearmar el gesto. |
+| **Sin cámara** · Apunta con el ratón y mantén **R**. En pantalla táctil mantén **Rayo** para apuntar al frente. | **Sin cámara** · Pulsa **M** o toca **Meteoritos**. Mira hacia Nyra si está en alcance o hacia una calle despejada. |
+
+El rayo salta del primer objeto metálico a otros dos cercanos. Dura hasta 2,15 s y se recupera en 1,25 s. Cada lluvia cuesta 55 de energía y tarda 9 s en recargarse. Los cinco círculos en el suelo marcan los impactos. Las cajas y los barriles salen despedidos más lejos que los coches.
+
+**Prueba en Ciudad** · Invoca la lluvia sobre los contenedores del cine. Mientras caen los meteoritos, levanta el índice izquierdo para congelarlos en el aire. Baja el dedo para ver cómo despejan el paso del taxi. Si aún queda un obstáculo, apúntale con el índice derecho.
+
 ### Ciudad · Los Arcos
 
 Recorre seis calles conectadas. En el mapa, la flecha blanca es tu posición, las cruces verdes indican taxis bloqueados y el punto naranja marca a Nyra. Rescata los taxis y libera la plaza en el orden que prefieras. Puedes seguir explorando después.
@@ -98,6 +112,8 @@ Si lanzas varios objetos ligeros seguidos sin órbita, Nyra esquiva el segundo y
 | Repeler a Nyra | 1 | 90 |
 | Repeler a Nyra a menos de 6,3 m | 2 | 160 |
 | Lanzar una onda | 1 desde el tono, 2 desde el 94 % | 130 |
+| Mantener el rayo sobre Nyra | 1 por descarga | 70 por descarga |
+| Alcanzar a Nyra con meteoritos | 3 una sola vez por lluvia | 230 |
 | Devolver una esfera | 2 | 150 |
 | Atrapar la esfera en movimiento con el anillo naranja y devolverla | 2 | 250 |
 
@@ -188,6 +204,8 @@ Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj si
 
 La prueba de WebGL dibuja fotogramas reales en Chromium. Al devolver la esfera comprueba que las 36 chispas salen en dos llamadas de dibujo. También se comprueban el frenado y el giro de un taxi, los pliegues de la carrocería y el efecto de detener el tiempo sobre la onda expansiva.
 
+Para repetir las pruebas de los dos poderes, ejecuta `node --test --test-name-pattern=Elementos tests/browser/avenida.cjs`. Verifican la conducción entre metales, la pérdida de señal, el cruce de manos, el descenso de los puños, la prioridad del agarre y la onda, la pausa de los meteoritos, los controles táctiles, el consumo de energía, el daño al escudo y el renderizado WebGL.
+
 ## Modelos y animación
 
 El juego incluye los modelos listos para usar y una animación de reposo original. Para regenerar `assets/nyra.glb` y `assets/guante.glb` se usó Blender 4.3.2 y la revisión [2323214 de MPFB](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6). Desde la raíz del juego, indica la ruta a la copia de esa revisión. El comando sobrescribe los dos modelos.
@@ -212,6 +230,7 @@ Para regenerar `assets/desgaste.png` con el Chromium de las pruebas, ejecuta `no
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
 - `pulso.js` controla la rival, el escudo, las esferas, los choques, la puntuación y los objetos en órbita. `rafaga.js` gestiona las cinco balas del reto, la suspensión y la caída.
 - `onda.js` detecta la carga entre las palmas, dibuja la esfera de energía y aplica el impulso a los cuerpos de Rapier.
+- `elementos.js` reconoce el índice derecho y el descenso de ambos puños, dirige las descargas y resuelve los impactos. `elementos-fx.js` dibuja los arcos eléctricos, las rocas, las estelas y las zonas de caída con WebGL.
 - `energia.js` dibuja las corrientes entre las palmas y la rival, agrupa las chispas y sincroniza la luz, las salpicaduras y el avance de la onda expansiva.
 - `actores.js` anima las manos y a Nyra. Si falla la carga del modelo de Nyra, se usa la figura de `humans.js`.
 - `distrito.js` construye las fachadas, escaparates, marquesinas y semáforos. `impactos.js` agrupa las piezas de los vehículos y paneles, dibuja sombras de contacto y simula las salpicaduras.

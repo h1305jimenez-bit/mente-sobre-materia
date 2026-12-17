@@ -2,11 +2,11 @@
 const PULSO = (() => {
  const pitches = {
   duelo: $('pitch').textContent,
-  ciudad: 'Libera dos taxis y enfrenta a Nyra en la plaza. Camina con la V izquierda o usa WASD y las flechas. Sin reloj.',
+  ciudad: 'Libera dos taxis y enfrenta a Nyra en la plaza. Prueba el rayo con el índice derecho y llama meteoritos con los dos puños.',
   reto: 'Rompe el escudo de Nyra en 60 s. Detén las balas, aplasta un coche y enfrenta tu onda a su esfera.',
   tormenta: TORMENTA.pitch,
   mision: 'Alza un coche, cruza un árbol en la calle y desprende una fachada en cinco etapas.',
-  libre: 'Levita sobre la avenida, atrae objetos y practica con la onda de energía sin rivales ni reloj.'
+  libre: 'Levita sobre la avenida y practica el rayo, los meteoritos y la onda de energía sin rivales ni reloj.'
  };
  let selected = 'duelo', mode = null;
  for (const id of Object.keys(pitches)) {
@@ -150,6 +150,7 @@ const PULSO = (() => {
  }
 
  function clear(){
+  ELEMENTOS.clear();
   for(const o of satellites){o.orbit=null;o.held=null}
   satellites.length=0;
   launches.clear();
@@ -721,7 +722,9 @@ const PULSO = (() => {
   }
   if(city())URBE.update(sdt,duel);
   const enemy=challenge()&&duel.phase==='incoming'&&held!==orb&&(!city()||URBE.focus(orb.p))?orb.p:null;
-  const hit=ONDA.step(sdt,dt,aimed()?center:null,enemy);
+  const focusPoint=aimed()?center:null;
+  const hit=ONDA.step(sdt,dt,focusPoint,enemy);
+  ELEMENTOS.step(sdt,dt,focusPoint,duel?.shield?center:null,strike);
   if(!duel){P.st=100;return}
   if(city()&&duel.cleared){duel.noticeTime=Math.max(0,duel.noticeTime-dt);return}
   if(hit.clash)startClash(hit.clash);
@@ -752,7 +755,7 @@ const PULSO = (() => {
    if(duel.phase==='clash')clashStep();
    sphereStep();
   }
-  if(state==='lose'){ONDA.reset();VUELO.close();RAFAGA.clear()}
+  if(state==='lose'){ONDA.reset();ELEMENTOS.clear();VUELO.close();RAFAGA.clear()}
   guideLaunches(sdt);
  }
 
@@ -781,6 +784,7 @@ const PULSO = (() => {
    }else if(!city()&&duel.shield===0){
     // Dejar que se vea el último impacto antes de presentar el resultado.
     state='victory';
+    ELEMENTOS.clear();
     RAFAGA.clear();
     VUELO.close();
     ONDA.reset();
@@ -796,6 +800,7 @@ const PULSO = (() => {
     tone(587,.8,'sine',.07,.33);
    }else if(timed()&&duel.remaining<=0){
     duel.expired=true;
+    ELEMENTOS.clear();
     state='lose';stT=1.25;
     big('TIEMPO',1.25);
     VUELO.close();ONDA.reset();RAFAGA.clear();cancelArenaInput();
@@ -834,6 +839,8 @@ const PULSO = (() => {
 
  function hint(){
   if(storm())return TORMENTA.hint();
+  const elemental=ELEMENTOS.hint();
+  if(elemental)return elemental;
   if(challenge()){
    if(duel.phase==='clash')return 'Choque de poderes · '+Math.floor(duel.clashPower*100)+' %';
    if(RAFAGA.falling&&stopOn)return useCam?'Baja el índice para dejar caer las balas':'Suelta '+(IS_TOUCH?'Alto':'Espacio')+' para dejar caer las balas';
