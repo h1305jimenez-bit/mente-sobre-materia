@@ -170,34 +170,36 @@ const ACTORES = (() => {
   const aspect=vid.videoWidth&&vid.videoHeight?vid.videoWidth/vid.videoHeight:1;
   const aimX=main&&H.ok?H.x/w:info?info.sx/w:.5;
   const aimY=main&&H.ok?H.y/h:info?info.sy/h:.5;
-  const reach=pointing?.086:ELEMENTOS.raised?.11:open?.052:0;
+  const swing=main?MOVIMIENTO.wrist.x:0,lift=main?MOVIMIENTO.wrist.y:0;
+  const recoil=main&&!gathering&&!pointing?MOVIMIENTO.recoil:0;
+  const reach=(pointing?.086:ELEMENTOS.raised?.11:open?.052:0)+recoil*.092;
   const roll=lm?clamp(Math.atan2((lm[9].x-lm[0].x)*aspect,lm[0].y-lm[9].y),-.7,.7):0;
   const size=Math.min(h,w*1.04);
-  const depth=info&&main&&held?clamp(holdD0/holdD,.75,1.3):1;
-  const scale=(1.55+.25*(depth-1))*size/h;
-  const x=side*(.34-reach)+(aimX-.5)*.21;
+  const depth=info&&main&&held&&!held.pieza?clamp(holdD0/holdD,.75,1.3):1;
+  const scale=(1.55+.25*(depth-1)-.18*recoil)*size/h;
+  const x=side*(.34-reach)+(aimX-.5)*.21+.048*swing;
   // Acompañar el núcleo con las dos palmas, también en vertical.
   const align=Math.max(focus,thrust);
   const cup=(.258+.034*gathering-.07*thrust)*size/h;
   const preview=useCam&&!$('cam').hidden;
   const base=h>w?Math.min(.41,.5-84/h):preview?.405:.456;
-  const y=base-(.57-aimY)*.12-reach+(main?-.012:.014)+.006*Math.sin(time*2+side);
+  const y=base-(.57-aimY)*.12-reach+(main?-.012:.014)+.006*Math.sin(time*2+side)-lift*.051;
   const yaw=-side*(main?.29:.49);
   group.position.x+=(THREE.MathUtils.lerp(x*w/h,side*cup,align)-group.position.x)*blend;
   const wrist=.205+(.133+.04*gathering-.136*thrust)*size/h;
   group.position.y+=(THREE.MathUtils.lerp(-y,-wrist,align)-group.position.y)*blend;
-  group.rotation.x+=((down?-.12:-.29)-group.rotation.x)*blend;
-  group.rotation.y+=(yaw+side*(.97*focus-.47*thrust)-group.rotation.y)*blend;
-  const idleRoll=side*(main?.43:.56)+(.5-aimX)*.34+roll*.43;
+  group.rotation.x+=((down?-.12:-.29)+lift*.24-.26*recoil-group.rotation.x)*blend;
+  group.rotation.y+=(yaw+side*(.97*focus-.47*thrust)-swing*.29-group.rotation.y)*blend;
+  const idleRoll=side*(main?.43:.56)+(.5-aimX)*.34+roll*.43-.27*swing;
   group.rotation.z+=(THREE.MathUtils.lerp(idleRoll,side*(1.04-.52*thrust),align)-group.rotation.z)*blend;
   group.scale.set(side*scale,scale,scale);
-  const color=pointing?0xb29aff:ELEMENTOS.raised?0xff6c24:main?0xffc071:0x79deff;
+  const color=pointing?0xb29aff:ELEMENTOS.raised?0xff6c24:main&&!PULSO.bridge?0xffc071:0x79deff;
   lamp.color.setHex(color);
   lamp.intensity+=((pointing?3.5:open?1.9:.1)+ELEMENTOS.raised*3+align*3.2-lamp.intensity)*blend;
   glow.emissive.setHex(color);
   glow.emissiveIntensity=pointing?2.6:open?1.8:.32+align*2+ELEMENTOS.raised*2;
   for(let f=0;f<5;f++){
-   const idle=down?1:stopOn&&!main?0:.04+f*.019;
+   const idle=down?1:stopOn&&!main?0:(.04+f*.019)*(1-recoil);
    for(let k=0;k<3;k++){
     const bone=joints[f][k];
     const bend=pointing?(f===1?0:.93):lm?curl(lm,f,k,aspect,down?1:0):idle;

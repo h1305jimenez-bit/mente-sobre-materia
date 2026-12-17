@@ -206,3 +206,21 @@ body:not(.duelo,.libre) #side #flightButton{display:none}
  :is(.duelo,.libre) #side{display:grid;grid-template-columns:auto auto}
  #gazeStatus{grid-column:1/-1}
 }
+
+/* El tablero de obra deja el campo libre para colocar con una sola mano. */
+#partidas{width:min(100%,550px)}
+#partidas #puente{flex:1.18}
+#partidas #puente[aria-pressed=true]{color:#9affec;background:#164943}
+@media(max-width:680px){
+ #menu #partidas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #menu #partidas #tormenta{grid-column:span 2}
+ #menu #partidas button{font-size:clamp(12px,3.38vw,14px);padding:0 2px}
+}
+.puente #bp,.puente #br,.puente .tb.on{display:none}
+.puente #rnd{color:#aefff1;white-space:nowrap;position:absolute;top:0;left:50%;transform:translateX(-50%)}
+.puente #objective{color:#affff0;top:70px;right:max(3vw,calc(50vw - 440px));font-variant-numeric:tabular-nums}
+.puente.avenida #gest{left:50%;right:auto;transform:translateX(-50%);bottom:14px;max-width:94vw;width:max-content}
+@media(max-width:620px){
+ .puente #objective{top:59px;right:10px;max-width:calc(100vw - 118px)}
+ .puente.avenida:has(#cam:not([hidden])) #gest{left:10px;transform:none;max-width:calc(100vw - 120px)}
+}

@@ -10,7 +10,7 @@ const ELEMENTOS=(()=>{
  const freeBody=o=>o?.alive&&o._av?.type==='dynamic'&&!o._av.suspended&&!o.held&&
   !o.locked&&!o.fly&&!o.avPanel&&!o.avTree;
  const clearLine=(a,b)=>!PULSO.city||MANZANAS.clearLine(a,b);
- const metals=new Set(['coche','barril','avLata','tubo','extintor','patrulla','bus','grande']);
+ const metals=new Set(['coche','barril','avLata','tubo','extintor','patrulla','bus','grande','maletin','carrete','foco']);
  const direction=new V(),landing=new V(),end=new V(),push=new V(),probe=new V();
  const chain=[],stones=[];
  let fx,request=false,ray=0,tick=0,wait=0,cool=0,elapsed=0,spentHit=false;

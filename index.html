@@ -91,7 +91,7 @@ button.sec{background:#ffffff1f}
  #calMain>div:has(#calBar){grid-area:5/2}#calSkip{grid-area:6/2;align-self:start}
 }
 </style>
-<link rel="stylesheet" href="./enfoque.css?v=41">
+<link rel="stylesheet" href="./enfoque.css?v=42">
 </head>
 <body>
 <div id="arenaCursor" hidden></div><div id="arenaAim" hidden aria-live="polite"></div><canvas id="c"></canvas><div id="vig"></div><div id="cinGrade"></div><div id="grain"></div><canvas id="ov"></canvas><div id="warn"></div>
@@ -136,6 +136,7 @@ button.sec{background:#ffffff1f}
   <button type="button" id="duelo" aria-pressed="true">Duelo</button>
   <button type="button" id="reto" aria-pressed="false" aria-label="Reto de 60 segundos">Reto 60 s</button>
   <button type="button" id="ciudad" aria-pressed="false">Ciudad</button>
+  <button type="button" id="puente" aria-pressed="false">Puente</button>
   <button type="button" id="tormenta" aria-pressed="false">Tormenta</button>
   <button type="button" id="mision" aria-pressed="false">Misión</button>
   <button type="button" id="libre" aria-pressed="false">Libre</button>
@@ -160,6 +161,11 @@ button.sec{background:#ffffff1f}
   <div><b>Moverte</b><span>Haz una V izquierda. Sube para avanzar o mueve a los lados para girar.</span></div>
   <div><b>Despejar</b><span>Agarra con la derecha. Abre y cierra la izquierda para aplastar.</span></div>
   <div><b>Combinar</b><span>Detén la ráfaga con el índice izquierdo. Junta y separa las palmas para contraatacar.</span></div>
+ </div>
+ <div class="guide" id="bridgeGuide" hidden>
+  <div><b>Levantar</b><span>Apunta a un pilar con flechas y cierra la derecha. Sin cámara, arrástralo.</span></div>
+  <div><b>Colocar</b><span>Mueve la pieza hacia su silueta. Al ver la marca verde, abre la derecha o suelta.</span></div>
+  <div><b>Reparar</b><span>El tramo debe descansar en ambos extremos. Las piezas caídas regresan al frente.</span></div>
  </div>
  <details id="options"><summary>Ajustes y controles</summary>
   <p>En Ciudad, Duelo, Reto y Libre, con las manos vacías, apunta con solo el índice derecho para lanzar un rayo. Relaja la mano para cortar la corriente. El rayo salta entre objetos metálicos cercanos.</p>
@@ -384,7 +390,9 @@ function resize(){
  const w=innerWidth,h=innerHeight;
  R.setSize(w,h,false);cam.aspect=w/h;
  // Mantén a la vista los árboles y la fachada también en vertical.
- cam.fov=Math.max(CAM_FOV,2*THREE.MathUtils.radToDeg(Math.atan(.61/cam.aspect)));
+ cam.fov=document.body.classList.contains('puente')
+  ?2*THREE.MathUtils.radToDeg(Math.atan(Math.max(.49,.65/cam.aspect)))
+  :Math.max(CAM_FOV,2*THREE.MathUtils.radToDeg(Math.atan(.61/cam.aspect)));
  cam.updateProjectionMatrix();ovc.width=w;ovc.height=h;
 }addEventListener('resize',resize);resize();
 function big(t,d){const b=$('big');b.textContent=t;b.style.opacity=1;clearTimeout(big.t);big.t=setTimeout(()=>b.style.opacity=0,(d||1.2)*1000)}
@@ -665,7 +673,7 @@ function readHands(L,now,HD){HD=HD||[];
   ROLE.leadSeen=now;ROLE.leadX=A.sx;ROLE.leadY=A.sy;
   if(A.lab){ROLE.leadLab=A.lab;if(!ROLE.supLab&&!CAL.hand)ROLE.supLab=otherLab(A.lab)}
   const peace=A.ext===2&&A.ef[0]&&A.ef[1]&&A.pr>=CAL.pinOn;
-  const reserved=ELEMENTOS.reserve(A,B);
+  const reserved=ELEMENTOS.reserve(A,B)||PULSO.bridge&&!held&&ELEMENTOS.points(A);
   if(reserved){
    H.gripFrames=H.pinch=H.open=openN=0;
    resetRelease();
@@ -702,7 +710,18 @@ const rc=new THREE.Raycaster();rc.camera=cam;
 function aimPoint(){let bc=null,bd=150;for(const o of objs){if(!o.cop||o.cop.down||!o.alive)continue;const[sx,sy,z]=toScreen(o.p);if(z>1)continue;const q=Math.hypot(sx-H.x,sy-H.y);if(q<bd){bd=q;bc=o}}if(bc)return bc.p.clone();
  if(isFight()&&riv)return riv.p.clone().add(new V(0,1.2*(riv.sc||1),0));
  rc.set(cam.position,rayFrom(H.x,H.y));rc.far=BIG?90:40;const ms=[...targets.map(t=>t.face),...objs.filter(o=>o.alive&&o!==held&&o.held!=='lev').map(o=>o.m)];const h=rc.intersectObjects(ms,true);
- if(h.length)return h[0].point.clone();const d=rayFrom(H.x,H.y);if(d.y<-.02){const t=-cam.position.y/d.y;if(t<40)return cam.position.clone().addScaledVector(d,t)}return cam.position.clone().addScaledVector(d,25)}
+ // El halo decorativo de un objeto cercano no es un blanco. Tampoco
+ // invertir el lanzamiento hacia un obstáculo que ya quedó atrás.
+ const origin=held?held.p.distanceTo(cam.position):0;
+ const hit=h.find(i=>!i.object.isSprite&&i.distance>origin+.01);
+ if(hit)return hit.point.clone();
+ const d=rayFrom(H.x,H.y);
+ if(d.y<-.02){
+  const t=-cam.position.y/d.y;
+  if(t>origin&&t<40)return cam.position.clone().addScaledVector(d,t);
+ }
+ return cam.position.clone().addScaledVector(d,Math.max(25,origin+8));
+}
 function underCursor(rad){
  let best=null,dist=rad||130;
  const focal=innerHeight*cam.projectionMatrix.elements[5]/2;
@@ -727,6 +746,7 @@ function needSt(n){if(P.st<n){say('Sin energía');return 0}P.st-=n;return 1}
 // Solo amortiguar el temblor de la cámara. Un clic usa siempre la posición actual.
 let lastHandTarget=null;
 function grabTarget(){
+ if(PULSO.bridge)return PUENTE.pick(H.x,H.y);
  const sphere=PULSO.pick(H.x,H.y);
  if(sphere)return sphere;
  const rival=PULSO.rivalAt(H.x,H.y);
@@ -761,9 +781,14 @@ function updateHandDepth(dt){
 }
 function tryGrab(){if(isFight()&&riv){const[rx,ry,rz]=toScreen(riv.p.clone().add(new V(0,1.1,0)));if(rz<1&&Math.hypot(rx-H.x,ry-H.y)<70){pullStart(null);return}}
  const o=grabTarget();if(!o)return;if(BIG&&o.kind==='piso'&&o.tower&&o.asleep){megaStart(o.tower,o);return}if(o.mass>60&&!BIG){pullStart(o);return}if(!needSt(5))return;const caught=o.own==='r'&&o.fly;held=o;o.held='p';o.own='p';o.fly=0;o.frozen=0;o.asleep=0;o.v.set(0,0,0);holdD=BIG?Math.max(4+o.r*1.6,Math.min(24,o.p.distanceTo(cam.position))):Math.max(2.5,Math.min(9,o.p.distanceTo(cam.position)));holdS0=H.dz||H.sz;holdD0=holdD;if(o.kind==='espada'||o.kind==='pistola'){holdD=holdD0=o.kind==='espada'?2.6:2.2;o.m.scale.setScalar(o.kind==='pistola'?1.8:1.2);if(o.ammo===undefined)o.ammo=12;say(o.kind==='espada'?'¡Espada en mano!':'¡Pistola en mano! Apunta')}holdMax=BIG?32:14;
+ if(o.pieza)PUENTE.grab(o);
  ring(o.p,'#ffcd8b',2,.4);RESONANCIA.lift(o);ev('grab');if(caught){ev('catch');say('¡ATRAPADO!');big('¡ATRAPADO!',.8);slowFor(.25,.35);P.sp=Math.min(1,P.sp+.25)}else say('Agarrar')}
 function throwHeld(fast){
  const o=held;
+ if(o.pieza){
+  held=null;o.held=null;H.relAgo=0;
+  PUENTE.release(o);return;
+ }
  const tgt0=fast?(PULSO.target()||aimPoint()):null;
  held=null;o.held=null;H.relAgo=0;
  if(PULSO.release(o,fast,tgt0))return;
@@ -793,7 +818,7 @@ function beamLogic(dt){beamOn=0;beamHit=null;if(!H.point||!H.ok||P.st<=1||held||
   if(beamHit&&Math.random()<dt*20)burst(beamHit.clone(),'#b8e6ff',2,4)}
  if(Math.random()<dt*14)tone(1400+Math.random()*900,.05,'sawtooth',.015)}
 let stopOn=0,stopK=1,stopGrace=0;
-function stopLogic(dt){if(AVENIDA.finale)return;const want=state==='play'&&P.st>1&&!mega&&((!useCam&&H.open&&(!held||PULSO.active)&&!pull)||mind.freeze);
+function stopLogic(dt){if(AVENIDA.finale||PULSO.bridge)return;const want=state==='play'&&P.st>1&&!mega&&((!useCam&&H.open&&(!held||PULSO.active)&&!pull)||mind.freeze);
  if(want&&!stopOn){stopOn=1;tone(70,.9,'sine',.08,0,35);noise(.6,.15,250);ring(camRayPoint(H.x,H.y,2),'#cfe8ff',5,.6).local=true;say('Tiempo detenido');ev('timestop')}
  else if(!want&&stopOn){stopOn=0;stopGrace=.45;tone(50,.5,'sine',.06,0,140)}
  if(stopGrace>0)stopGrace-=dt;const RR=BIG?28:12;
@@ -900,7 +925,7 @@ function copAI(o,sdt){const c=o.cop,u=o.m.userData;
  else{u.arm.rotation.x+=(-Math.PI/2-u.arm.rotation.x)*Math.min(1,sdt*10);u.glint.material.opacity=.5+Math.sin(time*40)*.4;
   if(c.t<=0){const from=new V();u.gun.getWorldPosition(from);const tgt=cam.position.clone().add(new V((Math.random()-.5)*.5,-.15+(Math.random()-.5)*.3,0));const s=shoot(from,tgt,'r',6,'#ffd27a',.05,20,1);s.src=o;burst(from,'#ffe08a',5,2);noise(.12,.3,3000);tone(140,.12,'square',.05,0,60);c.st='idle';c.t=(1.8+Math.random()*2.6)*(c.rate||1)}}}
 let supplyT=0;
-function clutterLogic(dt){if(!isFight())return;
+function clutterLogic(dt){if(!isFight()||PULSO.bridge)return;
  supplyT-=dt;if(state==='play'&&supplyT<=0){supplyT=1.2;const ammo=objs.filter(o=>o.alive&&!o.thrown&&!o.cop&&!o.drive&&o.kind!=='frag'&&o.kind!=='piso'&&o.kind!=='patrulla'&&o.p.z>(BIG?-45:-20)).length;
   if(ammo<(BIG?8:6)){const K=BIG?['coche','taxi','cuchillo','espada','pistola','cuchillo','coche','pistola']:MODE==='bank'?['bolsa','pistola','maceta','cuchillo','escritorio','espada']:['caja','barril','bloque','cajon','extintor'],k=K[Math.random()*K.length|0],o=addObj(k,(Math.random()-.5)*(BIG?12:14),BIG?14:9,BIG?-8-Math.random()*20:-4-Math.random()*8);o.v.set(0,-2,0);ring(o.p.clone(),'#5dff9a',1.5,.4)}}
  for(const o of objs){if(!o.alive||!o.thrown||o.cop||o.kind==='frag')continue;if(o.held||o.fly||o.v.length()>1){if(o.crumble!==undefined){o.crumble=undefined;o.m.scale.setScalar(1)}continue}
@@ -1187,6 +1212,7 @@ function loop(now){requestAnimationFrame(loop);
   if(dust.visible){const a=dust.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*.08;if(y>8)y=0;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(n2*.3+i)*dt*.05)}a.needsUpdate=true}
  }
  physics(sdt,dt);
+ if(MODE==='avenida')MOVIMIENTO.update(dt);
  ENERGIA.light(dt);
  fxUpdate(stopOn&&MODE==='avenida'?0:sdt,dt);
  for(const T of targets){if(T.hit>0){T.hit-=dt;T.face.material.emissive.setRGB(Math.max(0,T.hit)*1.2,Math.max(0,T.hit)*.9,0);T.g.rotation.z=Math.sin(T.hit*30)*.15*T.hit}}
@@ -1258,24 +1284,27 @@ liteChk.addEventListener('change',applyQ);applyQ();
 <script src="./rainy-avenue.js?v=41"></script>
 <script src="./camara.js?v=39"></script>
 <script src="./vuelo.js?v=39"></script>
-<script src="./enfoque.js?v=41"></script>
+<script src="./enfoque.js?v=42"></script>
 <script src="./environment-art.js"></script>
 <script src="./energia.js?v=41"></script>
 <script src="./distrito.js?v=41"></script>
-<script src="./impactos.js?v=35"></script>
+<script src="./impactos.js?v=42"></script>
 <script src="./lluvia.js?v=35"></script>
 <script src="./resonancia.js?v=33"></script>
-<script src="./actores.js?v=41"></script>
+<script src="./actores.js?v=42"></script>
 <script src="./tormenta.js?v=37"></script>
 <script src="./onda.js?v=41"></script>
 <script src="./rafaga.js?v=39"></script>
 <script src="./manzanas.js?v=40"></script>
 <script src="./ciudad-libre.js?v=40"></script>
+<script src="./taller.js?v=42"></script>
+<script src="./movimiento.js?v=42"></script>
+<script src="./puente.js?v=42"></script>
 <script src="./elementos-fx.js?v=41"></script>
-<script src="./elementos.js?v=41"></script>
-<script src="./pulso.js?v=41"></script>
-<script src="./avenida.js?v=40"></script>
-<script src="./sin-red.js?v=41"></script>
+<script src="./elementos.js?v=42"></script>
+<script src="./pulso.js?v=42"></script>
+<script src="./avenida.js?v=42"></script>
+<script src="./sin-red.js?v=42"></script>
 <script>requestAnimationFrame(loop);</script>
 </body>
 </html>

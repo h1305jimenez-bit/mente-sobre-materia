@@ -328,7 +328,7 @@
   const descriptor = bodyType(kind)
    .setTranslation(object.p.x, object.p.y, object.p.z)
    .setRotation({ x: quaternion.x, y: quaternion.y, z: quaternion.z, w: quaternion.w })
-   .setAdditionalMass(vehicle ? 0 : mass)
+   .setAdditionalMass(vehicle || options.inertia ? 0 : mass)
    .setCanSleep(true);
   if (kind === 'dynamic') {
    descriptor.setLinearDamping(options.linearDamping === undefined ? 0.16 : options.linearDamping);
@@ -361,7 +361,7 @@
    const shape = colliderDesc(spec);
    // Los vehículos tienen un solo volumen. Su distribución de masa da a
    // Rapier la inercia de la carrocería en los rebotes y los aterrizajes.
-   if (vehicle) shape.setMass(mass);
+   if (vehicle || options.inertia) shape.setMass(mass);
    const collider = world.createCollider(shape, rigidBody);
    handles.push(collider.handle);
    colliderOwners.set(collider.handle, object);
@@ -925,10 +925,14 @@
   world.numInternalPgsIterations = 1;
   world.maxCcdSubsteps = 1;
   eventQueue = new RAPIER.EventQueue(true);
-  if(PULSO.selected==='ciudad'){
+  if(PULSO.selected==='puente'){
+   world.numSolverIterations=8;
+   PUENTE.populate(spawnObject,addStaticBox);
+  }else if(PULSO.selected==='ciudad'){
    MANZANAS.boundaries(addStaticBox);
    URBE.populate(spawnObject);
   }else buildStreetObjects();
+  if(['ciudad','libre'].includes(PULSO.selected))TALLER.populate(spawnObject,PULSO.selected==='ciudad');
   batches=agruparPiezas(managed);
   if(!splashes)splashes=crearSalpicaduras();
   createRain();
@@ -1371,6 +1375,7 @@
     continue;
    }
    const data = object._av;
+   if(object.pieza){PUENTE.prepare(object);continue}
    const playerHeld = object.held === 'p' || object.held === 'lev';
    if (data.suspended && (!freeze || playerHeld)) suspendBody(data, false);
    if(data.press&&(!freeze||playerHeld))compress(object,dt);
@@ -1461,7 +1466,8 @@
  function applyHeldSprings() {
   for (const object of managed) {
    if (!object.alive || !object._av || object._av.type !== 'dynamic') continue;
-   if (object.held === 'p' || object.held === 'lev') springFor(object, object._av);
+   if (object.pieza) PUENTE.guide(object,STEP);
+   else if (object.held === 'p' || object.held === 'lev') springFor(object, object._av);
    else if (!stopOn && (PULSO.duel || PULSO.free)) {
     ONDA.affect(object, STEP);
     ENERGIA.affect(object);
@@ -1488,7 +1494,10 @@
    lastImpactAt = now;
    RESONANCIA.hit(position, object.mass, strength, cracked || object.avPanel?.type === 'window');
   }
-  if (hit && !other && object.v.y < -.8 && Math.abs(position.x)<8 && position.y<object.r+.2)
+  // El primer contacto de una pelota elástica en reposo puede producir
+  // un impulso de rebote. Exigir una caída apreciable antes de salpicar.
+  const fallSpeed=object.mass<=1?1.6:.8;
+  if (hit && !other && object.v.y < -fallSpeed && Math.abs(position.x)<8 && position.y<object.r+.2)
    splashes.hit(position,object.mass,strength);
   if (hit && object.mass > 70 && force > 180) shake = Math.max(shake, .45*strength/(1+object.p.distanceTo(cam.position)*.055));
   if (hit && object.avPanel && object.avPanel.type === 'window' && !object._av.glassBurst && force > 110) {
@@ -1763,7 +1772,7 @@
 
  EXT.finish.push(function (win, mode) {
   if (mode === ID) {
-   if (PULSO.duel || PULSO.storm) PULSO.end(win);
+   if (PULSO.duel || PULSO.storm || PULSO.bridge) PULSO.end(win);
    cleanupPhysics();
   }
  });
@@ -1785,7 +1794,7 @@
    try { updateMission(sdt, dt); } catch (error) { console.error('Avenida: fotograma omitido', error); }
   },
   finish: function (win) {
-   if (['duelo','reto','tormenta','ciudad'].includes(PULSO.selected)) return PULSO.result;
+   if (['duelo','reto','tormenta','ciudad','puente'].includes(PULSO.selected)) return PULSO.result;
    return win
     ? ['La avenida quedó en silencio', 'La lluvia se detuvo sobre una calle que ya responde a tu voluntad.']
     : ['La avenida te venció', 'Vuelve a intentarlo: detén el tiempo y usa el peso de la calle a tu favor.'];

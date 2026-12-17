@@ -6,18 +6,34 @@
 
 [![Cargando una onda entre las palmas en Los Arcos](docs/ciudad.png)](https://h1305jimenez-bit.github.io/mente-sobre-materia/#ciudad)
 
-**[Jugar en Ciudad](https://h1305jimenez-bit.github.io/mente-sobre-materia/#ciudad)** · [Reto de 60 segundos](https://h1305jimenez-bit.github.io/mente-sobre-materia/#reto)
+**[Construir el puente](https://h1305jimenez-bit.github.io/mente-sobre-materia/?v=42#puente)** · [Jugar en Ciudad](https://h1305jimenez-bit.github.io/mente-sobre-materia/#ciudad) · [Reto de 60 segundos](https://h1305jimenez-bit.github.io/mente-sobre-materia/#reto)
 
 ## Formas de jugar
 
 - **Duelo** empieza con un enfrentamiento contra Nyra. Tienes cuatro vidas. Rompe los diez puntos de su escudo antes de perderlas. Cuando el escudo llega a la mitad, las esferas se mueven más rápido.
 - **Ciudad** reúne exploración, rescates y combate en el barrio de Los Arcos. Elige Ciudad en el menú o abre la página con `#ciudad`.
+- **[Puente](https://h1305jimenez-bit.github.io/mente-sobre-materia/?v=42#puente)** te pone al frente de una obra. Solo con telequinesis, construye un paso elevado que soporte el peso del camión.
 - **Reto 60 s** combina ráfagas y choques de energía en un duelo contrarreloj. También puedes abrir la página con `#reto`. El récord se guarda por separado en el navegador.
 - **Tormenta** es un reto diario de tres oleadas y 18 núcleos. Sobrevive con cuatro vidas y trata de superar tu récord del día.
 - **Misión** conserva las cinco etapas de La avenida. La primera te enseña a levantar tres objetos distintos y lanzar uno.
 - **Libre** te deja experimentar con coches, árboles y la fachada sin rivales ni límite de tiempo. Abre la pausa y pulsa **Restablecer calle** para recuperar los objetos.
 
 En Duelo, Tormenta y Libre, mantén sujeto un objeto durante un segundo. Hasta cuatro objetos pequeños cercanos empezarán a girar a su alrededor. Abre la derecha para lanzarlos juntos o haz una V con el índice y el medio para dejarlos caer.
+
+### Puente · Construcción con una mano
+
+[![Un pilar se alinea con la guía del puente](docs/construir.jpg)](https://h1305jimenez-bit.github.io/mente-sobre-materia/?v=42#puente)
+
+1. **Levanta un pilar.** Apunta a uno de los bloques altos con flechas y cierra la mano derecha. Si juegas sin cámara, arrástralo con el ratón o el dedo.
+2. **Coloca los dos pilares.** Mueve la pieza hasta una silueta turquesa y abre la derecha al ver la marca verde. Con el ratón o el dedo basta con soltar. El juego ajusta la profundidad. En este modo abrir la mano coloca la pieza y los poderes de combate quedan desactivados.
+3. **Apoya los tres tramos amarillos.** Los laterales descansan sobre el extremo fijo y un pilar. El central necesita los dos pilares. La cruz naranja avisa de que falta apoyo.
+4. **Deja pasar al camión.** Al estabilizarse las cinco piezas comienza la [prueba de carga](docs/puente.jpg). Cada eje aplica peso sobre el tramo que pisa. Al terminar verás tu tiempo y cuántas piezas cayeron.
+
+Si algo cae, puedes volver a agarrarlo o esperar a que regrese al frente. Prueba a retirar un pilar durante el cruce y reparar los tramos que se queden sin apoyo. Para volver a empezar desde cero usa **Pausa → Reiniciar puente**.
+
+### Objetos y movimiento
+
+Hay 22 objetos adicionales en Ciudad y 11 en Libre. Busca [carretes de cobre](docs/carrete.jpg), cajas de herramientas, reflectores, barreras, extintores y pelotas. Prueba a hacer rodar un carrete, dejar caer la pelota desde arriba o electrificar el reflector. La estela sigue el recorrido de lo que levantas y la muñeca acompaña los cambios de dirección.
 
 ### Rayo y lluvia de meteoritos
 
@@ -137,7 +153,7 @@ Selecciona **Jugar con cámara** y acepta el permiso del navegador. Para ver las
 
 ### Instalar y jugar sin conexión
 
-En un navegador compatible, abre **Ajustes y controles → Guardar sin conexión** y espera a ver la confirmación. Se guardan unos 39 MB en el dispositivo, incluidos los cuatro modos de La avenida y los modelos de manos y rostro. Vuelve a abrir la misma dirección en el mismo navegador. Puedes usar la opción de instalar la aplicación o añadirla a la pantalla de inicio si tu navegador la ofrece.
+En un navegador compatible, abre **Ajustes y controles → Guardar sin conexión** y espera a ver la confirmación. La copia incluye los siete modos de La avenida y los modelos de manos y rostro. Vuelve a abrir la misma dirección en el mismo navegador. Puedes usar la opción de instalar la aplicación o añadirla a la pantalla de inicio si tu navegador la ofrece.
 
 La copia se limita a La avenida. La versión clásica necesita su propia conexión. Para guardar los cambios después de actualizar el juego, pulsa **Actualizar copia sin conexión**. Si el navegador libera espacio o borras los datos del sitio, vuelve a guardar la copia.
 
@@ -200,7 +216,9 @@ npx playwright install chromium
 node --test tests/browser/avenida.cjs
 ```
 
-Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los seis modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban que solo el índice izquierdo apuntando hacia arriba detenga el tiempo por cámara, la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+Las pruebas usan la proyección 3D y la física de Rapier, y avanzan el reloj sin dibujar cada fotograma. Cubren los siete modos, los récords y las formaciones diarias, el ajuste automático de resolución, la cancelación de lecturas pendientes, las defensas de Nyra, la recuperación de objetos al detener el tiempo, el audio estéreo y el arranque con modelos dañados. Inyectan las coordenadas de 21 puntos por mano para comprobar los gestos, el movimiento independiente de los dedos y la pérdida de seguimiento. También comprueban que solo el índice izquierdo apuntando hacia arriba detenga el tiempo por cámara, la carga y la cancelación de la onda, la interacción con los objetos, el agarre de Nyra y el control con dos dedos. Para evaluar el reconocimiento con luz y movimiento reales hace falta probar con una cámara física.
+
+Con `node --test --test-name-pattern='Puente ·|Taller ·' tests/browser/avenida.cjs` puedes repetir las pruebas de estabilidad, recuperación tras una caída, carga del camión, gestos, arrastre táctil y estelas.
 
 La prueba de WebGL dibuja fotogramas reales en Chromium. Al devolver la esfera comprueba que las 36 chispas salen en dos llamadas de dibujo. También se comprueban el frenado y el giro de un taxi, los pliegues de la carrocería y el efecto de detener el tiempo sobre la onda expansiva.
 
@@ -226,6 +244,7 @@ Para regenerar `assets/desgaste.png` con el Chromium de las pruebas, ejecuta `no
 - `vuelo.js` calibra la mirada, descarta gestos incompletos y mueve la cámara en altura. Las pruebas simulan la dirección de los ojos, la inclinación de la cabeza, parpadeos, pérdida del rostro y esquivas en el aire.
 - `sin-red.js` registra el servicio de caché bajo petición. Al cambiar archivos del juego, actualiza la lista de recursos y la versión de la caché. Los archivos externos se comprueban con SHA-256 al guardar la copia.
 - `manzanas.js` genera las calles, las fachadas y los límites del barrio. `ciudad-libre.js` gestiona el movimiento, los rescates y el mapa.
+- `puente.js` gestiona los apoyos, la recuperación y la carga del camión. `taller.js` crea los modelos de la obra y los objetos de Ciudad y Libre. `movimiento.js` dibuja las estelas y calcula el movimiento de la muñeca.
 - `tormenta.js` genera las oleadas diarias y gestiona los núcleos, los impactos en cadena y las marcas personales.
 - `enfoque.js` y `enfoque.css` gestionan los gestos, la navegación, las pistas y la ambientación.
 - `pulso.js` controla la rival, el escudo, las esferas, los choques, la puntuación y los objetos en órbita. `rafaga.js` gestiona las cinco balas del reto, la suspensión y la caída.

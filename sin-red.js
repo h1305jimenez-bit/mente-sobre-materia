@@ -3,14 +3,15 @@
 (()=>{
  const base=new URL('./',location.href);
  const prefix='mente-avenida:'+base.pathname+':';
- const key=prefix+'41';
+ const key=prefix+'42';
  const url=path=>new URL(path,base).href;
  const assets=[
-  'index.html','juego.webmanifest','sin-red.js?v=41',
-  'cinematic.css?v=26','enfoque.css?v=41','portrait-head.js','cinematic.js?v=30',
-  'vehicles.js?v=40','humans.js?v=30','rainy-avenue.js?v=41','enfoque.js?v=41','camara.js?v=39','vuelo.js?v=39',
-  'environment-art.js','energia.js?v=41','resonancia.js?v=33','actores.js?v=41','tormenta.js?v=37','onda.js?v=41','rafaga.js?v=39','manzanas.js?v=40','ciudad-libre.js?v=40','elementos-fx.js?v=41','elementos.js?v=41','pulso.js?v=41','avenida.js?v=40',
-  'distrito.js?v=41','impactos.js?v=35','lluvia.js?v=35',
+  'index.html','juego.webmanifest','sin-red.js?v=42',
+  'cinematic.css?v=26','enfoque.css?v=42','portrait-head.js','cinematic.js?v=30',
+  'vehicles.js?v=40','humans.js?v=30','rainy-avenue.js?v=41','enfoque.js?v=42','camara.js?v=39','vuelo.js?v=39',
+  'environment-art.js','energia.js?v=41','resonancia.js?v=33','actores.js?v=42','tormenta.js?v=37','onda.js?v=41','rafaga.js?v=39','manzanas.js?v=40','ciudad-libre.js?v=40',
+  'taller.js?v=42','movimiento.js?v=42','puente.js?v=42','elementos-fx.js?v=41','elementos.js?v=42','pulso.js?v=42','avenida.js?v=42',
+  'distrito.js?v=41','impactos.js?v=42','lluvia.js?v=35',
   'vendor/three-r128.min.js','vendor/GLTFLoader-r128.js','vendor/rapier.mjs',
   ...['icono-192.png','icono-512.png','simbolo.svg','guante.glb?v=35','nyra.glb','avenida.webp','acera.webp','desgaste.png',
    'asphalt_04-color.webp','asphalt_04-normal.webp','terrazzo_tiles-color.webp','oak_veneer_01-color.webp',
@@ -81,7 +82,7 @@
     {credentials:'omit',integrity:'sha256-'+vision.get(path)}:{cache:'reload',redirect:'error'}));
    // addAll es atómico. Un fallo de red conserva la última copia completa.
    await cache.addAll(requests);
-   await navigator.serviceWorker.register(url('sin-red.js?v=41'),{scope:base.href,updateViaCache:'none'});
+   await navigator.serviceWorker.register(url('sin-red.js?v=42'),{scope:base.href,updateViaCache:'none'});
    await navigator.serviceWorker.ready;
    for(const prev of await caches.keys()){
     if(prev.startsWith(prefix)&&prev!==key)await caches.delete(prev);

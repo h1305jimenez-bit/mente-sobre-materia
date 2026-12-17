@@ -1874,3 +1874,135 @@ test('Ciudad · una partida continua con dos rescates, plaza liberada y explorac
   assert.deepEqual(result,{playing:true,saved:2,finished:true,shield:0,free:true,lives:100});
   assert.deepEqual(errors,[]);
 });
+
+async function bridgeGame(page){
+  await page.evaluate(async()=>{
+    $('puente').click();$('m_avenida').click();await AVENIDA.ready;
+    advance(5);
+    if(!PULSO.bridge||state!=='play')throw Error(AVENIDA.state().error||'Puente no inició');
+    window.parts=objs.filter(o=>o.pieza);
+    window.socket=i=>toScreen(new V().fromArray(PUENTE.state().slots[i].position));
+    window.fit=(i,d)=>{
+      grip(parts[i]);
+      [H.x,H.y]=socket(d);advance(16,30);
+      release();advance(30,30);
+    };
+  });
+}
+
+test('Puente · una sección sin apoyo cae y se puede construir hasta superar la prueba de carga',async t=>{
+  const {page,errors}=await openGame(t);
+  await bridgeGame(page);
+  const result=await page.evaluate(()=>{
+    fit(2,2);
+    const dropped=parts[2].pieza.phase==='falling'&&parts[2].p.y<2&&PUENTE.state().falls===1;
+    advance(68,30);
+    const repaired=parts[2].pieza.phase==='stock'&&parts[2].p.distanceTo(parts[2].pieza.home)<.03;
+    fit(0,1);fit(1,0);fit(4,2);fit(2,3);fit(3,4);
+    const all=PUENTE.state().stable===5&&parts.every(o=>o.rb.isDynamic()&&!o.rb.collider(0).isSensor());
+    advance(60,30);
+    const crossing=PUENTE.state().crossing;
+    $('pauseButton').click();advance(30);
+    const paused=PUENTE.state().crossing===crossing&&crossing>0;
+    $('resume').click();advance(180,30);
+    return {dropped,repaired,all,paused,state,done:$('endT').textContent,stats:$('endP').textContent,bodies:AVENIDA.state().rapierBodyCount};
+  });
+  assert.ok(result.dropped&&result.repaired&&result.all&&result.paused,JSON.stringify(result));
+  assert.equal(result.state,'end');
+  assert.equal(result.bodies,0);
+  assert.match(result.done,/Puente en servicio/);
+  assert.match(result.stats,/Caídas 1/);
+  await page.evaluate(()=>{$('again').click()});
+  const fresh=await page.evaluate(()=>{
+    advance(5);
+    const report=PUENTE.state();
+    const n=S.children.filter(m=>m.name==='Obra del paso elevado').length;
+    $('pauseButton').click();$('bMenu').click();
+    return [n,report.falls,report.stable,!!S.getObjectByName('Obra del paso elevado'),cam.fov,cam.position.y];
+  });
+  assert.deepEqual(fresh,[1,0,0,false,68,1.6]);
+  assert.deepEqual(errors,[]);
+});
+
+test('Puente · quitar un pilar derriba sólo sus dos tramos y conserva el otro extremo',async t=>{
+  const {page,errors}=await openGame(t);
+  await bridgeGame(page);
+  const result=await page.evaluate(()=>{
+    for(let i=0;i<5;i++)fit(i,i);
+    advance(37,30);
+    const before=PUENTE.state();
+    grip(parts[0]);H.x=181;H.y=155;advance(17,30);
+    release();advance(108,30);
+    const damaged=PUENTE.state();
+    fit(0,0);fit(2,2);fit(3,3);advance(186,30);
+    return {before:before.stable,began:before.crossing>0,phases:damaged.slots.map(s=>s.phase),
+      end:state,checks:$('endP').textContent};
+  });
+  assert.equal(result.before,5);
+  assert.ok(result.began);
+  assert.deepEqual(result.phases,['empty','placed','empty','empty','placed']);
+  assert.equal(result.end,'end');
+  assert.match(result.checks,/Pruebas de carga 2/);
+  assert.deepEqual(errors,[]);
+});
+
+test('Puente · cinco piezas sólo con la derecha, sin lanzar ni activar poderes de combate',async t=>{
+  const {page,errors}=await openGame(t);
+  await installHands(page);
+  await page.evaluate(async()=>{
+    Object.assign(CAL,{hand:'Right',handSide:1,supHand:'Left',done:1});
+    $('puente').click();hover('arenaCam');await AVENIDA.ready;
+  });
+  const result=await page.evaluate(()=>{
+    for(let i=0;i<5;i++){
+      const piece=objs[i],from=toScreen(piece.p);
+      const to=toScreen(new V().fromArray(PUENTE.state().slots[i].position));
+      pose(23,from,'open',null);pose(11,from,'fist',null);
+      if(held!==piece)throw Error('Falló el agarre de '+i);
+      pose(36,to,'fist',null);pose(55,to,'open',null);
+      if(held||PUENTE.state().stable!==i+1)throw Error('Pieza '+i+' '+JSON.stringify(PUENTE.state()));
+    }
+    const clean=!ONDA.busy&&!stopOn&&!ELEMENTOS.firing&&!ELEMENTOS.falling&&AVENIDA.state().throws===0;
+    pose(375,[790,470],'open',null);
+    return [clean,state,$('endT').textContent];
+  });
+  assert.deepEqual(result,[true,'end','¡Puente en servicio!']);
+  assert.deepEqual(errors,[]);
+});
+
+test('Puente · en vertical se arrastra con un dedo, sin controles de combate ni de profundidad',async t=>{
+  const {page,errors}=await openGame(t,{touch:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>resize());await bridgeGame(page);
+  const client=await page.context().newCDPSession(page);
+  const [from,to]=await page.evaluate(()=>[toScreen(parts[1].p),socket(1)]);
+  const event=(type,p)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1],id:1}]:[]});
+  await event('touchStart',from);
+  assert.ok(await page.evaluate(()=>{advance(5);return held===parts[1]}));
+  assert.ok(await page.isHidden('#tb')&&await page.isHidden('#depthPad'));
+  await event('touchMove',to);await page.evaluate(()=>advance(34));
+  await event('touchEnd');
+  assert.equal(await page.evaluate(()=>{advance(65);return PUENTE.state().stable}),1);
+  assert.deepEqual(errors,[]);
+});
+
+test('Taller · objetos de obra y pelota en Libre y Ciudad, estela al mover y recogida al soltar',async t=>{
+  const {page,errors}=await openGame(t);
+  for(const id of ['libre','ciudad']){
+    await page.evaluate(id=>{$(id).click();$('m_avenida').click()},id);
+    const result=await page.evaluate(()=>{
+      advance(10);
+      const added=objs.filter(o=>o.util);
+      const o=added.find(o=>o.kind==='carrete');
+      grip(o);H.x=innerWidth*.59;H.y=innerHeight*.29;advance(10);
+      const trail=S.getObjectByName('Estela de telequinesis');
+      const motion=trail.visible&&o.p.y>o.hh&&MOVIMIENTO.wrist.length()>.02;
+      release();advance(32);
+      const fade=!trail.visible;
+      $('pauseButton').click();$('bMenu').click();
+      return {count:added.length,kinds:new Set(added.map(o=>o.kind)).size,motion,fade};
+    });
+    assert.deepEqual(result,{count:id==='ciudad'?22:11,kinds:6,motion:true,fade:true});
+  }
+  assert.deepEqual(errors,[]);
+});

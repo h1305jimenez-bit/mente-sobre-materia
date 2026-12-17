@@ -23,7 +23,7 @@ function agruparPiezas(objects){
   S.add(mesh);
   sets.push({mesh,parts});
  }
- const props=objects.filter(o=>['avBotella','avLata','avBolsa','avCono','banca'].includes(o.kind));
+ const props=objects.filter(o=>o.util||o.pieza||['avBotella','avLata','avBolsa','avCono','banca'].includes(o.kind));
  const shadows=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-Math.PI/2),
   new T.MeshBasicMaterial({color:0x020711,map:glowTex,transparent:true,depthWrite:false}),props.length);
  shadows.frustumCulled=false;

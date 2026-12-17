@@ -5,6 +5,7 @@ const PULSO = (() => {
   ciudad: 'Libera dos taxis y enfrenta a Nyra en la plaza. Prueba el rayo con el índice derecho y llama meteoritos con los dos puños.',
   reto: 'Rompe el escudo de Nyra en 60 s. Detén las balas, aplasta un coche y enfrenta tu onda a su esfera.',
   tormenta: TORMENTA.pitch,
+  puente: 'Construye un puente con telequinesis. Coloca dos pilares y tres tramos para que cruce el camión. Si algo cae, repara solo esa parte.',
   mision: 'Alza un coche, cruza un árbol en la calle y desprende una fachada en cinco etapas.',
   libre: 'Levita sobre la avenida y practica el rayo, los meteoritos y la onda de energía sin rivales ni reloj.'
  };
@@ -13,7 +14,9 @@ const PULSO = (() => {
   $(id).onclick = () => {
    if (state !== 'menu') return;
    selected = id;
-   $('basicGuide').hidden=id==='ciudad';
+   $('basicGuide').hidden=id==='ciudad'||id==='puente';
+   $('gazeOption').hidden=id==='puente';
+   $('bridgeGuide').hidden=id!=='puente';
    $('cityGuide').hidden=id!=='ciudad';
    $('leanHelp').hidden=!['reto','ciudad'].includes(id);
    $('leanHelp').textContent=id==='ciudad'?'Acerca el rostro para avanzar e inclina la cabeza para girar (experimental).':'En el reto, inclina la cabeza al hombro para esquivar (experimental).';
@@ -45,7 +48,8 @@ const PULSO = (() => {
  const volley = () => challenge()&&duel.turn%3===0;
  const engaged = () => !city()||duel.shield>0&&URBE.nearPlaza()&&MANZANAS.clearLine(cam.position,center);
  const aimed = () => !!duel&&(!city()||engaged()&&URBE.focus(center));
- const active = () => mode === 'duelo' || mode === 'libre' || storm();
+ const bridge=()=>mode==='puente';
+ const active = () => mode === 'duelo' || mode === 'libre' || storm() || bridge();
 
  function createRival() {
   nyra = makeRival(RIVALS.find(r=>r.n==='NYRA'));
@@ -122,6 +126,7 @@ const PULSO = (() => {
    $('againPause').textContent='Reiniciar ciudad';
   }
   if(storm()){TORMENTA.start();return}
+  if(bridge()){PUENTE.start();return}
   VUELO.start();
   if(mode==='libre'){
    $('rnd').textContent='Juego libre';
@@ -150,6 +155,7 @@ const PULSO = (() => {
  }
 
  function clear(){
+  MOVIMIENTO.clear();
   ELEMENTOS.clear();
   for(const o of satellites){o.orbit=null;o.held=null}
   satellites.length=0;
@@ -158,6 +164,7 @@ const PULSO = (() => {
   RAFAGA.clear();
   PRENSA.reset();
   if(city())URBE.clear();
+  if(bridge())PUENTE.clear();
   $('lanes').hidden=true;
   $('rnd').classList.remove('urgent');
   VUELO.reset();
@@ -172,8 +179,10 @@ const PULSO = (() => {
   }
   $('againPause').textContent='Reiniciar misión';
   $('bp').querySelector('b').textContent='Tú';
-  document.body.classList.remove('duelo','libre','tormenta','reto','ciudad');
+  document.body.classList.remove('duelo','libre','tormenta','reto','ciudad','puente');
+  const restoreView=bridge();
   mode=null;
+  if(restoreView)resize();
  }
 
  function message(text){
@@ -709,6 +718,7 @@ const PULSO = (() => {
  }
 
  function update(sdt,dt){
+  if(bridge()){P.st=100;return}
   circle(dt);
   if(storm()){TORMENTA.update(sdt,dt);return}
   if(PRENSA.step(dt)&&duel){
@@ -760,6 +770,7 @@ const PULSO = (() => {
  }
 
  function afterPhysics(sdt){
+  if(bridge()){PUENTE.step(sdt);return}
   if(storm()){TORMENTA.afterPhysics(sdt);return}
   if(duel && sdt>0 && state==='play'){
    for(const [o,salvo] of launches){
@@ -838,6 +849,7 @@ const PULSO = (() => {
  }
 
  function hint(){
+  if(bridge())return PUENTE.hint();
   if(storm())return TORMENTA.hint();
   const elemental=ELEMENTOS.hint();
   if(elemental)return elemental;
@@ -897,6 +909,7 @@ const PULSO = (() => {
 
  function draw(g,w,h){
   if(!active())return;
+  if(bridge()){PUENTE.draw(g,w,h);return}
   if(storm())TORMENTA.draw(g,w,h);
   if(city())URBE.draw(g,w,h,duel,center);
   g.save();
@@ -926,6 +939,7 @@ const PULSO = (() => {
  }
 
  function end(win){
+  if(bridge()){result=PUENTE.result();return}
   if(storm()){result=TORMENTA.end(win);return}
   if(city()){
    result=['La ciudad te necesita',duel.points+' puntos · Taxis a salvo '+URBE.saved+'/2\nChoques ganados '+duel.wonClashes+' · Balas detenidas '+duel.stops];
@@ -947,6 +961,7 @@ const PULSO = (() => {
 
  return {
   get selected(){return selected},get active(){return active()},get free(){return mode==='libre'},
+  get bridge(){return bridge()},
   get duel(){return mode==='duelo'},get result(){return result},
   get timed(){return timed()},get city(){return city()},get incoming(){return duel?.phase==='incoming'},
   get storm(){return storm()},

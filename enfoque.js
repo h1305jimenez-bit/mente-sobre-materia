@@ -78,6 +78,9 @@ function pauseGame(reason=''){
  $('pauseHelp').textContent=useCam
   ? 'Derecha cerrada para agarrar, abierta para lanzar y en V para soltar. Levanta solo el índice izquierdo para detener el tiempo.'
   : 'Mueve con el ratón o el dedo. Usa la tecla 2 o el botón Lanzar.';
+ if(PULSO.bridge)$('pauseHelp').textContent=useCam
+  ?'Cierra la derecha sobre una pieza y llévala a su silueta. Abre al ver la marca verde. Coloca primero los pilares y luego los tramos.'
+  :'Arrastra cada pieza hasta su silueta y suelta cuando veas la marca verde. Apoya los tramos en los pilares. Las piezas caídas regresan al frente.';
  if(PULSO.city)$('pauseHelp').textContent+=useCam
   ?' Mantén una V izquierda y desplázala para caminar o girar. Con un objeto sujeto, abre y cierra la izquierda para aplastar.'
   :' WASD para caminar y flechas para girar. Mantén C para aplastar o Q para cargar energía.';
@@ -218,7 +221,7 @@ function updateGuide(){
  $('crushButton').hidden=!crush;
  $('waveButton').hidden=crush;
  if(!crush&&IS_TOUCH)kb.c=0;
- const showDepth=IS_TOUCH&&!useCam&&state==='play'&&!!held;
+ const showDepth=IS_TOUCH&&!useCam&&state==='play'&&!!held&&!PULSO.bridge;
  if($('depthPad').hidden===showDepth)$('depthPad').hidden=!showDepth;
  if(!showDepth)kb.depth=0;
  let text='';
@@ -250,6 +253,7 @@ function drawFocus(g,w,h){
   return;
  }
  const obj=held||grabTarget();
+ if(PULSO.bridge&&(held||PUENTE.testing))return;
  const color=stopOn?'#b6e1ff':held?'#ffd098':'#e6fff8';
  g.save();
  g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=5;
